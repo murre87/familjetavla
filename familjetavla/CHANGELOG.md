@@ -1,5 +1,18 @@
 # Ändringar
 
+## 0.35.0
+
+**InfoMentor från Home Assistant** (beta, av denmol, #109).
+
+- Under **Inställningar → Skola** finns nu **InfoMentor från Home Assistant**. Den läser InfoMentor-integrationen (HACS) i Home Assistant i stället för en kalenderlänk.
+- **Skoltider:** barnets Skoldag-sensor ger start- och sluttid för nästa skoldag. Tavlan minns dagen tills den är över, så skoldagen syns rätt även när sensorn hoppat vidare till nästa dag.
+- **Händelser och nyheter (valfritt):** skolkalendern (simprov, utklädningsdag …) och skolans nyheter.
+- Lägg till en per barn. Kalenderlänken för InfoMentor finns kvar för den som inte har Home Assistant.
+
+**Bensin- och dieselbilar** (av denmol).
+
+- Bensin- och dieselbilar (t.ex. Volvo) hittas och visas med **bränslemätare** på Bil-fliken, med svenska ord för lås och läge. Tanken räknas som 70 liter om bilen inte säger något annat.
+
 ## 0.34.0
 
 **Julkortet: Nordpol på tavlan** (julstämning från 21 november till 26 december).

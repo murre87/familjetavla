@@ -184,7 +184,7 @@ för båda. Hur du gör, och hur du testar på alla skärmar, står i **[CONTRIB
 
 Har du ingen kod men en plattform eller pryl som saknas? [Berätta här](../../issues/new/choose).
 
-Önskas: ICA, Coop, Mathem, Unikum, InfoMentor, Trafiklab (nästa buss), hembatterier.
+Önskas: ICA, Coop, Mathem, Unikum, Trafiklab (nästa buss), hembatterier.
 
 ## Tack
 
