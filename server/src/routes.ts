@@ -91,7 +91,13 @@ function deviceToken(req: FastifyRequest): string {
   const raw = req.headers.cookie ?? "";
   for (const part of raw.split(";")) {
     const [k, ...v] = part.trim().split("=");
-    if (k === DEVICE_COOKIE) return decodeURIComponent(v.join("="));
+    if (k === DEVICE_COOKIE) {
+      try {
+        return decodeURIComponent(v.join("="));
+      } catch {
+        return ""; // a malformed cookie is just not a paired screen
+      }
+    }
   }
   return "";
 }

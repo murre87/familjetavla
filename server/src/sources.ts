@@ -91,6 +91,9 @@ export const newsFiles = new Map<string, string>();
 
 export async function collectSchool(cfg: Config, from: Date, to: Date, errors: SourceError[]): Promise<SchoolData> {
   const out: SchoolData = { events: [], food: [], care: [], news: [] };
+  // Collected fresh each time and swapped in below, so attachments from news that is
+  // no longer shown do not pile up in newsFiles for as long as the server runs.
+  const files = new Map<string, string>();
   const names = new Map(cfg.people.map((p) => [p.id, p.name]));
   await Promise.all(
     cfg.integrations
@@ -103,7 +106,7 @@ export async function collectSchool(cfg: Config, from: Date, to: Date, errors: S
           for (const e of data.events) {
             const personId = e.child ? integ.personMap?.[e.child] : integ.personId;
             out.events.push({ ...e, sourceId: `school:${integ.id}`, personId, category: "school" });
-            for (const f of e.files ?? []) newsFiles.set(f.url, integ.id);
+            for (const f of e.files ?? []) files.set(f.url, integ.id);
           }
           for (const c of data.care ?? []) {
             const pid = c.child ? integ.personMap?.[c.child] : integ.personId;
@@ -112,7 +115,7 @@ export async function collectSchool(cfg: Config, from: Date, to: Date, errors: S
           for (const n of data.news ?? []) {
             const personId = n.child ? integ.personMap?.[n.child] : integ.personId;
             out.news.push({ ...n, personId, integrationId: integ.id });
-            for (const f of n.files) newsFiles.set(f.url, integ.id);
+            for (const f of n.files) files.set(f.url, integ.id);
           }
           for (const f of data.food ?? []) {
             const pid = f.child ? integ.personMap?.[f.child] : integ.personId;
@@ -123,6 +126,8 @@ export async function collectSchool(cfg: Config, from: Date, to: Date, errors: S
         }
       }),
   );
+  newsFiles.clear();
+  for (const [url, integId] of files) newsFiles.set(url, integId);
   return out;
 }
 

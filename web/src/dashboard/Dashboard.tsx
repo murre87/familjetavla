@@ -1360,9 +1360,12 @@ export function Dashboard() {
             <button className="btn icon scale-btn" aria-label="Skärm: storlek och skärmsläckare" title="Skärm – storlek och skärmsläckare" onClick={() => setScaleOpen(true)}>
               <Icon name="textsize" size={24} />
             </button>
-            <button className="btn icon" aria-label={theme === "dark" ? "Byt till ljust tema" : "Byt till mörkt tema"} onClick={toggleTheme}>
-              <Icon name={theme === "dark" ? "moon" : "sun"} size={24} />
-            </button>
+            {/* E-ink/mirror is fixed for the screen: a light/dark button there would do nothing. */}
+            {!fixed && (
+              <button className="btn icon" aria-label={theme === "dark" ? "Byt till ljust tema" : "Byt till mörkt tema"} onClick={toggleTheme}>
+                <Icon name={theme === "dark" ? "moon" : "sun"} size={24} />
+              </button>
+            )}
             {/* On a phone the Aa sheet is not offered, so installing stays here (on a tablet it is under Aa). */}
             {!isInstalled() && !isDemo && (
               <button className="btn icon install-phone" aria-label="Installera som app" title="Lägg tavlan på hemskärmen" onClick={() => setInstallOpen(true)}>
@@ -1446,12 +1449,11 @@ export function Dashboard() {
           <div className="sheet" role="alertdialog" aria-modal="true" aria-label={asking.question} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 460 }}>
             <h2 style={{ fontSize: 22 }}>{asking.question}</h2>
             <div className="row gap" style={{ justifyContent: "flex-end" }}>
-              <button className="btn" onClick={() => setAsking(null)}>
+              <button className="btn" autoFocus onClick={() => setAsking(null)}>
                 Avbryt
               </button>
               <button
                 className="btn primary"
-                autoFocus
                 onClick={() => {
                   const a = asking;
                   setAsking(null);

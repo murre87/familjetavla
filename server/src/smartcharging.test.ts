@@ -42,6 +42,16 @@ describe("smart charging", () => {
     expect(n.slots).toEqual([]);
   });
 
+  it("tolerates a chosen mode entity whose options are not a list", () => {
+    const w = new Map<string, HaState>([
+      ["sensor.tesla_model_y_laddplan", st("sensor.tesla_model_y_laddplan", "Planerad", { slots })],
+      ["input_select.tesla_model_y_laddlage", st("input_select.tesla_model_y_laddlage", "Auto", { options: "Auto" })],
+    ]);
+    const c = findSmartCharging(w, "Tesla Model Y", { mode: "input_select.tesla_model_y_laddlage" })!;
+    expect(c.options).toEqual([]);
+    expect(c.autoOption).toBeUndefined();
+  });
+
   it("does not guess when several cars could match", () => {
     expect(findSmartCharging(world, "Volvo")).toBeUndefined();
   });

@@ -11,18 +11,23 @@ export { navigate } from "./route";
 function PinGate({ onOk }: { onOk: () => void }) {
   const [pin, setValue] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   return (
     <div className="center-screen">
       <form
         className="card pin-card"
         onSubmit={async (e) => {
           e.preventDefault();
+          setBusy(true);
+          setError("");
           setPin(pin);
           try {
             await api.checkPin();
             onOk();
           } catch {
             setError("Fel PIN-kod");
+          } finally {
+            setBusy(false);
           }
         }}
       >
@@ -31,12 +36,18 @@ function PinGate({ onOk }: { onOk: () => void }) {
           <span>PIN-kod</span>
           <input type="password" inputMode="numeric" autoFocus value={pin} onChange={(e) => setValue(e.target.value)} />
         </label>
-        {error && <p className="error-text">{error}</p>}
+        {error && (
+          <p className="error-text" role="alert">
+            {error}
+          </p>
+        )}
         <div className="row gap">
-          <button type="button" className="btn ghost" onClick={() => navigate("/")}>
+          <button type="button" className="btn ghost" disabled={busy} onClick={() => navigate("/")}>
             Till tavlan
           </button>
-          <button className="btn primary">Lås upp</button>
+          <button className="btn primary" disabled={busy || !pin}>
+            {busy ? "Låser upp…" : "Lås upp"}
+          </button>
         </div>
       </form>
     </div>
@@ -74,7 +85,11 @@ function PairGate({ onOk }: { onOk: () => void }) {
           <span>PIN-kod</span>
           <input type="password" inputMode="numeric" autoFocus value={pin} onChange={(e) => setValue(e.target.value)} />
         </label>
-        {error && <p className="error-text">{error}</p>}
+        {error && (
+          <p className="error-text" role="alert">
+            {error}
+          </p>
+        )}
         <button className="btn primary" disabled={busy || !pin}>
           {busy ? "Låser upp…" : "Lås upp"}
         </button>
