@@ -24,6 +24,8 @@ import { MusicCard } from "./music";
 import { SecurityCard } from "./security";
 import { EntityPicker, MultiEntityPicker, PALETTE, ProviderForm, ProviderTiles, Result, Select, Text, Toggle, Words, uid } from "./parts";
 import type { StepProps } from "./Wizard";
+import { decimalKey, formatDecimalKey, parseDecimal, useSyncedText } from "./syncedText";
+import { useDesign } from "../uiscale";
 
 const WEEKDAYS = ["måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag", "söndag"];
 
@@ -1123,7 +1125,7 @@ export function CalendarsStep({ cfg, set, secrets, setSecrets, resp, haOk }: Ste
             value={cfg.household.custodyCalendarId ?? ""}
             onChange={(v) => set({ ...cfg, household: { ...cfg.household, custodyCalendarId: v || undefined } })}
             options={[{ value: "", label: "Ingen – använd bara barnens schema" }, ...cfg.calendars.map((c) => ({ value: c.id, label: c.name || "(namnlös)" }))]}
-            help='En delad kalender där en heldagshändelse med barnets namn betyder "hemma" och namnet + "borta" betyder i andra hemmet. Går före schemat. Visas inte i veckovyn.'
+            help='En delad kalender där en heldagshändelse med bara barnets namn (eller namnet + "hemma") betyder "hemma" och namnet + "borta" eller "hos mamma"/"hos pappa" betyder i andra hemmet. Händelser som bara nämner barnet, som "Emil fyller år", räknas inte. Går före schemat. Visas inte i veckovyn.'
           />
         </section>
       )}
@@ -1488,20 +1490,24 @@ export function ShoppingStep({ cfg, set, secrets, setSecrets, resp, haOk, saveNo
   );
 }
 
-/** Number field that accepts "12,5" from a Swedish keyboard and keeps what is typed while typing. */
+/** Number field that accepts "12,5" from a Swedish keyboard and keeps what is typed while typing; follows the value if it changes elsewhere. */
 function DecimalField({ label, value, help, onChange }: { label: string; value: number; help: string; onChange: (n: number) => void }) {
-  const [text, setText] = useState(String(value).replace(".", ","));
+  const field = useSyncedText(decimalKey(value), formatDecimalKey, (t) => {
+    const n = parseDecimal(t);
+    return n === null ? null : decimalKey(n);
+  });
   return (
     <Text
       label={label}
       inputMode="decimal"
-      value={text}
+      value={field.text}
       help={help}
+      onFocus={field.onFocus}
+      onBlur={field.onBlur}
       onChange={(v) => {
-        setText(v);
-        const n = Number(v.replace(/\s/g, "").replace(",", "."));
-        if (Number.isFinite(n) && n >= 0) onChange(n);
-        else if (v.trim() === "") onChange(0);
+        const n = parseDecimal(v);
+        field.change(v, n === null ? null : decimalKey(n));
+        if (n !== null) onChange(n);
       }}
     />
   );
@@ -1989,6 +1995,7 @@ function OrderList<T extends { id: string; on: boolean; size?: string }>({
 
 export function DisplayStep({ cfg, set }: StepProps) {
   const d = cfg.dashboard;
+  const flat = useDesign(d.design ?? "glass") === "flat";
   const setD = (patch: Partial<Config["dashboard"]>) => set({ ...cfg, dashboard: { ...d, ...patch } });
   const [scaleOpen, setScaleOpen] = useState(false);
   return (
@@ -1999,7 +2006,7 @@ export function DisplayStep({ cfg, set }: StepProps) {
         <button className="btn" onClick={() => setScaleOpen(true)}>
           Ändra storlek och skärmsläckare
         </button>
-        {scaleOpen && <ScaleSheet onClose={() => setScaleOpen(false)} />}
+        {scaleOpen && <ScaleSheet flat={flat} onClose={() => setScaleOpen(false)} />}
       </section>
       <section className="card">
         <h2>Utseende</h2>

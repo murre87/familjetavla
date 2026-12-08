@@ -29,6 +29,7 @@ import { vklassFile, vklassLogin } from "./connectors/vklass.js";
 import { saveTravel } from "./travel.js";
 import { allowedToTurnOn } from "./quiet.js";
 import { docxToHtml, downloadHeader, isDocx, safeFileName } from "./docview.js";
+import { BASE_HEADERS, EXTERNAL_CSP, addSecurityHeaders, sendExternalFile } from "./headers.js";
 import { docxToPdf } from "./docpdf.js";
 import {
   deletePhoto,
@@ -45,6 +46,7 @@ import {
   saveLocal,
   saveLocalList,
   savePhoto,
+  SecretUnreadableError,
   setSecret,
 } from "./store.js";
 import { readFileSync } from "node:fs";
@@ -66,11 +68,40 @@ const label = (max: number) => z.string().max(500).transform((s) => (s.trim().le
 const ID = /^[a-z0-9-]{1,40}$/;
 const SUPERVISOR_IP = "172.30.32.2";
 
+/**
+ * The stored PIN: undefined when none is set, null when one is set but cannot be
+ * read. Unreadable must fail closed – it is never treated as "no PIN set".
+ */
+function storedPin(): string | undefined | null {
+  try {
+    return getSecret("admin.pin");
+  } catch (e) {
+    if (e instanceof SecretUnreadableError) return null;
+    throw e;
+  }
+}
+
+function pinRequired(): boolean {
+  return storedPin() !== undefined;
+}
+
+/** Why the PIN cannot be checked right now (for a clear 503), or null when it can. */
+function pinUnreadableMessage(): string | null {
+  try {
+    getSecret("admin.pin");
+    return null;
+  } catch (e) {
+    if (e instanceof SecretUnreadableError) return e.message;
+    throw e;
+  }
+}
+
 function pinOk(req: FastifyRequest): boolean {
   // Inside the HA add-on, ingress requests arrive from the Supervisor and are already authenticated.
   if (process.env.SUPERVISOR_TOKEN && req.ip === SUPERVISOR_IP) return true;
-  const pin = getSecret("admin.pin");
-  if (!pin) return true;
+  const pin = storedPin();
+  if (pin === undefined) return true;
+  if (pin === null) return false;
   const given = String(req.headers["x-admin-pin"] ?? "");
   const a = Buffer.from(pin);
   const b = Buffer.from(given);
@@ -79,7 +110,7 @@ function pinOk(req: FastifyRequest): boolean {
 
 /** Timing-safe comparison against the stored PIN (false when none is set). */
 function pinMatches(given: string): boolean {
-  const pin = getSecret("admin.pin");
+  const pin = storedPin();
   if (!pin) return false;
   const a = Buffer.from(pin);
   const b = Buffer.from(given);
@@ -116,7 +147,10 @@ function deviceToken(req: FastifyRequest): string {
 }
 
 function trusted(req: FastifyRequest): boolean {
-  if (fromIngress(req) || !getSecret("admin.pin")) return true;
+  if (fromIngress(req)) return true;
+  const pin = storedPin();
+  if (pin === undefined) return true;
+  if (pin === null) return false; // unreadable PIN: only ingress gets in until it is fixed
   const t = deviceToken(req);
   if (t && loadDevices().some((d) => d.hash === sha(t))) return true;
   return pinOk(req) && Boolean(req.headers["x-admin-pin"]);
@@ -137,7 +171,10 @@ const OPEN = new Set(["/api/health", "/api/auth/status", "/api/auth/pair"]);
 const OPEN_PREFIX = "/api/feed/";
 
 async function guard(req: FastifyRequest, reply: FastifyReply) {
-  if (!pinOk(req)) await reply.code(401).send({ error: "PIN krävs för inställningar." });
+  if (pinOk(req)) return;
+  const unreadable = pinUnreadableMessage();
+  if (unreadable) await reply.code(503).send({ error: unreadable });
+  else await reply.code(401).send({ error: "PIN krävs för inställningar." });
 }
 
 function fail(reply: FastifyReply, e: unknown, code = 400) {
@@ -402,7 +439,7 @@ function configResponse(): ConfigResponse {
     }).map((i) => i.id),
     secretsSet: listSecretKeys().filter((k) => !k.endsWith(".session") && !k.endsWith(".ok")),
     providers: allMeta(),
-    runtime: { supervisor: Boolean(process.env.SUPERVISOR_TOKEN), version: VERSION, pinRequired: Boolean(getSecret("admin.pin")) },
+    runtime: { supervisor: Boolean(process.env.SUPERVISOR_TOKEN), version: VERSION, pinRequired: pinRequired() },
   };
 }
 
@@ -410,6 +447,8 @@ const previewEvent = (e: { start: Date; allDay: boolean; title: string }) =>
   `${shortWeekday(e.start)} ${shortDate(e.start)}${e.allDay ? "" : ` ${hhmm(e.start)}`} · ${e.title}`;
 
 export async function registerRoutes(app: FastifyInstance) {
+  // nosniff/CSP/etc on every response, the static bundle included – see headers.ts.
+  addSecurityHeaders(app);
   app.get("/api/health", async () => ({ ok: true, version: VERSION }));
   // Where the board runs over https (same certificate as Home Assistant), for "Installera som app".
   app.get("/api/secure-url", async () => ({ url: secureUrl() }));
@@ -421,7 +460,7 @@ export async function registerRoutes(app: FastifyInstance) {
     // so parallel guesses cannot slip past the lockout (see access.ts). Ingress
     // requests are already authenticated by Home Assistant and share one address.
     const given = String(req.headers["x-admin-pin"] ?? "");
-    if (given && getSecret("admin.pin") && !fromIngress(req)) {
+    if (given && pinRequired() && !fromIngress(req)) {
       const attempt = pinLimiter.attempt(req.ip, pinMatches(given));
       if (!attempt.ok && attempt.locked) {
         await reply.code(429).header("retry-after", String(attempt.retryAfterSec)).send({ error: pinLockMessage(attempt.retryAfterSec) });
@@ -439,14 +478,16 @@ export async function registerRoutes(app: FastifyInstance) {
 
   app.get("/api/auth/status", async (req) => ({
     paired: trusted(req),
-    pinRequired: Boolean(getSecret("admin.pin")),
+    pinRequired: pinRequired(),
     supervisor: Boolean(process.env.SUPERVISOR_TOKEN),
   }));
 
   /** Unlock this screen with the PIN: stores a hashed token and sets a long-lived cookie. */
   app.post("/api/auth/pair", async (req, reply) => {
     const { pin, name } = (req.body ?? {}) as { pin?: string; name?: string };
-    if (!getSecret("admin.pin")) return { ok: true };
+    const unreadable = pinUnreadableMessage();
+    if (unreadable) return reply.code(503).send({ error: unreadable });
+    if (!pinRequired()) return { ok: true };
     const attempt = pinLimiter.attempt(req.ip, pinMatches(String(pin ?? "")));
     if (!attempt.ok && attempt.locked) {
       return reply.code(429).header("retry-after", String(attempt.retryAfterSec)).send({ error: pinLockMessage(attempt.retryAfterSec) });
@@ -497,7 +538,7 @@ export async function registerRoutes(app: FastifyInstance) {
       const was = prev.integrations.find((x) => x.id === i.id);
       if (was && was.provider !== i.provider) for (const k of listSecretKeys()) if (k.startsWith(`int.${i.id}.`)) setSecret(k as SecretKey, null);
     }
-    const prevPin = getSecret("admin.pin");
+    const prevPin = storedPin(); // null (unreadable) differs from any replacement PIN
     for (const [k, v] of Object.entries(body.secrets ?? {})) setSecret(k as SecretKey, v);
     // A changed (or removed) PIN revokes every paired screen: they must unlock
     // again with the new PIN, so a lost tablet cannot keep its old access.
@@ -659,6 +700,8 @@ export async function registerRoutes(app: FastifyInstance) {
       "cache-control": "no-cache, no-transform",
       connection: "keep-alive",
       "x-accel-buffering": "no",
+      // Hijacked replies skip the onSend hook, so the base headers go here too.
+      ...BASE_HEADERS,
     });
     reply.raw.write(`retry: 5000\n\n`);
     clients.add(reply.raw);
@@ -1083,7 +1126,13 @@ export async function registerRoutes(app: FastifyInstance) {
     try {
       const res = await fetchWithTimeout(`${conn.base}/media_player_proxy/${encodeURIComponent(id)}`, { timeoutMs: 8000, headers: { authorization: `Bearer ${conn.token}` } });
       if (!res.ok) throw new Error(`Omslaget svarade ${res.status}`);
-      return reply.header("cache-control", "private, max-age=300").type(res.headers.get("content-type") ?? "image/jpeg").send(Buffer.from(await res.arrayBuffer()));
+      // Proxied from HA: never let an upstream type (text/html, …) render on the board's origin.
+      const coverType = res.headers.get("content-type") ?? "image/jpeg";
+      return reply
+        .header("cache-control", "private, max-age=300")
+        .header("content-security-policy", EXTERNAL_CSP)
+        .type(coverType.startsWith("image/") ? coverType : "image/jpeg")
+        .send(Buffer.from(await res.arrayBuffer()));
     } catch (e) {
       return fail(reply, e, 404);
     }
@@ -1270,7 +1319,7 @@ export async function registerRoutes(app: FastifyInstance) {
     if (!conn) return fail(reply, new Error("Home Assistant är inte anslutet."));
     try {
       const img = await ha.cameraImage(conn, cam.entityId);
-      return reply.header("cache-control", "no-store").type(img.type.startsWith("image/") ? img.type : "image/jpeg").send(img.body);
+      return reply.header("cache-control", "no-store").header("content-security-policy", EXTERNAL_CSP).type(img.type.startsWith("image/") ? img.type : "image/jpeg").send(img.body);
     } catch (e) {
       return fail(reply, e, 502);
     }
@@ -1639,6 +1688,7 @@ export async function registerRoutes(app: FastifyInstance) {
     if (!p) return reply.code(404).send({ error: "Hittades inte" });
     const ext = p.split(".").pop()!.toLowerCase();
     reply.header("cache-control", "public, max-age=86400");
+    reply.header("content-security-policy", EXTERNAL_CSP);
     reply.type(ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg");
     return reply.send(readFileSync(p));
   });
@@ -1846,11 +1896,12 @@ export async function registerRoutes(app: FastifyInstance) {
     const parsed = configSchema.safeParse(raw?.config);
     if (raw && typeof raw === "object" && raw.config && !parsed.success) return fail(reply, new Error("Inställningarna i säkerhetskopian gick inte att läsa."));
     try {
-      const prevPin = getSecret("admin.pin");
+      const prevPin = storedPin(); // null (unreadable) differs from any replacement PIN
       const r = restoreBackup(parsed.success ? { ...raw, config: parsed.data } : raw, body.data.password || undefined);
-      if (getSecret("admin.pin") !== prevPin) {
+      const nowPin = storedPin();
+      if (nowPin !== prevPin) {
         saveDevices([]);
-        if (getSecret("admin.pin") && !fromIngress(req)) issueDevice(req, reply, "Skärmen där säkerhetskopian lästes in");
+        if (typeof nowPin === "string" && !fromIngress(req)) issueDevice(req, reply, "Skärmen där säkerhetskopian lästes in");
       }
       invalidate("");
       watchSet = watched();
@@ -1922,6 +1973,7 @@ export async function registerRoutes(app: FastifyInstance) {
       if (q.as === "pdf" && isDocx(name, type)) {
         const pdf = await docxToPdf(buf);
         reply.header("content-disposition", q.dl ? downloadHeader(name.replace(/\.docx$/i, ".pdf")) : "inline");
+        reply.header("content-security-policy", "frame-ancestors 'self'");
         reply.type("application/pdf");
         return reply.send(pdf);
       }
@@ -1931,11 +1983,9 @@ export async function registerRoutes(app: FastifyInstance) {
         reply.type("text/html; charset=utf-8");
         return reply.send(await docxToHtml(buf));
       }
-      const disp = res.headers.get("content-disposition");
-      if (q.dl) reply.header("content-disposition", downloadHeader(name));
-      else if (disp) reply.header("content-disposition", disp.replace(/^attachment/i, "inline"));
-      reply.type(type);
-      return reply.send(buf);
+      // Inline only for types that cannot run as the board (picture/PDF/…),
+      // sandboxed; anything else downloads. See headers.ts.
+      return sendExternalFile(reply, buf, type, name, Boolean(q.dl));
     } catch (e) {
       invalidate(`vklass-session:${integ.id}`);
       return fail(reply, e);

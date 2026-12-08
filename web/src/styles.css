@@ -38,6 +38,8 @@
   --amber: #ffd166;
   --amber-soft: rgba(255, 196, 70, 0.18);
   --danger: #ff9db0;
+  --jul: #ff7a88; /* Christmas red, bright enough on dark cards (AA) */
+  --card-border: rgba(255, 255, 255, 0.15);
 
   /* Sky (overridden per phase below) */
   --sky-0: #0d1030;
@@ -74,9 +76,11 @@
   --accent-soft: rgba(7, 122, 85, 0.12);
   --blue: #1d6aac;
   --blue-soft: rgba(29, 106, 172, 0.12);
-  --amber: #9a6100;
+  --amber: #8a5600; /* dark enough for AA even on an amber tint */
   --amber-soft: rgba(245, 170, 30, 0.2);
   --danger: #c22e49;
+  --jul: #c02a3c; /* Christmas red, dark enough on light cards (AA) */
+  --card-border: rgba(15, 23, 41, 0.1);
 
   --sky-0: #cfe9f7;
   --sky-1: #a8d8f2;
@@ -228,7 +232,6 @@ a {
 /* ---------- Living sky ---------- */
 .app-bg {
   position: relative;
-  min-height: calc(100 * var(--vh1));
   min-height: calc(100 * var(--vh1));
   isolation: isolate;
 }
@@ -761,7 +764,6 @@ a.btn {
   .board:has(> .tab-page),
   .board:has(> .detail-page) {
     height: calc(100 * var(--vh1));
-    height: calc(100 * var(--vh1));
     overflow: hidden;
   }
   .board > .tab-page,
@@ -1202,11 +1204,20 @@ a.btn {
 .bars {
   height: 104px;
   display: flex;
-  align-items: flex-end;
   gap: 3px;
+  position: relative;
 }
-.bars div {
+/* One full-height column per hour; the bar itself sits in it, standing on the
+   zero line or hanging below it when the price is negative (priceBars.ts). */
+.bars .bar-col {
   flex: 1 1 0;
+  position: relative;
+}
+.bars i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: block;
   border-radius: 4px;
   background: var(--bar);
   min-height: 4px;
@@ -1217,8 +1228,29 @@ a.btn {
 .bars.quarter {
   gap: 1px;
 }
-.bars.quarter div {
+.bars.quarter i {
   border-radius: 2px;
+}
+/* A negative price: striped accent below the zero line. The stripes (not just
+   the colour) say "below zero", so it also reads on e-ink and in mirror. */
+.bars i.neg,
+.pc-grid i.neg {
+  background: repeating-linear-gradient(45deg, var(--accent) 0 4px, color-mix(in srgb, var(--accent) 35%, transparent) 4px 8px);
+  transform-origin: top;
+}
+/* The current hour keeps its "now" marking even when it is negative. */
+.bars i.current.neg,
+.pc-grid i.current.neg {
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+.bars .zero-line,
+.pc-grid .zero-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--text) 45%, transparent);
+  pointer-events: none;
 }
 .axis.axis-at {
   position: relative;
@@ -1269,7 +1301,7 @@ a.btn {
 .meter div {
   height: 10px;
   border-radius: 5px;
-  background: linear-gradient(90deg, #34e0a1, #4fc3f7);
+  background: linear-gradient(90deg, var(--accent), var(--blue));
   transition: width 1s var(--ease);
 }
 .light-btn {
@@ -1334,6 +1366,10 @@ a.btn {
 .lamp-row.on .lamp-pct {
   color: var(--amber);
 }
+/* A lamp that does not answer: dimmed, "offline" on the row, button disabled. */
+.lamp-row.offline .light-btn {
+  opacity: 0.55;
+}
 .light-btn svg {
   flex: none;
 }
@@ -1375,7 +1411,7 @@ a.btn {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 650;
-  color: var(--fg);
+  color: var(--text);
 }
 .music-ctl {
   display: inline-flex;
@@ -1561,7 +1597,7 @@ a.btn {
   border: none;
 }
 .big-btn.blue {
-  background: linear-gradient(120deg, #6366f1, #38bdf8);
+  background: linear-gradient(120deg, #4338ca, #0369a1); /* dark enough for white text (AA) */
   color: #fff;
   border: none;
 }
@@ -1573,36 +1609,6 @@ a.btn {
 .big-btn.wide {
   grid-column: 1 / -1;
   min-height: 64px;
-}
-.flow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--muted);
-}
-.flow .arrows {
-  display: flex;
-  gap: 2px;
-  color: var(--amber);
-}
-.flow .arrows svg {
-  animation: flow 1.4s ease-in-out infinite;
-}
-.flow .arrows svg:nth-child(2) {
-  animation-delay: 0.2s;
-}
-.flow .arrows svg:nth-child(3) {
-  animation-delay: 0.4s;
-}
-@keyframes flow {
-  50% {
-    opacity: 0.3;
-  }
-}
-.flow .arrows.reverse {
-  transform: scaleX(-1);
-  color: var(--accent);
 }
 .pf-cost {
   margin: 4px 0 0;
@@ -1716,12 +1722,6 @@ marker.pf-buy path {
     stroke-dasharray: none;
   }
 }
-.chart svg {
-  width: 100%;
-  height: 180px;
-  display: block;
-}
-
 /* ---------- Overlays ---------- */
 .overlay {
   position: fixed;
@@ -1876,7 +1876,6 @@ marker.pf-buy path {
   max-width: 980px;
   margin: 0 auto;
   height: calc(100 * var(--vh1));
-  height: calc(100 * var(--vh1));
   padding-top: max(20px, env(safe-area-inset-top));
   padding-bottom: 0;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
@@ -1920,7 +1919,7 @@ marker.pf-buy path {
 .wizard-progress em {
   font-style: normal;
   font-weight: 500;
-  color: var(--faint, var(--muted));
+  color: var(--faint);
 }
 .wizard-progress::after {
   content: "";
@@ -2145,7 +2144,7 @@ marker.pf-buy path {
 
 /* Förskola / fritids */
 .care-box {
-  border-top: 1px solid var(--line, var(--control-border));
+  border-top: 1px solid var(--control-border);
   padding-top: 14px;
   gap: 12px;
 }
@@ -2298,16 +2297,16 @@ marker.pf-buy path {
 .travel-badge {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 2px 6px;
+  gap: 3px;
+  padding: 3px 8px;
   border-radius: 999px;
-  background: var(--glass-strong, rgba(127, 127, 127, 0.16));
-  color: var(--fg);
+  background: var(--glass-strong);
+  color: var(--text);
   font-size: 13px;
   line-height: 1;
+  white-space: nowrap;
 }
 .travel-badge i { font-style: normal; opacity: 0.55; font-size: 12px; white-space: nowrap; }
-.travel-badge { white-space: nowrap; gap: 3px; padding: 3px 8px; }
 .travel-badge svg { flex-shrink: 0; }
 .travel-badge b { font-weight: 650; }
 .travel-badge.unset { color: var(--muted); opacity: 0.7; }
@@ -2334,7 +2333,7 @@ marker.pf-buy path {
   border-radius: 999px;
   border: 1px solid var(--glass-edge);
   background: transparent;
-  color: var(--fg);
+  color: var(--text);
   font: inherit;
   font-size: 16px;
   font-weight: 600;
@@ -2342,7 +2341,7 @@ marker.pf-buy path {
   transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s;
 }
 .seg-btn:active { transform: scale(0.96); }
-.seg-btn.on { background: var(--accent); border-color: var(--accent); color: #06231a; }
+.seg-btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .travel-foot { font-size: 14px; }
 
 /* ---------- Planera veckan ---------- */
@@ -2351,9 +2350,9 @@ marker.pf-buy path {
   gap: 6px;
 }
 .plan-btn.warn {
-  background: color-mix(in srgb, var(--amber, #f5c84b) 18%, transparent);
-  border-color: color-mix(in srgb, var(--amber, #f5c84b) 45%, transparent);
-  color: var(--amber, #f5c84b);
+  background: color-mix(in srgb, var(--amber) 18%, transparent);
+  border-color: color-mix(in srgb, var(--amber) 45%, transparent);
+  color: var(--amber);
 }
 .plan-sheet {
   max-width: 680px;
@@ -2373,7 +2372,7 @@ marker.pf-buy path {
   transition: opacity 0.2s;
 }
 .plan-item.missing {
-  border-color: color-mix(in srgb, var(--amber, #f5c84b) 40%, transparent);
+  border-color: color-mix(in srgb, var(--amber) 40%, transparent);
 }
 .plan-item.saving {
   opacity: 0.6;
@@ -2384,7 +2383,7 @@ marker.pf-buy path {
 }
 .mini-pick.conflict .mini-label,
 .busy-note {
-  color: var(--amber, #f5c84b);
+  color: var(--amber);
 }
 .busy-note {
   grid-column: 2;
@@ -2410,7 +2409,7 @@ marker.pf-buy path {
   color: var(--muted);
 }
 .mini-pick.unset .mini-label {
-  color: var(--amber, #f5c84b);
+  color: var(--amber);
 }
 .seg.small {
   gap: 6px;
@@ -2469,9 +2468,9 @@ marker.pf-buy path {
   transform: scale(0.95);
 }
 .chip-btn.on {
-  background: var(--amber-soft, rgba(255, 196, 70, 0.18));
-  border-color: color-mix(in srgb, var(--amber, #f5c84b) 55%, transparent);
-  color: var(--amber, #f5c84b);
+  background: var(--amber-soft);
+  border-color: color-mix(in srgb, var(--amber) 55%, transparent);
+  color: var(--amber);
 }
 .shelf-box {
   display: grid;
@@ -2514,7 +2513,7 @@ marker.pf-buy path {
   font-size: 18px;
 }
 .schoolday-card .school-row + .school-row {
-  border-top: 1px solid var(--line, rgba(127, 127, 127, 0.18));
+  border-top: 1px solid var(--control-border);
 }
 .schoolday-card .school-times b {
   font-family: var(--font-display);
@@ -2526,7 +2525,7 @@ marker.pf-buy path {
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--accent-soft, rgba(52, 224, 161, 0.18));
+  background: var(--accent-soft);
 }
 
 /* ---------- Startskärmens storlekar (Inställningar → Startskärm) ---------- */
@@ -2674,7 +2673,7 @@ marker.pf-buy path {
   font-size: 18px;
 }
 .lesson + .lesson {
-  border-top: 1px solid var(--line, rgba(127, 127, 127, 0.18));
+  border-top: 1px solid var(--control-border);
 }
 .lesson-time {
   font-variant-numeric: tabular-nums;
@@ -2695,7 +2694,7 @@ marker.pf-buy path {
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--accent-soft, rgba(52, 224, 161, 0.18));
+  background: var(--accent-soft);
 }
 .task-row {
   display: flex;
@@ -2727,13 +2726,13 @@ marker.pf-buy path {
   background: var(--row);
 }
 .task-row + .task-row {
-  border-top: 1px solid var(--line, rgba(127, 127, 127, 0.18));
+  border-top: 1px solid var(--control-border);
 }
 .task-kind.kind-prov {
-  background: rgba(255, 180, 60, 0.25);
+  background: var(--amber-soft);
 }
 .task-kind.kind-inlämning {
-  background: rgba(255, 120, 140, 0.22);
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
 }
 .school-week {
   display: grid;
@@ -2769,7 +2768,7 @@ marker.pf-buy path {
   opacity: 0.55;
 }
 .cday.home {
-  background: var(--accent-soft, rgba(52, 224, 161, 0.25));
+  background: var(--accent-soft);
   opacity: 1;
 }
 .cday b {
@@ -3037,6 +3036,7 @@ marker.pf-buy path {
   --amber: #000000;
   --amber-soft: #ffffff;
   --danger: #000000;
+  --jul: #000000;
   --card-border: #000000;
   --sky-0: #ffffff;
   --sky-1: #ffffff;
@@ -3128,18 +3128,6 @@ marker.pf-buy path {
   overflow-wrap: anywhere;
   font-size: 17px;
   line-height: 1.5;
-}
-.news-image {
-  display: block;
-  align-self: center;
-  max-width: 100%;
-}
-.news-image img {
-  display: block;
-  max-width: 100%;
-  max-height: calc(70 * var(--vh1));
-  border-radius: 14px;
-  border: 1px solid var(--glass-edge);
 }
 .news-add {
   padding: 14px;
@@ -3391,7 +3379,7 @@ marker.pf-buy path {
   aspect-ratio: 1;
   border-radius: 10px;
   overflow: hidden;
-  background: var(--card-2, rgba(127, 127, 127, 0.15));
+  background: var(--row);
   color: var(--muted);
 }
 .cover-img img {
@@ -3445,7 +3433,7 @@ marker.pf-buy path {
   padding: 0 10px 0 0;
   border: 0;
   border-radius: 10px;
-  background: var(--card-2, rgba(127, 127, 127, 0.15));
+  background: var(--row);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -3588,8 +3576,12 @@ marker.pf-buy path {
 }
 
 /* Tablets: the line under the date never wraps – the version badge must not make the header taller.
-   The weather gives way (…) and the badge drops the word "senaste" on narrower screens. */
-@media (min-width: 1000px) and (min-height: 600px), (min-width: 700px) and (min-height: 900px) {
+   The weather gives way (…) and the badge drops the word "senaste" on narrower screens.
+   Portrait below 900px wide is exempt: there the row (week, weather, jul chip, badge) is wider
+   than the space left of the people avatars, so nowrap slides the badge in under an avatar
+   (seen on iPad portrait in e-ink/mirror, where the hidden theme button lets the date fit on
+   one line and the header gets shorter). Wrapping there costs a line but covers nothing. */
+@media (min-width: 1000px) and (min-height: 600px), (min-width: 900px) and (min-height: 900px) {
   .board-header .sub {
     flex-wrap: nowrap;
     min-width: 0;
@@ -3655,6 +3647,7 @@ marker.pf-buy path {
   --amber: #ffe08a;
   --amber-soft: rgba(255, 224, 138, 0.12);
   --danger: #ffb3c1;
+  --jul: #ff7a88;
   --card-border: transparent;
   --sky-0: #000000;
   --sky-1: #000000;
@@ -3953,9 +3946,6 @@ marker.pf-buy path {
   cursor: ns-resize;
   user-select: none;
 }
-.drag-hint {
-  font-size: 13px;
-}
 /* Volume while dragging, like a video player: a bar in the middle of the screen. */
 .vol-overlay {
   position: fixed;
@@ -4042,8 +4032,8 @@ marker.pf-buy path {
 }
 
 .edit-bar .btn.remove {
-  color: var(--red, #e5484d);
-  border-color: color-mix(in srgb, var(--red, #e5484d) 45%, transparent);
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
 }
 
 /* Volymreglage (skjutreglage) */
@@ -4138,7 +4128,7 @@ marker.pf-buy path {
   padding: 10px 12px;
   margin-bottom: 8px;
   border-radius: 24px;
-  color: var(--fg);
+  color: var(--text);
   background: color-mix(in srgb, var(--accent) 9%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
 }
@@ -4228,7 +4218,7 @@ marker.pf-buy path {
   height: 44px;
   border: 0;
   border-radius: 50%;
-  color: var(--fg);
+  color: var(--text);
   background: rgba(127, 135, 160, 0.16);
   cursor: pointer;
   transition: transform 0.12s var(--spring), background 0.15s;
@@ -4239,7 +4229,7 @@ marker.pf-buy path {
 .now-btn.big {
   width: 52px;
   height: 52px;
-  color: #fff;
+  color: var(--on-accent);
   background: var(--accent);
   box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 45%, transparent);
 }
@@ -4300,23 +4290,6 @@ marker.pf-buy path {
 .temp-tile.cool { background: rgba(70, 190, 230, 0.12); border-color: rgba(70, 190, 230, 0.24); }
 .temp-tile.ok { background: rgba(52, 211, 153, 0.13); border-color: rgba(52, 211, 153, 0.26); }
 .temp-tile.warm { background: rgba(251, 146, 60, 0.15); border-color: rgba(251, 146, 60, 0.3); }
-.temp-off {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin-top: 10px;
-  padding: 10px 12px;
-  border-radius: 14px;
-  color: var(--amber, #b45309);
-  background: var(--amber-soft, rgba(245, 158, 11, 0.14));
-  font-size: 14px;
-}
-.temp-off small {
-  color: inherit;
-  opacity: 0.85;
-  font-size: 13.5px;
-}
-
 /* Mjuk övergång när en flik öppnas */
 .view-in {
   animation: view-in 0.26s var(--ease, ease-out);
@@ -4441,56 +4414,6 @@ details > summary {
 .graph-chip b {
   font-size: 15px;
 }
-.chart-plot {
-  position: relative;
-  height: 180px;
-  margin-left: 34px;
-  touch-action: pan-y;
-  cursor: crosshair;
-  color: var(--text);
-}
-.chart-plot svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-.chart-y {
-  position: absolute;
-  left: -34px;
-  width: 30px;
-  transform: translateY(-50%);
-  text-align: right;
-  font-size: 12.5px;
-  color: var(--faint);
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
-}
-.chart-dot {
-  position: absolute;
-  width: 11px;
-  height: 11px;
-  margin: -5.5px 0 0 -5.5px;
-  border-radius: 50%;
-  border: 2px solid var(--bg-solid, #fff);
-  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
-  pointer-events: none;
-}
-.chart-dot.on {
-  width: 13px;
-  height: 13px;
-  margin: -6.5px 0 0 -6.5px;
-}
-.chart-cursor {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: currentColor;
-  opacity: 0.35;
-  pointer-events: none;
-}
 .chart-tip {
   position: absolute;
   top: 4px;
@@ -4568,8 +4491,8 @@ details > summary {
   background: rgba(127, 135, 160, 0.13);
 }
 .open-chip.open {
-  color: var(--amber, #b45309);
-  background: var(--amber-soft, rgba(245, 158, 11, 0.16));
+  color: var(--amber);
+  background: var(--amber-soft);
   font-weight: 650;
 }
 
@@ -4589,7 +4512,7 @@ details > summary {
   height: 48px;
   border-radius: 16px;
   color: var(--accent);
-  background: var(--accent-soft, rgba(52, 224, 161, 0.16));
+  background: var(--accent-soft);
 }
 .machine.m-running .machine-ico {
   animation: machine-pulse 2.4s ease-in-out infinite;
@@ -4618,7 +4541,7 @@ details > summary {
   font-weight: 650;
 }
 .machine-label.ph-error {
-  color: #e5484d;
+  color: var(--danger);
   font-weight: 650;
 }
 .machine-end {
@@ -4708,13 +4631,13 @@ details > summary {
 
 /* Butik/koppling som klarat testet: kortet blir grönt och säger att man är inloggad. */
 .tile.connected {
-  background: color-mix(in srgb, #1fa774 22%, var(--card, transparent));
-  border-color: color-mix(in srgb, #1fa774 70%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, #1fa774 45%, transparent) inset;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent) inset;
 }
 .connected-note {
-  background: color-mix(in srgb, #1fa774 20%, transparent);
-  border: 1px solid color-mix(in srgb, #1fa774 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
 .fd-part > summary {
@@ -4772,10 +4695,10 @@ details > summary {
 .plan-num { text-align: right; white-space: nowrap; }
 .plan-time small, .plan-num small { font-size: 12px; }
 .plan-bar { height: 8px; border-radius: 99px; background: rgba(120, 130, 150, 0.22); overflow: hidden; }
-.plan-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #f59e0b, #22c55e); }
+.plan-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--amber), var(--accent)); }
 .plan-floor { margin: 8px 0 0; font-weight: 700; }
-.plan-floor.ok { color: var(--good, #16a34a); }
-.plan-floor.warn { color: var(--warn, #d97706); }
+.plan-floor.ok { color: var(--accent); }
+.plan-floor.warn { color: var(--amber); }
 
 /* Personvyn: namnen i toppen är knappar. Ring + tips så att det syns att de går att trycka på. */
 .avatar-btn {
@@ -4784,30 +4707,28 @@ details > summary {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--text, #fff) 35%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--text) 35%, transparent);
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 .avatar-btn:hover,
-.avatar-btn.on { box-shadow: 0 0 0 3px color-mix(in srgb, var(--text, #fff) 80%, transparent); transform: translateY(-1px); }
+.avatar-btn.on { box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 80%, transparent); transform: translateY(-1px); }
 .avatar-btn:active { transform: scale(0.94); }
-.avatar-btn:focus-visible { outline: 3px solid var(--accent, #7cf); outline-offset: 3px; }
+.avatar-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 /* Första gången: ringen pulserar försiktigt så att man ser att namnen går att trycka på (ingen extra text: den täckte rubriken på smala skärmar). */
-.people.fresh .avatar-btn { box-shadow: 0 0 0 3px color-mix(in srgb, var(--text, #fff) 55%, transparent); }
-@keyframes avatar-nudge { 0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--text, #fff) 35%, transparent); } 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--text, #fff) 70%, transparent); } }
-@media (prefers-reduced-motion: reduce) { .people.fresh .avatar-btn { animation: none; } }
+.people.fresh .avatar-btn { box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 55%, transparent); }
 .person-switch { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; }
 .person-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
 .person-day h2 { margin: 0 0 8px; }
-.person-day.today { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #7cf) 70%, transparent); }
+.person-day.today { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent); }
 .p-line { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; }
-.p-line.task.prov { color: var(--warn, #ffb347); }
-.p-badge.gym { display: inline-flex; gap: 4px; align-items: center; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent, #7cf) 25%, transparent); font-size: 13px; }
+.p-line.task.prov { color: var(--amber); }
+.p-badge.gym { display: inline-flex; gap: 4px; align-items: center; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 25%, transparent); font-size: 13px; }
 .person-later { margin-top: 12px; }
 
 /* Kalenderns "Gäller": flera personer att välja (chips). */
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 button.chip { background: transparent; cursor: pointer; font-family: inherit; }
-button.chip:focus-visible { outline: 3px solid var(--accent, #7cf); outline-offset: 2px; }
+button.chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .p-line.fam { opacity: 0.75; }
 
 /* Laddplan och elpris: staplar per timme och en rad per bil på samma tidsaxel */
@@ -4817,12 +4738,14 @@ button.chip:focus-visible { outline: 3px solid var(--accent, #7cf); outline-offs
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   align-items: end;
+  position: relative;
 }
 .pc-grid span {
   display: flex;
   align-items: flex-end;
   height: 100%;
   padding: 0 1.5px;
+  position: relative;
 }
 .pc-grid i {
   display: block;
@@ -4832,6 +4755,18 @@ button.chip:focus-visible { outline: 3px solid var(--accent, #7cf); outline-offs
   min-height: 4px;
   transform-origin: bottom;
   animation: grow 0.8s var(--ease) both;
+}
+/* The price bars sit in their column, on or below the zero line (priceBars.ts);
+   the sun bars behind them keep the plain flow layout above. */
+.pc-grid i.pc-bar {
+  position: absolute;
+  left: 1.5px;
+  right: 1.5px;
+  width: auto;
+}
+.pc-grid .zero-line {
+  display: block;
+  padding: 0;
 }
 .pc-grid i.cheap {
   background: var(--accent);
@@ -5233,7 +5168,7 @@ html:not([data-design="flat"]) .wk-kind {
   min-height: 130px;
   overflow: hidden;
   border-radius: 12px;
-  border: 1px solid var(--card-border, rgba(127, 127, 127, 0.3));
+  border: 1px solid var(--card-border);
   background: #e9ecf1;
   cursor: zoom-in;
 }
@@ -5261,9 +5196,8 @@ html:not([data-design="flat"]) .wk-kind {
   display: flex;
   flex-direction: column;
   padding: 10px 12px;
-  /* Works in both designs: the new design has --bg-solid and --text, the classic one --bg and --fg. */
-  background: var(--bg-solid, var(--bg, #f4f6fa));
-  color: var(--text, var(--fg, inherit));
+  background: var(--bg-solid);
+  color: var(--text);
 }
 .pdf-overlay .pdf-pane {
   flex: 1;
@@ -5280,7 +5214,7 @@ html:not([data-design="flat"]) .wk-kind {
   width: 100%;
   height: calc(46 * var(--vh1));
   min-height: 200px;
-  border: 1px solid var(--card-border, rgba(127, 127, 127, 0.3));
+  border: 1px solid var(--card-border);
   border-radius: 12px;
   background: #fff;
 }
@@ -5307,7 +5241,7 @@ html:not([data-design="flat"]) .wk-kind {
 }
 .glossary td {
   padding: 5px 10px;
-  border: 1px solid var(--card-border, rgba(127, 127, 127, 0.35));
+  border: 1px solid var(--card-border);
   vertical-align: top;
   overflow-wrap: anywhere;
 }
@@ -5356,7 +5290,7 @@ html.board-lock body {
   flex: none;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--line, rgba(127, 127, 127, 0.2));
+  border: 1px solid var(--control-border);
   border-radius: 12px;
   background: transparent;
   color: inherit;
@@ -5508,7 +5442,7 @@ html.board-lock body {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  border: 2px solid var(--bg-solid, #fff);
+  border: 2px solid var(--bg-solid);
   background: #dc2626;
   color: #fff;
   cursor: pointer;
@@ -5521,6 +5455,7 @@ html.board-lock body {
 }
 .hideable.gone > .hide-x {
   background: var(--accent);
+  color: var(--on-accent);
 }
 .hide-bar {
   position: sticky;
@@ -5532,7 +5467,7 @@ html.board-lock body {
   margin-bottom: 12px;
   padding: 12px 16px;
   border-radius: 14px;
-  background: var(--bg-solid, #fff);
+  background: var(--bg-solid);
   box-shadow: 0 0 0 2px var(--accent);
   font-size: 15px;
 }
@@ -5584,11 +5519,11 @@ html.board-lock body {
 
 /* ---------- Julkortet (Nordpol), 2026-11-21 ---------- */
 .jul-tile { display: flex; align-items: center; gap: 14px; }
-.jul-tile .jul-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; flex: none; background: color-mix(in srgb, #d63b4a 18%, transparent); color: #e0505e; }
+.jul-tile .jul-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; flex: none; background: color-mix(in srgb, var(--jul) 18%, transparent); color: var(--jul); }
 .jul-page { display: block; }
 .jul-page .jul-host { display: block; min-height: min(78dvh, 760px); border-radius: 18px; overflow: hidden; }
 .jul-page .jul-host > * { display: block; min-height: inherit; }
-.jul-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 10px; color: #d63b4a; font-weight: 600; }
+.jul-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 10px; color: var(--jul); font-weight: 600; }
 /* Kamerorna i fullskärm (Nordpol Card lägger en svart yta direkt på body och stänger vid tryck var som helst): en stor, tydlig "Stäng"-knapp
    i hörnet i stället för den lilla grå texten längst ner. Knappen är bara en markering; trycket stänger som förut. */
 body > div[style*="z-index: 10000"]::after {

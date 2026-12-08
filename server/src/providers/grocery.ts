@@ -1,6 +1,6 @@
 import { cached } from "../cache.js";
 import { AXFOOD_SITES, AuthExpired, axfoodAddToCart, axfoodCart, axfoodCommon, axfoodLoginHttp, axfoodOffers, axfoodStoreOptions, axfoodSearch } from "../connectors/axfood.js";
-import { CityGrossAuthExpired, cityGrossAdd, cityGrossCart, cityGrossCartItems, cityGrossCommon, cityGrossLogin, cityGrossSearch, cityGrossStore, cityGrossStoreOptions, cityGrossSummary } from "../connectors/citygross.js";
+import { CityGrossAuthExpired, cityGrossAdd, cityGrossCart, cityGrossCartItems, cityGrossCartStamp, cityGrossCommon, cityGrossLogin, cityGrossQuantities, cityGrossRememberedCart, cityGrossSearch, cityGrossStore, cityGrossStoreOptions, cityGrossSummary } from "../connectors/citygross.js";
 import { IcaAuthExpired, icaAddRows, icaCommon, icaFresh, icaFavoriteStores, icaListId, icaLogin, icaOffers, icaRecipes, icaRefresh, icaRows, icaSearch, type IcaSession } from "../connectors/ica.js";
 import type { FoodPart, StoreFoodData } from "../types.js";
 import type { ProviderField } from "../types.js";
@@ -9,6 +9,78 @@ import type { GroceryProvider, ProviderCtx } from "./types.js";
 const showField = (key: string, label: string): ProviderField => ({ key, label, type: "toggle", default: "true" });
 export const SHOW = { list: "showList", cart: "showCart", common: "showCommon", offers: "showOffers", recipes: "showRecipes" } as const;
 export const partOn = (ctx: ProviderCtx, part: FoodPart) => ctx.str(SHOW[part]) !== "false";
+
+type SendLine = { code: string; qty: number; item?: string; offerId?: string };
+type SendResult = { items: number | null; total: string | null };
+
+/** A finished identical send is answered from memory this long instead of adding again. */
+export const SEND_DONE_MS = 10 * 60_000;
+/** After a network failure the outcome is unknown; an identical resend is refused this long. */
+export const SEND_UNCERTAIN_MS = 3 * 60_000;
+
+interface LastSend {
+  fp: string;
+  at: number;
+  state: "pending" | "done" | "uncertain";
+  items?: number | null;
+  total?: string | null;
+}
+
+const fingerprint = (lines: SendLine[]) =>
+  lines
+    .map((l) => `${l.code}|${l.qty}|${l.item ?? ""}|${l.offerId ?? ""}`)
+    .sort()
+    .join("\n");
+
+const inFlight = new Map<string, Promise<SendResult>>();
+
+/**
+ * Idempotency for sending the list to a store, whose add calls are not idempotent:
+ * - the same send already running (double tap, two boards) shares one attempt;
+ * - the same lines sent again shortly after a success (the answer was lost on the way
+ *   to the board) return the first result instead of adding everything twice;
+ * - the same lines after a network failure, where the store may or may not have taken
+ *   them, are refused for a few minutes with a message to check the cart first.
+ * A failure the store answered (auth, validation) clears the mark: retrying is safe.
+ * Deliberately sending the identical lines twice within ten minutes is treated as a
+ * retry; change a quantity or wait if a second identical round is really wanted.
+ */
+export function idempotentSend(ctx: ProviderCtx, lines: SendLine[], run: () => Promise<SendResult>, now = Date.now()): Promise<SendResult> {
+  const fp = fingerprint(lines);
+  const key = `${ctx.integration.id}\n${fp}`;
+  const running = inFlight.get(key);
+  if (running) return running;
+  let last: LastSend | null = null;
+  try {
+    last = JSON.parse(ctx.secret("lastSend") ?? "null") as LastSend | null;
+  } catch {
+    last = null;
+  }
+  if (last?.fp === fp) {
+    if (last.state === "done" && now - last.at < SEND_DONE_MS) return Promise.resolve({ items: last.items ?? null, total: last.total ?? null });
+    if (last.state !== "done" && now - last.at < SEND_UNCERTAIN_MS)
+      return Promise.reject(
+        new Error("Samma varor skickades nyss, men butiken svarade inte – kontrollera varukorgen eller listan i butiken innan du skickar igen, så det inte blir dubbelt. Saknas varorna kan du skicka igen om några minuter."),
+      );
+  }
+  const remember = (s: LastSend | null) => ctx.remember("lastSend", s ? JSON.stringify(s) : null);
+  remember({ fp, at: now, state: "pending" });
+  const p = (async () => {
+    try {
+      const r = await run();
+      remember({ fp, at: Date.now(), state: "done", items: r.items, total: r.total });
+      return r;
+    } catch (e) {
+      const uncertain = /Tidsgräns|Kunde inte nå/.test((e as Error).message);
+      remember(uncertain ? { fp, at: Date.now(), state: "uncertain" } : null);
+      throw e;
+    } finally {
+      inFlight.delete(key);
+    }
+  })();
+  inFlight.set(key, p);
+  return p;
+}
 
 
 function axfoodProvider(id: "willys" | "hemkop", status: "beta" | "experimental"): GroceryProvider {
@@ -92,14 +164,17 @@ function axfoodProvider(id: "willys" | "hemkop", status: "beta" | "experimental"
         }
       },
     },
-    async addToCart(ctx, lines) {
-      try {
-        return await axfoodAddToCart(site, await session(ctx), lines);
-      } catch (e) {
-        if (e instanceof AuthExpired) return axfoodAddToCart(site, await session(ctx, true), lines);
-        throw e;
-      }
-    },
+    addToCart: (ctx, lines) =>
+      idempotentSend(ctx, lines, async () => {
+        try {
+          return await axfoodAddToCart(site, await session(ctx), lines);
+        } catch (e) {
+          // AuthExpired here means the add itself was refused (401/403) or never sent:
+          // axfoodAddToCart does not throw after a successful add, so retrying is safe.
+          if (e instanceof AuthExpired) return axfoodAddToCart(site, await session(ctx, true), lines);
+          throw e;
+        }
+      }),
   };
 }
 
@@ -202,11 +277,12 @@ export const ica: GroceryProvider = {
   },
   stores: (ctx) => icaRun(ctx, (s) => icaFavoriteStores(s)),
   search: (ctx, query) => icaRun(ctx, (s) => icaSearch(s, query)),
-  async addToCart(ctx, lines) {
-    const title = ctx.str("list") || ICA_LIST;
-    const n = await icaRun(ctx, async (s) => icaAddRows(s, await icaListId(s, title), lines.map((l) => ({ name: l.code, qty: l.qty, item: l.item, offerId: l.offerId }))));
-    return { items: n, total: null };
-  },
+  addToCart: (ctx, lines) =>
+    idempotentSend(ctx, lines, async () => {
+      const title = ctx.str("list") || ICA_LIST;
+      const n = await icaRun(ctx, async (s) => icaAddRows(s, await icaListId(s, title), lines.map((l) => ({ name: l.code, qty: l.qty, item: l.item, offerId: l.offerId }))));
+      return { items: n, total: null };
+    }),
 };
 
 export const citygross: GroceryProvider = (() => {
@@ -253,7 +329,7 @@ export const citygross: GroceryProvider = (() => {
       async load(ctx, part): Promise<StoreFoodData> {
         if (part === "cart") {
           try {
-            const id = ctx.secret("cart");
+            const id = cityGrossRememberedCart(ctx.secret("cart"), "")?.id;
             return { cart: id ? await cityGrossCartItems(await token(ctx), id) : { items: [] } };
           } catch (e) {
             return { errors: { cart: (e as Error).message } };
@@ -270,20 +346,29 @@ export const citygross: GroceryProvider = (() => {
     stores: (ctx) => cityGrossStoreOptions(ctx.str("store") || ctx.str("__place")),
     // Search is open; with a store the prices are that store's.
     search: async (ctx, query) => cityGrossSearch(query, String((await cityGrossStore(ctx.str("store") || ctx.str("__place")))?.no ?? "")),
-    async addToCart(ctx, lines) {
-      const run = async (force: boolean) => {
-        const t = await token(ctx, force);
-        const st = await cityGrossStore(ctx.str("store") || ctx.str("__place"));
-        const cart = await cityGrossCart(t, String(st?.no ?? ""), ctx.secret("cart"));
-        if (cart.id) ctx.remember("cart", cart.id);
-        return cityGrossSummary(await cityGrossAdd(t, cart, lines));
-      };
-      try {
-        return await run(false);
-      } catch (e) {
-        if (e instanceof CityGrossAuthExpired) return run(true);
-        throw e;
-      }
-    },
+    addToCart: (ctx, lines) =>
+      idempotentSend(ctx, lines, async () => {
+        // What the cart held before the first attempt: the auth-retry only tops up
+        // what is missing relative to it, so it cannot double lines that landed.
+        let baseline: Map<string, number> | undefined;
+        const run = async (force: boolean) => {
+          const t = await token(ctx, force);
+          const st = await cityGrossStore(ctx.str("store") || ctx.str("__place"));
+          const storeNo = String(st?.no ?? "");
+          const remembered = cityGrossRememberedCart(ctx.secret("cart"), storeNo);
+          // Only a recent cart for this store is reused; an older one is last round's
+          // leftovers, so a fresh cart is opened instead.
+          const cart = await cityGrossCart(t, storeNo, remembered?.fresh ? remembered.id : undefined);
+          if (cart.id && cart.id !== remembered?.id) ctx.remember("cart", cityGrossCartStamp(cart.id, storeNo));
+          baseline ??= cityGrossQuantities(cart);
+          return cityGrossSummary(await cityGrossAdd(t, cart, lines, force ? baseline : undefined));
+        };
+        try {
+          return await run(false);
+        } catch (e) {
+          if (e instanceof CityGrossAuthExpired) return run(true);
+          throw e;
+        }
+      }),
   };
 })();

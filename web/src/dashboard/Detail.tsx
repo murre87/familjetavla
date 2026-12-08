@@ -327,6 +327,7 @@ function SchoolPage({ data, actions }: { data: Dashboard; actions: Actions }) {
       <div className="stack">
       <SchoolNewsCard data={data} actions={actions} />
       <section className="card">
+        <h2>Inget skolschema ännu</h2>
         <p className="muted">
           Inget skolschema hittades. Lägg till skolan under Inställningar → Skola (Vklass, SchoolSoft eller kalenderlänk), så visas dagens schema,
           veckan och läxorna här.
@@ -354,7 +355,7 @@ function SchoolPage({ data, actions }: { data: Dashboard; actions: Actions }) {
       </div>
       <div className="school-grid">
         <section className="card">
-          <h2>{today ? "Idag" : "Nästa skoldag"}</h2>
+          <h2>{today ? "Idag" : selectedDay ? "Nästa skoldag" : "Skolan"}</h2>
           {data.lessonView === "span" ? <DaySpan hours={selectedDay?.hours} lessons={selectedDay?.lessons ?? []} /> : <Lessons lessons={selectedDay?.lessons ?? []} />}
         </section>
         <section className="card">
@@ -375,6 +376,7 @@ function SchoolPage({ data, actions }: { data: Dashboard; actions: Actions }) {
       </div>
       <section className="card">
         <h2>Veckan</h2>
+        {kid.days.length === 0 && <p className="muted">Ingen vecka att visa ännu – schemat dyker upp här när skolan har lagt ut det, till exempel efter ett lov.</p>}
         <div className="school-week">
           {kid.days.map((d) => (
             <div className={`school-day ${d.today ? "today" : ""}`} key={d.dayKey}>
@@ -437,7 +439,17 @@ function Lessons({ lessons, compact = false }: { lessons: NonNullable<Dashboard[
 
 function CustodyPage({ data }: { data: Dashboard }) {
   const c = data.custody;
-  if (!c) return <p className="muted">Inga barn bor växelvis.</p>;
+  // Reached by address although no child alternates: say why it is empty, like the other detail pages.
+  if (!c)
+    return (
+      <section className="card">
+        <h2>Inga barn bor växelvis</h2>
+        <p className="muted">
+          Här visas barnveckor och nedräkning till bytet för barn som bor växelvis i två hem. Bor ett barn växelvis väljer du det på barnet under
+          Inställningar → Familjen, så dyker det upp här av sig själv.
+        </p>
+      </section>
+    );
   const start = new Date();
   const label = (i: number) => {
     const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
@@ -446,6 +458,12 @@ function CustodyPage({ data }: { data: Dashboard }) {
   return (
     <div className="stack">
       <Custody c={c} />
+      {!c.calendar?.length && (
+        <section className="card">
+          <h2>Kommande fyra veckor</h2>
+          <p className="muted">Ingen veckokalender att visa just nu. Den dyker upp här när barnets växelvisa schema ger dagar att räkna på.</p>
+        </section>
+      )}
       <div className="custody-cals">
       {c.calendar?.map((k) => (
         <section className="card" key={k.name}>
@@ -502,21 +520,28 @@ export function rangeLabel(days: Dashboard["days"]): string {
  */
 export function CalendarPage({ data, actions }: { data: Dashboard; actions: Actions }) {
   const [page, setPage] = useState(0);
-  const [later, setLater] = useState<Record<number, Dashboard["days"]>>({});
+  // Stamped like the person weeks: a board refresh fetches the week again (the old copy
+  // stays until the new one lands) instead of keeping the first copy forever.
+  const [later, setLater] = useState<Record<number, { days: Dashboard["days"]; stamp: string }>>({});
   const [error, setError] = useState<string | null>(null);
+  const stamp = data.generatedAt;
   useEffect(() => {
-    if (page === 0 || later[page]) return;
+    if (page === 0 || later[page]?.stamp === stamp) return;
     let alive = true;
     setError(null);
     api
       .calendar(page)
-      .then((r) => alive && setLater((l) => ({ ...l, [page]: r.days })))
+      .then((r) => {
+        if (!alive) return;
+        setLater((l) => ({ ...l, [page]: { days: r.days, stamp } }));
+        setError(null);
+      })
       .catch((e) => alive && setError((e as Error).message || "Kunde inte hämta kalendern."));
     return () => {
       alive = false;
     };
-  }, [page, later]);
-  const days = page === 0 ? data.days : later[page];
+  }, [page, later, stamp]);
+  const days = page === 0 ? data.days : later[page]?.days;
   return (
     <div className="stack cal-page">
       <div className="cal-nav" role="group" aria-label="Bläddra i kalendern">

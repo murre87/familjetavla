@@ -333,8 +333,9 @@ export interface Config {
     lat?: number;
     lon?: number;
     /**
-     * Valfri byteskalender (id i calendars): en heldagshändelse med barnets namn betyder hemma,
-     * med barnets namn + "borta" betyder borta. Går före grundregeln.
+     * Valfri byteskalender (id i calendars): en heldagshändelse med bara barnets namn (eller
+     * namnet + "hemma") betyder hemma, namnet + "borta"/"hos mamma"/"hos pappa" betyder borta.
+     * Händelser som bara nämner barnet ("Emil fyller år") räknas inte. Går före grundregeln.
      */
     custodyCalendarId?: string;
   };

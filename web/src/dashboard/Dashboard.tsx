@@ -1131,7 +1131,7 @@ export function Dashboard() {
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === "mouse") return;
     const target = e.target as HTMLElement;
-    if (target.closest("input, select, textarea, .bars, .chart")) return;
+    if (target.closest("input, select, textarea, .bars, .hour-chart")) return;
     gesture.current = { x: e.clientX, y: e.clientY, t: Date.now(), pulling: false };
   };
   const onPointerMove = (e: React.PointerEvent) => {
@@ -1189,7 +1189,7 @@ export function Dashboard() {
       const t = e.target as HTMLElement;
       // Not from inside an area scrolled down (the week scrolls): the finger then scrolls it back up instead of refreshing.
       const scrolled = (t.closest(".fit") as HTMLElement | null)?.scrollTop ?? 0;
-      y0 = window.scrollY <= 0 && scrolled <= 0 && e.touches.length === 1 && !t.closest("input, select, textarea, .bars, .chart, .overlay, .vol-overlay") ? e.touches[0]!.clientY : null;
+      y0 = window.scrollY <= 0 && scrolled <= 0 && e.touches.length === 1 && !t.closest("input, select, textarea, .bars, .hour-chart, .overlay, .vol-overlay") ? e.touches[0]!.clientY : null;
       dist = 0;
     };
     const move = (e: TouchEvent) => {
@@ -1387,7 +1387,7 @@ export function Dashboard() {
           </div>
         </header>
 
-        {scaleOpen && <ScaleSheet onClose={() => setScaleOpen(false)} onInstall={!isInstalled() && !isDemo ? () => setInstallOpen(true) : undefined} names={data ? weekColumns(data).filter((c) => !c.family).map((c) => c.name) : []} all={data?.people.map((p) => p.name) ?? []} />}
+        {scaleOpen && <ScaleSheet flat={flat} onClose={() => setScaleOpen(false)} onInstall={!isInstalled() && !isDemo ? () => setInstallOpen(true) : undefined} names={data ? weekColumns(data).filter((c) => !c.family).map((c) => c.name) : []} all={data?.people.map((p) => p.name) ?? []} />}
 
         {error && (
           <div className="card result bad" role="status" style={{ padding: "12px 18px" }}>

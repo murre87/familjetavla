@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { blocksToRules, buildAutomation, findCharging, parseAutomation, rulesToBlocks } from "./chargeplan.js";
+import { describe, expect, it, vi } from "vitest";
+import { blocksToRules, buildAutomation, findCharging, parseAutomation, removeOwnPlan, rulesToBlocks, type OwnPlanRemoval } from "./chargeplan.js";
 import type { HaEntityInfo } from "./discovery.js";
 
 const ent = (e: string, n: string, extra: Partial<HaEntityInfo> = {}): HaEntityInfo => ({
@@ -101,5 +101,60 @@ describe("automation", () => {
     const a = buildAutomation({ name: "Tesla" }, "schedule.familjetavla_laddning_tesla", "switch.tesla_charge", { entityId: "number.tesla_charge_limit", value: 80 });
     expect(a.id).toBe("familjetavla_laddning_tesla");
     expect(parseAutomation(a)).toEqual({ target: "switch.tesla_charge", limit: 80, limitEntity: "number.tesla_charge_limit" });
+  });
+});
+
+describe("removeOwnPlan (deleting a plan that is charging)", () => {
+  const removal = (over: Partial<OwnPlanRemoval> = {}) => {
+    const calls: string[] = [];
+    const deps: OwnPlanRemoval = {
+      schedule: { id: "s1", active: true },
+      automationConfig: async () => buildAutomation({ name: "Tesla" }, "schedule.familjetavla_laddning_tesla", "switch.tesla_charge"),
+      turnOff: async (e) => void calls.push(`off:${e}`),
+      deleteSchedule: async (id) => void calls.push(`schedule:${id}`),
+      deleteAutomation: async () => void calls.push("automation"),
+      ...over,
+    };
+    return { calls, deps };
+  };
+
+  it("turns charging off before deleting schedule and automation", async () => {
+    const { calls, deps } = removal();
+    await removeOwnPlan(deps);
+    expect(calls).toEqual(["off:switch.tesla_charge", "schedule:s1", "automation"]);
+  });
+
+  it("leaves charging alone when the plan is not active", async () => {
+    const { calls, deps } = removal({ schedule: { id: "s1", active: false } });
+    await removeOwnPlan(deps);
+    expect(calls).toEqual(["schedule:s1", "automation"]);
+  });
+
+  it("deletes nothing when turning charging off fails, so the plan stays in charge", async () => {
+    const { calls, deps } = removal({
+      turnOff: async () => {
+        throw new Error("HA svarar inte");
+      },
+    });
+    await expect(removeOwnPlan(deps)).rejects.toThrow("HA svarar inte");
+    expect(calls).toEqual([]);
+  });
+
+  it("still deletes when the automation is already gone (no target to turn off)", async () => {
+    const { calls, deps } = removal({
+      automationConfig: async () => {
+        throw new Error("404");
+      },
+    });
+    await removeOwnPlan(deps);
+    expect(calls).toEqual(["schedule:s1", "automation"]);
+  });
+
+  it("with no schedule left, only the automation is removed", async () => {
+    const { calls, deps } = removal({ schedule: null });
+    const turnOff = vi.fn(deps.turnOff);
+    await removeOwnPlan({ ...deps, turnOff });
+    expect(turnOff).not.toHaveBeenCalled();
+    expect(calls).toEqual(["automation"]);
   });
 });

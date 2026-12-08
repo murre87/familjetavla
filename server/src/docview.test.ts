@@ -200,3 +200,119 @@ describe("rutinställningar: skolslut och barnets dagar", () => {
     expect(normalizePref({ schoolEnd: "always", scope: "all" })).toEqual({});
   });
 });
+
+import { deflateRawSync } from "node:zlib";
+import { docxToHtml, validateDocxArchive } from "./docview.js";
+
+// A minimal zip writer for archive tests (stored or deflated, honest or lying headers).
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+const crc32 = (buf: Buffer) => {
+  let c = 0xffffffff;
+  for (const b of buf) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+};
+interface TestEntry {
+  name: string;
+  data: Buffer;
+  method?: 0 | 8;
+  flags?: number;
+  declaredUncompressed?: number;
+}
+function zip(entries: TestEntry[]): Buffer {
+  const locals: Buffer[] = [];
+  const centrals: Buffer[] = [];
+  let offset = 0;
+  for (const e of entries) {
+    const name = Buffer.from(e.name);
+    const method = e.method ?? 8;
+    const stored = method === 8 ? deflateRawSync(e.data) : e.data;
+    const uncompressed = e.declaredUncompressed ?? e.data.length;
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(e.flags ?? 0, 6);
+    local.writeUInt16LE(method, 8);
+    local.writeUInt32LE(crc32(e.data), 14);
+    local.writeUInt32LE(stored.length, 18);
+    local.writeUInt32LE(uncompressed, 22);
+    local.writeUInt16LE(name.length, 26);
+    locals.push(local, name, stored);
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(e.flags ?? 0, 8);
+    central.writeUInt16LE(method, 10);
+    central.writeUInt32LE(crc32(e.data), 16);
+    central.writeUInt32LE(stored.length, 20);
+    central.writeUInt32LE(uncompressed, 24);
+    central.writeUInt16LE(name.length, 28);
+    central.writeUInt32LE(offset, 42);
+    centrals.push(central, name);
+    offset += 30 + name.length + stored.length;
+  }
+  const cd = Buffer.concat(centrals);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(entries.length, 8);
+  eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(cd.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, cd, eocd]);
+}
+const CONTENT_TYPES = Buffer.from(
+  `<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`,
+);
+const DOCUMENT = Buffer.from(
+  `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Hej läxan</w:t></w:r></w:p></w:body></w:document>`,
+);
+const docx = (extra: TestEntry[] = []) => zip([{ name: "[Content_Types].xml", data: CONTENT_TYPES }, { name: "word/document.xml", data: DOCUMENT }, ...extra]);
+
+describe("docx archive validation (zip bombs and friends)", () => {
+  it("accepts a real minimal docx, stored or deflated, and converts it", async () => {
+    await expect(validateDocxArchive(docx())).resolves.toBeUndefined();
+    const stored = zip([
+      { name: "[Content_Types].xml", data: CONTENT_TYPES, method: 0 },
+      { name: "word/document.xml", data: DOCUMENT, method: 0 },
+    ]);
+    await expect(validateDocxArchive(stored)).resolves.toBeUndefined();
+    expect(await docxToHtml(docx())).toContain("Hej läxan");
+  });
+
+  it("rejects things that are not a docx archive", async () => {
+    await expect(validateDocxArchive(Buffer.from("inte en zip alls, bara text"))).rejects.toThrow(/inte en riktig/);
+    await expect(validateDocxArchive(docx().subarray(0, 40))).rejects.toThrow();
+    await expect(validateDocxArchive(zip([{ name: "word/document.xml", data: DOCUMENT }]))).rejects.toThrow(/inte en riktig/);
+    await expect(docxToHtml(Buffer.from("inte en zip alls, bara text"))).rejects.toThrow();
+  });
+
+  it("rejects oversized input, too many entries, and entries that unpack too large", async () => {
+    await expect(validateDocxArchive(docx(), { maxInputBytes: 10 })).rejects.toThrow(/för stor/);
+    await expect(validateDocxArchive(docx([{ name: "word/a.xml", data: DOCUMENT }]), { maxEntries: 2 })).rejects.toThrow(/för stor/);
+    await expect(validateDocxArchive(docx([{ name: "word/big.bin", data: Buffer.alloc(5000) }]), { maxEntryBytes: 1000 })).rejects.toThrow(/för stor/);
+    const two = docx([
+      { name: "word/a.bin", data: Buffer.alloc(800, 1) },
+      { name: "word/b.bin", data: Buffer.alloc(800, 2) },
+    ]);
+    await expect(validateDocxArchive(two, { maxEntryBytes: 1000, maxTotalBytes: 1500 })).rejects.toThrow(/för stor/);
+  });
+
+  it("rejects a high compression ratio once the unpacked size matters", async () => {
+    const bomb = docx([{ name: "word/bomb.bin", data: Buffer.alloc(200_000) }]); // zeros: ~200 bytes compressed
+    await expect(validateDocxArchive(bomb, { maxRatio: 100, ratioFloorBytes: 1000 })).rejects.toThrow(/för stor/);
+    // The same archive under the real floor is small in absolute terms and passes.
+    await expect(validateDocxArchive(bomb)).resolves.toBeUndefined();
+  });
+
+  it("rejects lying headers: the real expansion is checked, not just the declared size", async () => {
+    const lying = docx([{ name: "word/bomb.bin", data: Buffer.alloc(500_000), declaredUncompressed: 1000 }]);
+    await expect(validateDocxArchive(lying)).rejects.toThrow(/för stor/);
+    await expect(docxToHtml(lying)).rejects.toThrow();
+  });
+
+  it("rejects path traversal and encrypted entries", async () => {
+    await expect(validateDocxArchive(docx([{ name: "../evil.xml", data: DOCUMENT }]))).rejects.toThrow(/inte en riktig/);
+    await expect(validateDocxArchive(docx([{ name: "word/secret.xml", data: DOCUMENT, flags: 1 }]))).rejects.toThrow(/inte en riktig/);
+  });
+});

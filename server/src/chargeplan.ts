@@ -291,11 +291,42 @@ export async function saveOwnPlan(
   return { scheduleEntity: entityId };
 }
 
+/** The pieces deleteOwnPlan needs, split out so the order can be tested without Home Assistant. */
+export interface OwnPlanRemoval {
+  schedule: { id: string; active: boolean } | null;
+  automationConfig: () => Promise<unknown>;
+  turnOff: (entityId: string) => Promise<unknown>;
+  deleteSchedule: (id: string) => Promise<unknown>;
+  deleteAutomation: () => Promise<unknown>;
+}
+
+/**
+ * Removes the board's plan. Deleting the schedule/automation does not fire the automation's
+ * "schedule went off" branch, so if the plan is charging right now the target is turned off
+ * first – the same homeassistant.turn_off the automation sends when a window ends. If that
+ * fails, nothing is deleted: the plan stays in charge and the user can try again, instead of
+ * the car being left charging with nothing left to stop it.
+ */
+export async function removeOwnPlan(r: OwnPlanRemoval) {
+  if (r.schedule?.active) {
+    const cfg = await r.automationConfig().catch(() => null);
+    const target = cfg ? parseAutomation(cfg).target : undefined;
+    if (target) await r.turnOff(target);
+  }
+  if (r.schedule) await r.deleteSchedule(r.schedule.id);
+  await r.deleteAutomation().catch(() => {});
+}
+
 export async function deleteOwnPlan(conn: HaConn, car: CarEntity, states: Map<string, HaState>) {
   const { automationId } = ownNames(car);
   const existing = await findOwnSchedule(car, states);
-  if (existing) await socket().call({ type: "schedule/delete", schedule_id: existing.item.id });
-  await ha.deleteAutomation(conn, automationId).catch(() => {});
+  await removeOwnPlan({
+    schedule: existing ? { id: existing.item.id, active: states.get(existing.entityId)?.state === "on" } : null,
+    automationConfig: () => ha.automationConfig(conn, automationId),
+    turnOff: (entityId) => ha.service(conn, "homeassistant", "turn_off", { entity_id: entityId }),
+    deleteSchedule: (id) => socket().call({ type: "schedule/delete", schedule_id: id }),
+    deleteAutomation: () => ha.deleteAutomation(conn, automationId),
+  });
 }
 
 /** Set a value on a time/number/select entity, or toggle a switch/automation. */

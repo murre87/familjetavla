@@ -11,8 +11,17 @@ import { useDialog } from "../dialog";
 
 // ---------- Att göra (#86): the household's undated to-dos from a todo.* list in Home Assistant (Todoist and others) ----------
 
-const dueText = (due: string) => {
-  const d = new Date(`${due}T12:00:00`);
+/**
+ * "24/12" for a due date from Home Assistant. Anything that is not a real calendar
+ * date (a garbled value, 31 February) gives "" and no date is shown, rather than
+ * "NaN/NaN" or a date silently rolled into the next month.
+ */
+export const dueText = (due: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(due.trim());
+  if (!m) return "";
+  const [y, mo, da] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const d = new Date(y, mo - 1, da, 12);
+  if (d.getFullYear() !== y || d.getMonth() !== mo - 1 || d.getDate() !== da) return "";
   return `${d.getDate()}/${d.getMonth() + 1}`;
 };
 
@@ -73,7 +82,7 @@ export function Todo({ data, actions, box, fit = false }: { data: Dashboard; act
         >
           <span className="todo-box" aria-hidden="true" />
           <span className="todo-name">{i.name}</span>
-          {i.due && <small className="todo-due">{dueText(i.due)}</small>}
+          {i.due && dueText(i.due) && <small className="todo-due">{dueText(i.due)}</small>}
         </button>
       ))}
     </div>

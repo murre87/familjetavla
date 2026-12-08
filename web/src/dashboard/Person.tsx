@@ -46,23 +46,31 @@ export function PersonPage({ data, personId, onOpenEvent }: { data: Dashboard; p
   // Every day of theirs (default, also at the other home) or only the days with us; a week at a time up to eight ahead.
   const everyDay = pref?.scope !== "home";
   const [page, setPage] = useState(0);
-  const [fetched, setFetched] = useState<Record<string, Dashboard["days"]>>({});
+  // Fetched weeks are stamped with the board data they were fetched alongside: when the board
+  // refreshes (every minute, or after a change), the week is fetched again instead of showing
+  // the first copy forever. The old copy stays on screen until the new one lands.
+  const [fetched, setFetched] = useState<Record<string, { days: Dashboard["days"]; stamp: string }>>({});
   const [loadError, setLoadError] = useState<string | null>(null);
   const fetchKey = `${personId}:${everyDay ? "all" : "home"}:${page}`;
   const needsFetch = everyDay || page > 0;
+  const stamp = data.generatedAt;
   useEffect(() => {
-    if (!needsFetch || fetched[fetchKey]) return;
+    if (!needsFetch || fetched[fetchKey]?.stamp === stamp) return;
     let alive = true;
     setLoadError(null);
     (everyDay ? api.personDays(personId, page) : api.calendar(page))
-      .then((r) => alive && setFetched((f) => ({ ...f, [fetchKey]: r.days })))
+      .then((r) => {
+        if (!alive) return;
+        setFetched((f) => ({ ...f, [fetchKey]: { days: r.days, stamp } }));
+        setLoadError(null);
+      })
       .catch((e) => alive && setLoadError((e as Error).message || "Kunde inte hämta dagarna."));
     return () => {
       alive = false;
     };
-  }, [fetchKey, needsFetch, everyDay, personId, page, fetched]);
+  }, [fetchKey, needsFetch, everyDay, personId, page, fetched, stamp]);
   // While the first fetch of every day is on its way the board's own days show (so the page is never empty).
-  const pageDays = needsFetch ? fetched[fetchKey] ?? (page === 0 ? data.days : undefined) : data.days;
+  const pageDays = needsFetch ? fetched[fetchKey]?.days ?? (page === 0 ? data.days : undefined) : data.days;
   const chosen = useMemo(() => (pageDays && pref?.days ? pageDays.slice(0, pref.days) : pageDays ?? []), [pageDays, pref?.days]);
   const shown = useMemo(() => new Set(chosen.map((d) => d.key)), [chosen]);
   if (!person) {

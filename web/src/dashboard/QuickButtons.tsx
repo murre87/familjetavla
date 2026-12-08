@@ -45,7 +45,7 @@ export function QuickButtons({ data, actions, place, title = "Snabbval" }: { dat
                 <span>
                   <b>{g.name}</b>{" "}
                   <span className="muted">
-                    {g.on} av {g.total - g.offline.length} tända
+                    {g.on} av {g.total - g.offline.length} tända{g.offline.length ? ` · offline: ${g.offline.join(", ")}` : ""}
                   </span>
                 </span>
                 <div className="big-buttons">

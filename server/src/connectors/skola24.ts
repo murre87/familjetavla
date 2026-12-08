@@ -97,6 +97,16 @@ function dateOfIsoWeek(year: number, week: number, isoDay: number): Date {
   return monday;
 }
 
+/** Every ISO week the range touches, in order. The board fetches 63 days, which spans up to ten weeks. */
+export function skola24Weeks(from: Date, to: Date): { year: number; week: number }[] {
+  const weeks = new Map<string, { year: number; week: number }>();
+  for (let d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) {
+    const w = isoWeek(d);
+    weeks.set(`${w.year}-${w.week}`, w);
+  }
+  return [...weeks.values()];
+}
+
 /** Lessons between `from` and `to` as calendar events (the title is the subject, the room goes in `location`). */
 export async function skola24Lessons(opts: { host: string; unitGuid: string; classGuid?: string; groupGuid?: string; personalNumber?: string }, from: Date, to: Date): Promise<CalEvent[]> {
   const { host, unitGuid } = opts;
@@ -115,13 +125,11 @@ export async function skola24Lessons(opts: { host: string; unitGuid: string; cla
   const schoolYear = years.activeSchoolYears?.[0]?.guid;
   if (!schoolYear) throw new Error("Skola24: hittade inget aktivt läsår.");
 
-  const weeks = new Map<string, { year: number; week: number }>();
-  for (let d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) {
-    const w = isoWeek(d);
-    weeks.set(`${w.year}-${w.week}`, w);
-  }
   const events: CalEvent[] = [];
-  for (const { year, week } of [...weeks.values()].slice(0, 6)) {
+  // Render is per ISO week, so every week in the range is fetched (the board's 63 days
+  // span up to ten weeks; capping at six silently left the last weeks of the calendar
+  // page without lessons). Sequential, and the result is cached upstream for an hour.
+  for (const { year, week } of skola24Weeks(from, to)) {
     const data = await call<{ lessonInfo?: Lesson[] | null }>("render/timetable", {
       renderKey: key,
       host,

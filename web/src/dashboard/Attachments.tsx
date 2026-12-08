@@ -92,9 +92,7 @@ function FullPicture({ f, onClose }: { f: AttachedFile; onClose: () => void }) {
     <div ref={dialogRef} tabIndex={-1} className="pdf-overlay" role="dialog" aria-modal="true" aria-label={f.name}>
       <div className="pdf-bar">
         <span className="pdf-name">{f.name}</span>
-        <button className="btn small" onClick={() => void saveFile(downloadUrl(f), f.name)}>
-          <Icon name="plus" size={18} /> Ladda ner
-        </button>
+        <SaveButton url={downloadUrl(f)} name={f.name} />
         <button className="btn icon" aria-label="Stäng" onClick={onClose}>
           <Icon name="x" />
         </button>
@@ -162,7 +160,7 @@ function WordFile({ f }: { f: AttachedFile }) {
       </div>
     );
   const pdfName = f.name.replace(/\.docx$/i, ".pdf");
-  return <PdfView url={`${named(f)}&as=pdf`} name={pdfName} onDownload={() => void saveFile(`${downloadUrl(f)}&as=pdf`, pdfName)} extra={original} onError={() => setPlain(true)} />;
+  return <PdfView url={`${named(f)}&as=pdf`} name={pdfName} onDownload={() => saveFile(`${downloadUrl(f)}&as=pdf`, pdfName)} extra={original} onError={() => setPlain(true)} />;
 }
 
 /** The files of a school task or news: a PDF is read here, a Word file as a PDF, a picture is shown, anything else can be saved. Nothing leaves the board. */
@@ -172,7 +170,7 @@ export function Attachments({ files }: { files?: AttachedFile[] }) {
     <div className="attachments">
       {files.map((f) =>
         isPdf(f) ? (
-          <PdfView key={f.url} url={named(f)} name={f.name} onDownload={() => void saveFile(downloadUrl(f), f.name)} />
+          <PdfView key={f.url} url={named(f)} name={f.name} onDownload={() => saveFile(downloadUrl(f), f.name)} />
         ) : isWord(f) ? (
           <WordFile key={f.url} f={f} />
         ) : isPicture(f) ? (

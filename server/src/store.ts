@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-import { closeSync, copyFileSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, unlinkSync, writeFileSync, writeSync, chmodSync } from "node:fs";
+import { closeSync, copyFileSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync, writeSync, chmodSync } from "node:fs";
 import { join } from "node:path";
 import { HOME_WIDGETS, TAB_IDS, type Config, type SecretKey } from "./types.js";
 
@@ -48,43 +48,91 @@ function ensureDir() {
 }
 
 /** Write to a temp file, flush it to disk, then rename – a power cut leaves the old or the new file, never half. */
-function writeAtomic(file: string, data: string, mode?: number) {
+function writeAtomic(file: string, data: string | Buffer, mode?: number) {
   ensureDir();
   const tmp = `${file}.tmp`;
-  const fd = openSync(tmp, "w", mode ?? 0o644);
   try {
-    writeSync(fd, data, null, "utf8");
-    fsyncSync(fd);
-  } finally {
-    closeSync(fd);
+    const fd = openSync(tmp, "w", mode ?? 0o644);
+    try {
+      if (typeof data === "string") writeSync(fd, data, null, "utf8");
+      else writeSync(fd, data);
+      fsyncSync(fd);
+    } finally {
+      closeSync(fd);
+    }
+    if (mode !== undefined) chmodSync(tmp, mode);
+    renameSync(tmp, file);
+  } catch (e) {
+    try {
+      unlinkSync(tmp);
+    } catch {
+      /* nothing to clean up */
+    }
+    throw e;
   }
-  if (mode !== undefined) chmodSync(tmp, mode);
-  renameSync(tmp, file);
 }
 
 /**
- * Missing file → fallback. A file that can't be read as the expected shape is kept aside as
- * <file>.corrupt-<time> (so nothing is lost when the next save overwrites it) and the fallback used.
+ * Missing file → fallback. A file that can't be read as the expected shape is moved aside
+ * once, to <file>.corrupt-<time>, and the fallback used – so nothing is lost when the next
+ * save writes a fresh file, and repeated reads don't pile up a new copy (and a new log
+ * line) every time. If the move itself fails (read-only fs) the file is left in place and
+ * remembered by size+mtime, so it is only reported once per process and per change.
+ *
+ * With `keepCorrupt` the file is never moved: secrets.json stays where it is so that a
+ * corrupt secrets file keeps failing closed (see getSecret) instead of quietly turning
+ * into "no PIN set" once it has been renamed away.
  */
-function readJson<T>(file: string, fallback: T, isValid: (v: unknown) => boolean = () => true): T {
-  if (!existsSync(file)) return fallback;
+const reportedCorrupt = new Map<string, string>();
+
+function corruptSignature(file: string): string {
+  try {
+    const s = statSync(file);
+    return `${s.size}:${s.mtimeMs}`;
+  } catch {
+    return "";
+  }
+}
+
+interface ReadResult<T> {
+  value: T;
+  /** The file exists but could not be read as the expected shape. */
+  corrupt: boolean;
+}
+
+function readJsonResult<T>(file: string, fallback: T, isValid: (v: unknown) => boolean = () => true, keepCorrupt = false): ReadResult<T> {
+  if (!existsSync(file)) return { value: fallback, corrupt: false };
   let raw = "";
   try {
     raw = readFileSync(file, "utf8");
     const v: unknown = JSON.parse(raw);
-    if (isValid(v)) return v as T;
+    if (isValid(v)) {
+      reportedCorrupt.delete(file);
+      return { value: v as T, corrupt: false };
+    }
   } catch {
     /* handled below */
   }
-  if (raw.trim() === "") return fallback;
+  // An empty file is a truncated write, not a fresh start (a fresh start has no file).
+  const signature = corruptSignature(file);
+  if (reportedCorrupt.get(file) === signature) return { value: fallback, corrupt: true };
+  reportedCorrupt.set(file, signature);
+  if (keepCorrupt) {
+    console.error(`Familjetavla: kunde inte läsa ${file} – filen lämnas orörd och hemligheterna i den används inte. Återställ den från backup, eller ta bort filen och fyll i lösenorden och PIN-koden igen.`);
+    return { value: fallback, corrupt: true };
+  }
   const aside = `${file}.corrupt-${new Date().toISOString().replace(/[:.]/g, "-")}`;
   try {
-    copyFileSync(file, aside);
+    renameSync(file, aside);
+    console.error(`Familjetavla: kunde inte läsa ${file} – flyttade den till ${aside} och startar med standardvärden.`);
   } catch {
-    /* read-only fs */
+    console.error(`Familjetavla: kunde inte läsa ${file} och kunde inte flytta den åt sidan – startar med standardvärden.`);
   }
-  console.error(`Familjetavla: kunde inte läsa ${file} – sparade en kopia som ${aside} och startar med standardvärden.`);
-  return fallback;
+  return { value: fallback, corrupt: true };
+}
+
+function readJson<T>(file: string, fallback: T, isValid: (v: unknown) => boolean = () => true): T {
+  return readJsonResult(file, fallback, isValid).value;
 }
 
 const isObject = (v: unknown) => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -157,14 +205,36 @@ export function saveConfig(config: Config) {
 
 let keyCache: Buffer | null = null;
 
+/**
+ * A saved secret exists but cannot be read (corrupt secrets.json, wrong/missing
+ * secret.key, damaged value). This must fail closed: in particular an unreadable
+ * admin PIN is never the same as "no PIN set", which would open the settings to
+ * the whole network. The message says how to recover.
+ */
+export class SecretUnreadableError extends Error {
+  constructor(detail: string) {
+    super(
+      `En sparad hemlighet kan inte läsas (${detail}). Inställningarna hålls låsta tills det är åtgärdat. ` +
+        `Återställ secret.key och secrets.json från backup i ${DATA_DIR}, eller ta bort secrets.json där och fyll i lösenorden och PIN-koden igen.`,
+    );
+    this.name = "SecretUnreadableError";
+  }
+}
+
 function key(): Buffer {
   if (keyCache) return keyCache;
   ensureDir();
   if (!existsSync(KEY_FILE)) {
     // A new key would make every saved secret (including the PIN) unreadable – refuse instead.
-    const saved = readJson<Record<string, string>>(SECRETS_FILE, {}, isObject);
-    if (Object.keys(saved).length) {
-      throw new Error(`secret.key saknas men secrets.json finns i ${DATA_DIR}. Återställ secret.key från backup, eller ta bort secrets.json och fyll i lösenorden igen.`);
+    // Any non-empty secrets.json counts, even one too corrupt to parse.
+    let savedBytes = 0;
+    try {
+      savedBytes = statSync(SECRETS_FILE).size;
+    } catch {
+      /* no secrets file yet */
+    }
+    if (savedBytes > 2) {
+      throw new SecretUnreadableError("secret.key saknas men secrets.json finns");
     }
     writeAtomic(KEY_FILE, randomBytes(32).toString("base64"), 0o600);
   }
@@ -174,7 +244,7 @@ function key(): Buffer {
     /* read-only fs: ignore */
   }
   const k = Buffer.from(readFileSync(KEY_FILE, "utf8").trim(), "base64");
-  if (k.length !== 32) throw new Error(`secret.key i ${DATA_DIR} är skadad (fel längd).`);
+  if (k.length !== 32) throw new SecretUnreadableError("secret.key är skadad (fel längd)");
   keyCache = k;
   return k;
 }
@@ -187,35 +257,72 @@ function encrypt(plain: string): string {
 }
 
 function decrypt(blob: string): string {
-  const [iv, tag, enc] = blob.split(".").map((p) => Buffer.from(p, "base64"));
+  const parts = typeof blob === "string" ? blob.split(".") : [];
+  if (parts.length !== 3) throw new Error("ogiltigt format");
+  const [iv, tag, enc] = parts.map((p) => Buffer.from(p, "base64"));
+  if (iv.length !== 12 || tag.length !== 16) throw new Error("ogiltigt format");
   const decipher = createDecipheriv("aes-256-gcm", key(), iv);
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(enc), decipher.final()]).toString("utf8");
 }
 
-function secretsFile(): Record<string, string> {
-  return readJson<Record<string, string>>(SECRETS_FILE, {}, isObject);
+const isSecretsShape = (v: unknown) => isObject(v) && Object.values(v as Record<string, unknown>).every((x) => typeof x === "string");
+
+function secretsFile(): ReadResult<Record<string, string>> {
+  return readJsonResult<Record<string, string>>(SECRETS_FILE, {}, isSecretsShape, true);
 }
 
+const reportedUnreadable = new Set<string>();
+
+/**
+ * The decrypted secret, or undefined when none is saved.
+ *
+ * Fail closed where it matters: an unreadable admin PIN throws SecretUnreadableError
+ * instead of looking like "no PIN set" (which would open the settings) – whether the
+ * PIN value itself no longer decrypts or secrets.json as a whole is corrupt. Other
+ * secrets that cannot be read count as unset, so the board keeps working without
+ * that integration and it can sign in again – absence denies that integration,
+ * nothing opens. Writing is stricter: setSecret refuses to touch a corrupt
+ * secrets.json, and exportSecrets refuses to silently drop a secret from a backup.
+ */
 export function getSecret(k: SecretKey): string | undefined {
-  const blob = secretsFile()[k];
+  const { value: all, corrupt } = secretsFile();
+  if (corrupt) {
+    if (k === "admin.pin") throw new SecretUnreadableError("secrets.json kan inte läsas");
+    return undefined;
+  }
+  const blob = all[k];
   if (!blob) return undefined;
   try {
     return decrypt(blob);
-  } catch {
+  } catch (e) {
+    if (k === "admin.pin") {
+      throw e instanceof SecretUnreadableError ? e : new SecretUnreadableError("PIN-koden kan inte dekrypteras");
+    }
+    const mark = `${k}:${blob}`;
+    if (!reportedUnreadable.has(mark)) {
+      reportedUnreadable.add(mark);
+      console.error(`Familjetavla: hemligheten ${k} kan inte dekrypteras och räknas som inte satt. Fyll i den igen i inställningarna.`);
+    }
     return undefined;
   }
 }
 
 export function setSecret(k: SecretKey, value: string | null) {
-  const all = secretsFile();
+  const { value: all, corrupt } = secretsFile();
+  // Never overwrite a corrupt secrets.json with just this one secret – the rest
+  // (including the PIN) may still be recoverable from the file as it stands.
+  if (corrupt) throw new SecretUnreadableError("secrets.json kan inte läsas");
   if (value === null || value === "") delete all[k];
   else all[k] = encrypt(value);
   writeAtomic(SECRETS_FILE, JSON.stringify(all, null, 2), 0o600);
 }
 
 export function listSecretKeys(): string[] {
-  return Object.keys(secretsFile());
+  // A corrupt secrets.json lists as empty here so the settings page can still load
+  // (via ingress) and explain the problem; getSecret("admin.pin") still fails closed
+  // and setSecret still refuses to overwrite the corrupt file.
+  return Object.keys(secretsFile().value);
 }
 
 // ---------- Local shopping list ----------
@@ -348,20 +455,101 @@ export function saveDevices(list: PairedDevice[]) {
 
 // ---------- Backup ----------
 
-/** All secrets in plain text – only for an encrypted backup file. */
+/**
+ * All secrets in plain text – only for an encrypted backup file. Throws if any saved
+ * secret cannot be decrypted: a backup must never silently drop e.g. the PIN.
+ */
 export function exportSecrets(): Record<string, string> {
+  const { value: all, corrupt } = secretsFile();
+  if (corrupt) throw new SecretUnreadableError("secrets.json kan inte läsas");
   const out: Record<string, string> = {};
-  for (const k of Object.keys(secretsFile())) {
-    const v = getSecret(k as SecretKey);
-    if (v !== undefined) out[k] = v;
+  for (const [k, blob] of Object.entries(all)) {
+    try {
+      out[k] = decrypt(blob);
+    } catch (e) {
+      throw e instanceof SecretUnreadableError ? e : new SecretUnreadableError(`hemligheten ${k} kan inte dekrypteras`);
+    }
   }
   return out;
 }
 
-/** Restore what a backup holds: settings, local lists and (when given) secrets. */
+/**
+ * Restore what a backup holds: settings, local lists and (when given) secrets.
+ *
+ * All-or-nothing: every new file content is prepared (secrets encrypted) before
+ * anything is written, the current files are snapshotted, and if any write fails
+ * the snapshot is put back – a failed restore leaves the board exactly as it was.
+ * When secrets are given they replace the saved ones wholesale (a password backup
+ * holds all of them); without secrets the saved ones are kept, as before.
+ * Callers validate the backup's shape first (see backup.ts); the checks here are
+ * a second line of defence so nothing invalid is ever written.
+ */
 export function importBackup(config: Config, local: LocalFile, secrets?: Record<string, string>) {
-  saveConfig(config);
-  writeAtomic(LOCAL_FILE, JSON.stringify(local, null, 2));
-  if (secrets) for (const [k, v] of Object.entries(secrets)) setSecret(k as SecretKey, v);
+  if (!isObject(config) || !isObject(local)) throw new Error("Säkerhetskopian gick inte att läsa – ingenting har ändrats.");
+  if (secrets !== undefined && (!isObject(secrets) || !Object.values(secrets).every((v) => typeof v === "string"))) {
+    throw new Error("Inloggningarna i säkerhetskopian gick inte att läsa – ingenting har ändrats.");
+  }
+
+  // Prepare everything first: encryption can fail (damaged secret.key) and must
+  // do so before a single file has been touched.
+  const writes: { file: string; data: string; mode?: number }[] = [
+    { file: CONFIG_FILE, data: JSON.stringify(config, null, 2) },
+    { file: LOCAL_FILE, data: JSON.stringify(local, null, 2) },
+  ];
+  if (secrets) {
+    const encrypted: Record<string, string> = {};
+    for (const [k, v] of Object.entries(secrets)) if (v !== "") encrypted[k] = encrypt(v);
+    writes.push({ file: SECRETS_FILE, data: JSON.stringify(encrypted, null, 2), mode: 0o600 });
+  }
+  // One step back, as with a normal config save: config.json.bak (part of the
+  // transaction, so a rolled-back restore also restores the previous .bak).
+  const bakFile = `${CONFIG_FILE}.bak`;
+  const snapshot = (file: string): { file: string; data: Buffer | null; unreadable: boolean } => {
+    try {
+      return { file, data: readFileSync(file), unreadable: false };
+    } catch (e) {
+      return { file, data: null, unreadable: (e as NodeJS.ErrnoException).code !== "ENOENT" };
+    }
+  };
+  const before = [...writes.map((w) => snapshot(w.file)), snapshot(bakFile)];
+  const currentConfig = before[0].data;
+
+  // A corrupt secrets.json is a reason to restore, not a blocker: keep a copy
+  // aside (the snapshot above also allows rollback) and write the restored one.
+  if (secrets && secretsFile().corrupt) {
+    const aside = `${SECRETS_FILE}.corrupt-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+    try {
+      copyFileSync(SECRETS_FILE, aside);
+      console.error(`Familjetavla: den korrupta secrets.json sparades som ${aside} innan säkerhetskopian lästes in.`);
+    } catch {
+      /* the snapshot still protects rollback */
+    }
+  }
+
+  const done: typeof before = [];
+  try {
+    if (currentConfig) {
+      writeAtomic(bakFile, currentConfig);
+      done.push(before[before.length - 1]);
+    }
+    for (let i = 0; i < writes.length; i++) {
+      writeAtomic(writes[i].file, writes[i].data, writes[i].mode);
+      done.push(before[i]);
+    }
+  } catch (e) {
+    const failed: string[] = [];
+    for (const snap of done.reverse()) {
+      if (snap.unreadable) continue; // never successfully replaced
+      try {
+        if (snap.data === null) unlinkSync(snap.file);
+        else writeAtomic(snap.file, snap.data, snap.file === SECRETS_FILE ? 0o600 : undefined);
+      } catch {
+        failed.push(snap.file);
+      }
+    }
+    if (failed.length) console.error(`Familjetavla: återställningen misslyckades och ${failed.join(", ")} kunde inte läggas tillbaka.`);
+    throw new Error("Säkerhetskopian kunde inte läsas in – de tidigare inställningarna har lagts tillbaka.", { cause: e });
+  }
+  for (const w of writes) reportedCorrupt.delete(w.file);
   cached = null;
 }

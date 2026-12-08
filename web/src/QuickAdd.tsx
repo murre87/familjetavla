@@ -1,18 +1,38 @@
 import { Fit } from "./dashboard/Fit";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Person } from "../../server/src/types";
 import { api } from "./api";
 import { Icon } from "./Icon";
 import { navigate } from "./route";
 import { eventError, leaveError, shopError, sickError } from "./quickaddValidation";
+import { tabKeyTarget } from "./tabs";
 
 /**
  * "Lägg till från mobilen" (#/lagg-till): a small page for the phone. Type an event or something
  * to buy, and it is on the board at once. Save it to the home screen for a one-tap shortcut.
  */
+type TabId = "event" | "shop" | "sick" | "leave";
+
 export function QuickAdd({ people }: { people: Person[] }) {
-  const [tab, setTab] = useState<"event" | "shop" | "sick" | "leave">("event");
+  const [tab, setTab] = useState<TabId>("event");
   const kids = people.filter((p) => p.kind === "child");
+  // A real tab list: one tab stop (roving tabindex), arrow keys/Home/End move
+  // and select, and the form below is the selected tab's panel.
+  const tabs: { id: TabId; label: string; icon: string }[] = [
+    { id: "event", label: "Händelse", icon: "calendar" },
+    { id: "shop", label: "Handla", icon: "cart" },
+    ...(kids.length > 0
+      ? [
+          { id: "sick" as TabId, label: "Sjuk", icon: "health" },
+          { id: "leave" as TabId, label: "Lov", icon: "calendar" },
+        ]
+      : []),
+  ];
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  // If the selected tab goes away (the last child was removed), fall back to the first.
+  useEffect(() => {
+    if (!tabs.some((t) => t.id === tab)) setTab("event");
+  }, [tabs, tab]);
   // The phone's own light/dark, unless the board's theme button was used on this device.
   useEffect(() => {
     let saved: string | null = null;
@@ -36,25 +56,35 @@ export function QuickAdd({ people }: { people: Person[] }) {
           Till tavlan
         </button>
       </header>
-      <div className="seg" role="tablist">
-        <button className={`seg-btn ${tab === "event" ? "on" : ""}`} role="tab" aria-selected={tab === "event"} onClick={() => setTab("event")}>
-          <Icon name="calendar" size={20} /> Händelse
-        </button>
-        <button className={`seg-btn ${tab === "shop" ? "on" : ""}`} role="tab" aria-selected={tab === "shop"} onClick={() => setTab("shop")}>
-          <Icon name="cart" size={20} /> Handla
-        </button>
-        {kids.length > 0 && (
-          <button className={`seg-btn ${tab === "sick" ? "on" : ""}`} role="tab" aria-selected={tab === "sick"} onClick={() => setTab("sick")}>
-            <Icon name="health" size={20} /> Sjuk
+      <div className="seg" role="tablist" aria-label="Vad vill du lägga till?">
+        {tabs.map((t, i) => (
+          <button
+            key={t.id}
+            ref={(el) => {
+              tabRefs.current[i] = el;
+            }}
+            className={`seg-btn ${tab === t.id ? "on" : ""}`}
+            role="tab"
+            id={`qa-tab-${t.id}`}
+            aria-selected={tab === t.id}
+            aria-controls={`qa-panel-${t.id}`}
+            tabIndex={tab === t.id ? 0 : -1}
+            onClick={() => setTab(t.id)}
+            onKeyDown={(e) => {
+              const target = tabKeyTarget(e.key, i, tabs.length);
+              if (target === null) return;
+              e.preventDefault();
+              setTab(tabs[target]!.id);
+              tabRefs.current[target]?.focus();
+            }}
+          >
+            <Icon name={t.icon} size={20} /> {t.label}
           </button>
-        )}
-        {kids.length > 0 && (
-          <button className={`seg-btn ${tab === "leave" ? "on" : ""}`} role="tab" aria-selected={tab === "leave"} onClick={() => setTab("leave")}>
-            <Icon name="calendar" size={20} /> Lov
-          </button>
-        )}
+        ))}
       </div>
-      {tab === "event" ? <EventForm people={people} onAdded={added} /> : tab === "shop" ? <ShopForm onAdded={added} /> : tab === "leave" ? <LeaveForm kids={kids} onAdded={added} /> : <SickForm kids={kids} onAdded={added} />}
+      <div role="tabpanel" id={`qa-panel-${tab}`} aria-labelledby={`qa-tab-${tab}`} tabIndex={0}>
+        {tab === "event" ? <EventForm people={people} onAdded={added} /> : tab === "shop" ? <ShopForm onAdded={added} /> : tab === "leave" ? <LeaveForm kids={kids} onAdded={added} /> : <SickForm kids={kids} onAdded={added} />}
+      </div>
       {done.length > 0 && (
         <section className="card qa-done" aria-live="polite">
           {done.map((t, i) => (

@@ -13,7 +13,7 @@ describe("säkerhetskopia", () => {
     cfg.people = [{ id: "maja", name: "Maja", color: "#3be6a7", kind: "child" }];
     store.saveConfig(cfg);
     store.saveLocal({ shelf: { maja: ["Blöjor"] } });
-    store.setSecret("pin", "1234");
+    store.setSecret("admin.pin", "1234");
 
     const plain = makeBackup();
     expect(plain.secrets).toBeUndefined();
@@ -23,14 +23,14 @@ describe("säkerhetskopia", () => {
 
     store.saveConfig(store.defaultConfig());
     store.saveLocal({ shelf: {} });
-    store.setSecret("pin", null);
+    store.setSecret("admin.pin", null);
 
     expect(() => restoreBackup(locked)).toThrow(/lösenord/);
     expect(() => restoreBackup(locked, "fel")).toThrow(/Fel lösenord/);
     expect(restoreBackup(locked, "hemligt")).toEqual({ secrets: true });
     expect(store.loadConfig().people.map((p) => p.name)).toEqual(["Maja"]);
     expect(store.loadLocal().shelf).toEqual({ maja: ["Blöjor"] });
-    expect(store.getSecret("pin")).toBe("1234");
+    expect(store.getSecret("admin.pin")).toBe("1234");
     expect(() => restoreBackup({ app: "annat" })).toThrow(/ingen säkerhetskopia/);
   });
 });

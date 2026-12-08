@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Integration, IntegrationCategory, ManualPickup, ProviderField, ProviderMeta, TestResult } from "../../../server/src/types";
 import { api, type EntityOption } from "../api";
 import { Icon } from "../Icon";
+import { formatWordsKey, parseWords, useSyncedText, wordsKey } from "./syncedText";
 
 export const uid = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -17,6 +18,8 @@ export function Text({
   placeholder,
   type = "text",
   inputMode,
+  onFocus,
+  onBlur,
 }: {
   label: string;
   value: string;
@@ -25,11 +28,13 @@ export function Text({
   placeholder?: string;
   type?: string;
   inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
+  onFocus?: () => void;
+  onBlur?: () => void;
 }) {
   return (
     <label className="field">
       <span>{label}</span>
-      <input type={type} inputMode={inputMode} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} autoComplete="off" />
+      <input type={type} inputMode={inputMode} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} onFocus={onFocus} onBlur={onBlur} autoComplete="off" />
       {help && <small>{help}</small>}
     </label>
   );
@@ -78,23 +83,21 @@ export function Toggle({ label, checked, onChange, help }: { label: string; chec
   );
 }
 
-/** Comma-separated words ↔ string[] */
+/** Comma-separated words ↔ string[]. The text follows the value when it changes elsewhere (e.g. the group checkboxes above it). */
 export function Words({ label, value, onChange, help, placeholder }: { label: string; value?: string[]; onChange: (v: string[]) => void; help?: string; placeholder?: string }) {
-  const [text, setText] = useState((value ?? []).join(", "));
+  const field = useSyncedText(wordsKey(value), formatWordsKey, (t) => wordsKey(parseWords(t)));
   return (
     <Text
       label={label}
-      value={text}
+      value={field.text}
       placeholder={placeholder}
       help={help}
+      onFocus={field.onFocus}
+      onBlur={field.onBlur}
       onChange={(t) => {
-        setText(t);
-        onChange(
-          t
-            .split(",")
-            .map((s) => s.trim())
-            .filter(Boolean),
-        );
+        const words = parseWords(t);
+        field.change(t, wordsKey(words));
+        onChange(words);
       }}
     />
   );
@@ -425,8 +428,19 @@ export function ProviderForm({
   const [busy, setBusy] = useState(false);
   const [choices, setChoices] = useState<Record<string, { value: string; label: string }[]>>({});
   const sk = (k: string) => `int.${integ.id}.${k}`;
+  // Any edit after a save takes the "Sparat ✓" badge down: it must not claim
+  // the new, unsaved details are the saved ones.
+  const change = (i: Integration) => {
+    setSaved(false);
+    onChange(i);
+  };
+  const changeSecrets = (next: SecretDraft) => {
+    setSaved(false);
+    setSecrets(next);
+  };
 
   const test = async () => {
+    setSaved(false);
     setBusy(true);
     setError("");
     setResult(null);
@@ -442,7 +456,7 @@ export function ProviderForm({
       }
       if (r.choices) {
         setChoices((c) => ({ ...c, [r.choices!.field]: r.choices!.options }));
-        if (r.choices.options[0]) onChange({ ...integ, settings: { ...integ.settings, [r.choices.field]: r.choices.options[0].value } });
+        if (r.choices.options[0]) change({ ...integ, settings: { ...integ.settings, [r.choices.field]: r.choices.options[0].value } });
       }
     } catch (e) {
       setError((e as Error).message);
@@ -480,7 +494,7 @@ export function ProviderForm({
               ready={!meta.storePicker.needsLogin || Boolean(verified)}
               typed={meta.fields.filter((x) => x.secret && secrets[sk(x.key)]).reduce<Record<string, string>>((o, x) => ({ ...o, [x.key]: secrets[sk(x.key)]! }), {})}
               value={String(integ.settings[f.key] ?? "")}
-              onPick={(v) => onChange({ ...integ, settings: { ...integ.settings, [f.key]: v } })}
+              onPick={(v) => change({ ...integ, settings: { ...integ.settings, [f.key]: v } })}
             />
           );
         return (
@@ -498,11 +512,11 @@ export function ProviderForm({
                 delete settings.class;
               }
               if (f.key === "school") delete settings.class;
-              onChange({ ...integ, settings });
+              change({ ...integ, settings });
             }}
             secretSet={secretsSet.includes(sk(f.key))}
             secretValue={secrets[sk(f.key)] ?? undefined}
-            setSecretValue={(v) => setSecrets({ ...secrets, [sk(f.key)]: v })}
+            setSecretValue={(v) => changeSecrets({ ...secrets, [sk(f.key)]: v })}
             choices={choices[f.key] ?? (f.key === "building" && integ.settings.building ? [{ value: String(integ.settings.building), label: String(integ.settings.building) }] : undefined)}
           />
         );
@@ -516,6 +530,7 @@ export function ProviderForm({
             className="btn"
             disabled={busy}
             onClick={async () => {
+              setSaved(false);
               setError("");
               try {
                 await saveNow();

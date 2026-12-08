@@ -3,7 +3,7 @@ import { Ring } from "../dashboard/bits";
 import type { WidgetModule } from "./types";
 
 export function Custody({ c }: { c: NonNullable<Dashboard["custody"]> }) {
-  if (c.rows) {
+  if (c.rows?.length) {
     // Children with different rhythms: one row each, nearest change first.
     return (
       <section className="card custody custody-rows">

@@ -19,19 +19,111 @@ const CUSTODIAN = "https://custodian.vklass.se";
 const BROWSER_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36";
 
-class Jar {
-  private c = new Map<string, string>();
-  take(res: Response) {
-    for (const sc of res.headers.getSetCookie?.() ?? []) {
-      const [pair] = sc.split(";");
-      const i = pair.indexOf("=");
-      if (i > 0) this.c.set(pair.slice(0, i).trim(), pair.slice(i + 1).trim());
-    }
+interface Cookie {
+  name: string;
+  value: string;
+  domain: string;
+  hostOnly: boolean;
+  path: string;
+  secure: boolean;
+  expires?: number;
+  seq: number;
+}
+
+const domainMatches = (host: string, domain: string) => host === domain || host.endsWith(`.${domain}`);
+const pathMatches = (path: string, cookiePath: string) =>
+  path === cookiePath || (path.startsWith(cookiePath) && (cookiePath.endsWith("/") || path[cookiePath.length] === "/"));
+
+/** RFC 6265 default-path: /a/b → /a, /a → /. */
+function defaultPath(pathname: string): string {
+  if (!pathname.startsWith("/")) return "/";
+  const i = pathname.lastIndexOf("/");
+  return i <= 0 ? "/" : pathname.slice(0, i);
+}
+
+/**
+ * A small cookie jar that scopes cookies the way a browser does, so the
+ * Vklass session never leaks: a cookie is only sent to hosts its Domain
+ * allows (host-only when no Domain was given – an auth.vklass.se cookie
+ * does not go to custodian.vklass.se unless Vklass set Domain=.vklass.se),
+ * only under its Path, and a Secure cookie only over https. Redirects are
+ * followed by hand (see follow), so without this every cookie went to
+ * whatever host a redirect pointed at.
+ */
+export class VklassJar {
+  private c = new Map<string, Cookie>();
+  private seq = 0;
+
+  take(res: Response, url: string) {
+    const from = new URL(url);
+    for (const sc of res.headers.getSetCookie?.() ?? []) this.set(sc, from);
   }
-  header() {
-    return [...this.c].map(([k, v]) => `${k}=${v}`).join("; ");
+
+  private set(sc: string, from: URL) {
+    const [pair, ...attrs] = sc.split(";");
+    const i = pair!.indexOf("=");
+    if (i <= 0) return;
+    const name = pair!.slice(0, i).trim();
+    const value = pair!.slice(i + 1).trim();
+    if (!name || /[\s;=]/.test(name)) return;
+
+    let domain = from.hostname.toLowerCase();
+    let hostOnly = true;
+    let path = defaultPath(from.pathname);
+    let secure = false;
+    let expires: number | undefined;
+    for (const attr of attrs) {
+      const eq = attr.indexOf("=");
+      const k = (eq < 0 ? attr : attr.slice(0, eq)).trim().toLowerCase();
+      const v = eq < 0 ? "" : attr.slice(eq + 1).trim();
+      if (k === "domain" && v) {
+        const d = v.replace(/^\./, "").toLowerCase();
+        // The setter must itself be inside the domain, and a bare TLD
+        // (Domain=se) would send the cookie to every Swedish site.
+        if (!d.includes(".") || !domainMatches(from.hostname.toLowerCase(), d)) return;
+        domain = d;
+        hostOnly = false;
+      } else if (k === "path" && v.startsWith("/")) path = v;
+      else if (k === "secure") secure = true;
+      else if (k === "max-age" && /^-?\d+$/.test(v)) expires = Date.now() + Number(v) * 1000;
+      else if (k === "expires" && expires === undefined) {
+        const t = Date.parse(v);
+        if (!Number.isNaN(t)) expires = t;
+      }
+    }
+    // Cookie prefixes a browser enforces; a violation means it is not ours to keep.
+    if (name.startsWith("__Secure-") && !secure) return;
+    if (name.startsWith("__Host-") && (!secure || hostOnly === false || path !== "/")) return;
+
+    const key = `${name}\n${domain}\n${path}`;
+    if (expires !== undefined && expires <= Date.now()) {
+      this.c.delete(key);
+      return;
+    }
+    const prev = this.c.get(key);
+    this.c.set(key, { name, value, domain, hostOnly, path, secure, expires, seq: prev?.seq ?? this.seq++ });
+  }
+
+  /** The Cookie header for one request URL – only the cookies that belong there. */
+  headerFor(url: string): string {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase();
+    const now = Date.now();
+    return [...this.c.values()]
+      .filter(
+        (c) =>
+          (c.expires === undefined || c.expires > now) &&
+          (c.hostOnly ? host === c.domain : domainMatches(host, c.domain)) &&
+          pathMatches(u.pathname || "/", c.path) &&
+          (!c.secure || u.protocol === "https:"),
+      )
+      .sort((a, b) => b.path.length - a.path.length || a.seq - b.seq)
+      .map((c) => `${c.name}=${c.value}`)
+      .join("; ");
   }
 }
+
+type Jar = VklassJar;
 
 export interface VklassChild {
   id: string;
@@ -46,13 +138,16 @@ export interface VklassSession {
 }
 
 async function req(jar: Jar, url: string, init: RequestInit = {}) {
+  // Only the cookies scoped to this exact URL – a redirect to another host
+  // (a file CDN, or somewhere hostile) must not carry the Vklass session.
+  const cookie = jar.headerFor(url);
   const res = await fetchWithTimeout(url, {
     ...init,
     redirect: "manual",
     timeoutMs: 20_000,
-    headers: { "user-agent": BROWSER_UA, cookie: jar.header(), ...(init.headers as Record<string, string>) },
+    headers: { "user-agent": BROWSER_UA, ...(cookie ? { cookie } : {}), ...(init.headers as Record<string, string>) },
   });
-  jar.take(res);
+  jar.take(res, url);
   return res;
 }
 
@@ -70,7 +165,7 @@ async function follow(jar: Jar, url: string, init: RequestInit = {}, hops = 6): 
 }
 
 export async function vklassLogin(username: string, password: string): Promise<VklassSession> {
-  const jar = new Jar();
+  const jar = new VklassJar();
   const page = await req(jar, `${AUTH}/credentials`);
   const html = await page.text();
   const token = cheerio.load(html)('input[name="__RequestVerificationToken"]').attr("value");

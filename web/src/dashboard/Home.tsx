@@ -191,6 +191,7 @@ export function Week({ data, actions, full = false, edit, box, pref }: { data: D
   return (
     <section className={`card area-week week-swipe ${edit?.className ?? ""} ${box?.className ?? ""}`} style={box?.style} {...edit?.handlers} {...box?.handlers}>
       {edit?.bar}
+      {box?.open}
       {box?.gear}
       {/* New design: top right corner, next to the cog (the top left already holds Planera, by the column names). */}
       {!full && flat && calButton}
