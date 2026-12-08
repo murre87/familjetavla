@@ -11,13 +11,45 @@ type Chore = { id: string; personId: string; title: string; days: number[] };
 /** Sysslor barnen ska göra innan skärmtid: tryck för att bocka av, hela listan nollställs varje dag. */
 function Editor({ kids, done, actions }: { kids: Dashboard["people"]; done: () => void; actions: Actions }) {
   const [list, setList] = useState<Chore[] | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [title, setTitle] = useState("");
   const [who, setWho] = useState(kids[0]?.id ?? "");
   const [days, setDays] = useState<number[]>([]);
   useEffect(() => {
-    api.chores().then((r) => setList(r.chores)).catch(() => setList([]));
-  }, []);
-  if (list === null) return <p className="faint">Hämtar …</p>;
+    let alive = true;
+    setLoadError(false);
+    api
+      .chores()
+      .then((r) => {
+        if (alive) setList(r.chores);
+      })
+      .catch(() => {
+        // Never fall back to an empty list here: Save would write it back over all chores.
+        if (alive) setLoadError(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [attempt]);
+  if (list === null)
+    return loadError ? (
+      <div className="stack" style={{ gap: 10 }}>
+        <p className="error-text" role="alert" style={{ margin: 0 }}>
+          Kunde inte hämta sysslorna. Inget har ändrats – försök igen.
+        </p>
+        <div className="row gap">
+          <button className="btn selected" onClick={() => setAttempt(attempt + 1)}>
+            Försök igen
+          </button>
+          <button className="btn" onClick={done}>
+            Avbryt
+          </button>
+        </div>
+      </div>
+    ) : (
+      <p className="faint">Hämtar …</p>
+    );
   const add = () => {
     const t = title.trim();
     if (!t || !who) return;

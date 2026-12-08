@@ -178,7 +178,9 @@ await check("Postnummer (OpenStreetMap)", async () => {
 // Musik: the radio directory finds the stations families ask for, and their streams play.
 // Sveriges Radio comes from its own API (api.sr.se), the rest from radio-browser.info.
 // GitHub runs in the US: commercial Swedish stations often stream only inside Sweden (401/403),
-// which is noted, not counted as broken. Sveriges Radio streams everywhere and must play.
+// which is noted, not counted as broken. Sveriges Radio streams everywhere and must play – via
+// the direct live1.sr.se stream, since the API's www.sverigesradio.se redirector 403s from
+// GitHub's machines (#108, see srStreamUrl in server/src/music.ts).
 async function streamAnswer(url) {
   const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
   const type = res.headers.get("content-type") ?? "";

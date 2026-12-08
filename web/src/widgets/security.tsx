@@ -28,6 +28,10 @@ function Camera({ cam, big, onTap }: { cam: Security["cameras"][number]; big: bo
     const t = setInterval(() => setTick(Date.now()), big ? 3000 : 10_000);
     return () => clearInterval(t);
   }, [big]);
+  // Retry on every refresh tick: one failed image must not stick as "no picture" forever.
+  useEffect(() => {
+    setBroken(false);
+  }, [tick]);
   return (
     <button className={`camera ${big ? "big" : ""}`} onClick={onTap} aria-label={big ? `Mindre bild från ${cam.name}` : `Större bild från ${cam.name}`}>
       <span className="camera-img">
@@ -50,6 +54,12 @@ export function SecurityPage({ data, actions }: { data: Dashboard; actions: Acti
   const s = data.security;
   const [big, setBig] = useState<string | null>(null);
   const [codes, setCodes] = useState<Record<string, string>>({});
+  // If the enlarged camera leaves the data (removed in HA/settings), fall back to the
+  // full page instead of locking it on an empty camera view.
+  const bigGone = big !== null && !!s && !s.cameras.some((c) => c.entityId === big);
+  useEffect(() => {
+    if (bigGone) setBig(null);
+  }, [bigGone]);
   if (!s)
     return quickCount(data, "security") ? (
       <main className="page-grid security">
@@ -62,19 +72,20 @@ export function SecurityPage({ data, actions }: { data: Dashboard; actions: Acti
   const setCode = (id: string) => (v: string) => setCodes((c) => ({ ...c, [id]: v }));
   // What was taken away under the cog does not count as open either.
   const openNow = s.openings.filter((o) => o.open && !(data.hidden ?? []).includes(`opening:${o.name}`));
-  const cams = big ? s.cameras.filter((c) => c.entityId === big) : s.cameras;
+  const shownBig = bigGone ? null : big;
+  const cams = shownBig ? s.cameras.filter((c) => c.entityId === shownBig) : s.cameras;
 
   return (
     <main className="page-grid security">
       {s.cameras.length > 0 && (
         <section className="card cameras-card">
-          <h2>{big ? "Kamera" : "Kameror"}</h2>
-          {big && <p className="muted" style={{ margin: "-4px 0 8px" }}>Tryck på bilden för att se alla.</p>}
-          <div className={`camera-grid ${big ? "one" : ""}`}>
+          <h2>{shownBig ? "Kamera" : "Kameror"}</h2>
+          {shownBig && <p className="muted" style={{ margin: "-4px 0 8px" }}>Tryck på bilden för att se alla.</p>}
+          <div className={`camera-grid ${shownBig ? "one" : ""}`}>
             {cams.map((c) => (
               <Hide key={c.entityId} k={c.entityId} label={c.name} data={data} actions={actions} block>
-              <Camera cam={c} big={big === c.entityId} onTap={() => {
-                  setBig(big ? null : c.entityId);
+              <Camera cam={c} big={shownBig === c.entityId} onTap={() => {
+                  setBig(shownBig ? null : c.entityId);
                   // The page gets shorter: start from the top so nothing hides behind the tab bar on phones.
                   window.scrollTo(0, 0);
                 }} />
@@ -84,7 +95,7 @@ export function SecurityPage({ data, actions }: { data: Dashboard; actions: Acti
         </section>
       )}
 
-      {!big && s.alarms.map((a) => (
+      {!shownBig && s.alarms.map((a) => (
         <Hide key={a.entityId} k={a.entityId} label={a.name} data={data} actions={actions} card>
         <section className={`card alarm ${a.triggered ? "triggered" : a.armed ? "armed" : ""}`}>
           <h2>
@@ -94,9 +105,13 @@ export function SecurityPage({ data, actions }: { data: Dashboard; actions: Acti
           {a.needsCode && <CodeField value={codes[a.entityId] ?? ""} onChange={setCode(a.entityId)} />}
           <div className="big-buttons">
             {a.armed || a.triggered ? (
-              <button className="big-btn" disabled={a.offline} onClick={() => actions.confirm(`Stänga av ${a.name}?`, `${a.name} av`, () => api.alarm(a.entityId, "off", code(a.entityId)))}>
-                Stäng av
-              </button>
+              s.allowDisarm ? (
+                <button className="big-btn" disabled={a.offline} onClick={() => actions.confirm(`Stänga av ${a.name}?`, `${a.name} av`, () => api.alarm(a.entityId, "off", code(a.entityId)))}>
+                  Stäng av
+                </button>
+              ) : (
+                <p className="muted">Att stänga av larmet från tavlan är avstängt (Inställningar → Säkerhet).</p>
+              )
             ) : (
               a.modes.map((m) => (
                 <button key={m} className="big-btn amber" disabled={a.offline} onClick={() => actions.run(`${a.name}: ${MODE_LABEL[m]}`, () => api.alarm(a.entityId, m, code(a.entityId)))}>
@@ -109,7 +124,7 @@ export function SecurityPage({ data, actions }: { data: Dashboard; actions: Acti
         </Hide>
       ))}
 
-      {!big && s.locks.length > 0 && (
+      {!shownBig && s.locks.length > 0 && (
         <section className="card">
           <h2>Lås</h2>
           <div className="stack" style={{ gap: 10 }}>
@@ -137,7 +152,7 @@ export function SecurityPage({ data, actions }: { data: Dashboard; actions: Acti
         </section>
       )}
 
-      {!big && s.covers.length > 0 && (
+      {!shownBig && s.covers.length > 0 && (
         <section className="card">
           <h2>Portar</h2>
           <div className="stack" style={{ gap: 10 }}>
@@ -148,9 +163,11 @@ export function SecurityPage({ data, actions }: { data: Dashboard; actions: Acti
                 <span className="sec-name">
                   {c.name} <b className={c.open ? "warn-text" : "ok-text"}>{c.label}</b>
                 </span>
-                <button className="btn" disabled={c.offline} onClick={() => actions.confirm(c.open ? `Stänga ${c.name}?` : `Öppna ${c.name}?`, c.name, () => api.cover(c.entityId, c.open ? "close" : "open"))}>
-                  {c.open ? "Stäng" : "Öppna"}
-                </button>
+                {c.open || s.allowCoverOpen ? (
+                  <button className="btn" disabled={c.offline} onClick={() => actions.confirm(c.open ? `Stänga ${c.name}?` : `Öppna ${c.name}?`, c.name, () => api.cover(c.entityId, c.open ? "close" : "open"))}>
+                    {c.open ? "Stäng" : "Öppna"}
+                  </button>
+                ) : null}
               </div>
               </Hide>
             ))}
@@ -158,7 +175,7 @@ export function SecurityPage({ data, actions }: { data: Dashboard; actions: Acti
         </section>
       )}
 
-      {!big && s.openings.length > 0 && (
+      {!shownBig && s.openings.length > 0 && (
         <section className="card">
           <div className="card-head">
             <h2>Dörrar och fönster</h2>

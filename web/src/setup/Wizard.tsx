@@ -52,7 +52,7 @@ const STEPS: { id: string; label: string; title: string; lead: string; C: (p: St
   { id: "huset", label: "Huset", title: "Huset", lead: "Finjustera bilar, energi, ljus, musik, värme och grafer.", C: HouseStep, needsHa: true, optional: true },
   { id: "sopor", label: "Sopor", title: "Sophämtning", lead: "Få en påminnelse kvällen innan kärlen töms.", C: WasteStep, optional: true },
   { id: "inkop", label: "Inköp", title: "Mat & inköp", lead: "Inköpslistan på tavlan – och skicka den till butikens varukorg.", C: ShoppingStep, optional: true },
-  { id: "el", label: "El", title: "Elpris", lead: "Se timpriset och de billigaste timmarna. Lägg till ditt elbolags påslag för verkligt pris.", C: ElectricityStep, optional: true },
+  { id: "el", label: "El", title: "Elpris och solceller", lead: "Se timpriset och de billigaste timmarna, och hämta solceller och hembatteri direkt från tillverkarens molntjänst om du inte har Home Assistant.", C: ElectricityStep, optional: true },
   { id: "visning", label: "Startskärm", title: "Startskärm och utseende", lead: "Välj vad som ska synas och i vilken ordning.", C: DisplayStep, optional: true },
   { id: "klart", label: "Klart", title: "Tavlan är klar", lead: "Lägg till mer nu eller när som helst under Inställningar.", C: DoneStep, core: true },
 ];

@@ -16,7 +16,7 @@
     "cheerio": "^1.1.0",
     "fastify": "^5.4.0",
     "mammoth": "^1.13.0",
-    "node-ical": "^0.20.1",
+    "node-ical": "^0.21.0",
     "playwright-core": "1.64.1",
     "rrule": "^2.8.1",
     "zod": "^3.25.0"

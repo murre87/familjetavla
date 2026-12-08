@@ -535,7 +535,7 @@ export function HaStep({ cfg, set, secrets, setSecrets, resp, setHaOk, saveNow }
             type="password"
             value={secrets["ha.token"] ?? ""}
             placeholder={tokenSet ? "•••••• sparad – skriv för att byta" : "eyJ…"}
-            help="I Home Assistant: klicka på ditt namn nere till vänster → Säkerhet → Långlivade åtkomsttoken → Skapa. Använd en administratör så att automatisk hämtning fungerar."
+            help="I Home Assistant: klicka på ditt namn nere till vänster → Säkerhet → Långlivade åtkomsttoken → Skapa. Använd en administratör så att automatisk hämtning fungerar. Byter du adress måste token skrivas igen – den sparade skickas aldrig till en annan adress."
             onChange={(v) => setSecrets({ ...secrets, "ha.token": v })}
           />
           <button className="btn" onClick={test} disabled={!cfg.ha.url}>
@@ -613,7 +613,13 @@ export function DiscoverStep({ cfg, set }: StepProps) {
         covers: sec.covers.filter((_, i) => on(`cover${i}`)).slice(0, 8),
         openings: on("openings") ? sec.openings.slice(0, 40) : [],
       };
-      if (Object.values(picked).some((x) => x.length)) next.entities.security = { ...picked, allowUnlock: cfg.entities.security?.allowUnlock ?? false };
+      if (Object.values(picked).some((x) => x.length)) next.entities.security = {
+          ...picked,
+          allowUnlock: cfg.entities.security?.allowUnlock ?? false,
+          allowDisarm: cfg.entities.security?.allowDisarm ?? false,
+          allowCoverOpen: cfg.entities.security?.allowCoverOpen ?? false,
+          allowCarUnlock: cfg.entities.security?.allowCarUnlock ?? false,
+        };
     }
     const robots = (d.robots ?? []).filter((_, i) => on(`rob${i}`)).slice(0, 8);
     if (robots.length) next.entities.robots = robots;
@@ -1504,6 +1510,8 @@ function DecimalField({ label, value, help, onChange }: { label: string; value: 
 export function ElectricityStep({ cfg, set, secrets, setSecrets, resp, haOk, postcode, saveNow }: StepProps) {
   const [integ, put] = useIntegration(cfg, set, "price");
   const meta = integ && resp.providers.find((p) => p.id === integ.provider && p.category === "price");
+  const [solar, putSolar] = useIntegration(cfg, set, "solar");
+  const solarMeta = solar && resp.providers.find((p) => p.id === solar.provider && p.category === "solar");
   const e = cfg.electricity;
   const setE = (patch: Partial<Config["electricity"]>) => set({ ...cfg, electricity: { ...e, ...patch } });
   const ore = (label: string, k: "markupOre" | "gridOre" | "taxOre", help: string) => (
@@ -1552,6 +1560,24 @@ export function ElectricityStep({ cfg, set, secrets, setSecrets, resp, haOk, pos
             ]}
             help="Elmarknaden prissätter varje kvart. Per kvart visas kvartspriset, om din prisleverantör har det."
           />
+        </section>
+      )}
+      <section className="card">
+        <h2>Solceller och hembatteri</h2>
+        <p className="muted">Har du Home Assistant hittas växelriktaren där. Annars kan tavlan hämta direkt från tillverkarens molntjänst.</p>
+        <ProviderTiles
+          providers={resp.providers}
+          category="solar"
+          selected={solar?.provider}
+          allowNone="Ingen molntjänst"
+          haAvailable={haOk}
+          onSelect={(id) => putSolar(id ? { id: "solar", category: "solar", provider: id, settings: solar?.provider === id ? solar.settings : {} } : null)}
+        />
+      </section>
+      {solar && solarMeta && (
+        <section className="card">
+          <h2>{solarMeta.name}</h2>
+          <ProviderForm key={`${solar.id}-${solar.provider}`} meta={solarMeta} integ={solar} onChange={putSolar} secrets={secrets} setSecrets={setSecrets} secretsSet={resp.secretsSet} saveNow={saveNow} verified={resp.verified.includes(solar.id)} />
         </section>
       )}
     </div>
@@ -2059,7 +2085,7 @@ function PinCard({ secrets, setSecrets, resp }: Pick<StepProps, "secrets" | "set
           <p className="muted">
             {resp.runtime.supervisor
               ? "Behövs bara om du öppnat port 8099 för surfplattan. Via Home Assistant är tavlan redan skyddad av din inloggning."
-              : "Rekommenderas. Med en PIN kommer bara skärmar som låsts upp en gång åt tavlan – inte gäster eller andra enheter på wifi:t. Den här skärmen låses upp direkt. Inställningarna kräver alltid PIN."}
+              : "Rekommenderas. Med en PIN kommer bara skärmar som låsts upp en gång åt tavlan – inte gäster eller andra enheter på wifi:t. Den här skärmen låses upp direkt. Inställningarna kräver alltid PIN. Byter du PIN måste alla andra skärmar låsas upp igen med den nya koden."}
           </p>
           <Text
             label="PIN-kod"
@@ -2355,7 +2381,7 @@ export function DoneStep({ cfg, secrets, setSecrets, resp, haOk, addSteps }: Ste
     { title: "Hemmet", desc: "Bil, ljus, värme, energi och musik från Home Assistant.", ids: ha(["hamta", "huset"]), done: e.cars.length + e.lights.length + e.climates.length + (e.speakers ?? []).length > 0 },
     { title: "Sophämtning", desc: "Påminnelse kvällen innan kärlen töms.", ids: ["sopor"], done: cfg.integrations.some((i) => i.category === "waste") },
     { title: "Inköpslista", desc: "Lista på tavlan, och skicka till butikens varukorg.", ids: ["inkop"], done: cfg.shopping.source === "ha" || cfg.integrations.some((i) => i.category === "grocery") },
-    { title: "Elpris", desc: "Timpris och billigaste timmarna.", ids: ["el"], done: cfg.integrations.some((i) => i.category === "price") },
+    { title: "Elpris och solceller", desc: "Timpris, billigaste timmarna och solceller via molntjänst.", ids: ["el"], done: cfg.integrations.some((i) => i.category === "price" || i.category === "solar") },
     { title: "Startskärm och utseende", desc: "Vad som visas, tema, nattläge och fotoram.", ids: ["visning"], done: false },
   ];
   const kids = cfg.people.filter((p) => p.kind === "child").length;

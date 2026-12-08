@@ -235,7 +235,29 @@ interface SrChannel {
   name: string;
   image?: string;
   channeltype?: string;
+  xmltvid?: string;
   liveaudio?: { url?: string };
+}
+
+/**
+ * The API's liveaudio URL goes through www.sverigesradio.se/topsy/…, a redirector that answers
+ * 302 → /reserv and then 403 outside Sweden (and from datacentres, e.g. the source check on
+ * GitHub, #108) – no User-Agent changes that. The stream itself lives on live1.sr.se under the
+ * channel's xmltvid slug ("p4ostg.sr.se" → …/p4ostg-aac-320) and plays everywhere; that is also
+ * the URL radio-browser resolves SR channels to. Verified live 2026-12-08: 31 of the 32 channels
+ * with an xmltvid play there, the three whose stream slug differs from the xmltvid included below.
+ * P4 Södertälje (closed 2024, still listed) has no direct stream (404) and keeps the API's URL,
+ * as do the SR Extra channels. A few web channels have no xmltvid; their slugs are listed by id.
+ */
+const SR_STREAM_SLUG: Record<string, string> = { p4vest: "p4vast", sapmi: "sameradion", sisu: "finska" };
+const SR_STREAM_SLUG_BY_ID: Record<number, string> = { 166: "p6", 2576: "dingata", 2755: "knattekanalen", 4540: "ekotdirekt", 4951: "p4plus" };
+const SR_NO_DIRECT_STREAM = new Set(["p4sdtj"]);
+
+function srStreamUrl(c: SrChannel): { url: string; quality?: string } {
+  const xmltv = c.xmltvid?.match(/^([a-z0-9]+)\.sr\.se$/)?.[1];
+  const slug = SR_STREAM_SLUG_BY_ID[c.id] ?? (xmltv && !SR_NO_DIRECT_STREAM.has(xmltv) ? (SR_STREAM_SLUG[xmltv] ?? xmltv) : undefined);
+  if (slug) return { url: `https://live1.sr.se/${slug}-aac-320`, quality: "AAC 320 kbit/s" };
+  return { url: c.liveaudio!.url! };
 }
 
 /**
@@ -250,7 +272,7 @@ export function srChannels(list: SrChannel[]): DirStation[] {
     .map((c) => ({
       id: `sr-${c.id}`,
       name: c.name.trim().slice(0, 40),
-      url: c.liveaudio!.url!,
+      ...srStreamUrl(c),
       logo: c.image && /^https:\/\//.test(c.image) ? c.image : undefined,
       group: "sr" as const,
     }));

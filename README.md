@@ -97,6 +97,7 @@ Det som inte finns i HA sköts av **leverantörsmoduler**:
 | Mataffär | Hemköp | Samma plattform som Willys | experimentell |
 | Elpris | Spotpris SE1–SE4 | elprisetjustnu.se + ditt påslag, nät, skatt, moms | stabil |
 | Elpris | HA-sensor | Nordpool, Tibber m.fl. | beta |
+| Solceller | **Solis (SolisCloud)** | API-ID + hemlig nyckel från SolisCloud. Sol, hembatteri (laddar/laddar ur) och köp/sälj utan Home Assistant | experimentell |
 
 > Vklass, SchoolSoft, Tyra, Willys/Hemköp/ICA/City Gross, EDP och SRV är **inofficiella** kopplingar och kan sluta fungera när sajterna ändras. BankID går inte att automatisera – kontona behöver ett lösenord.
 
@@ -159,8 +160,9 @@ Startar tavlan på en tillfällig server hos GitHub – lägg in Vklass, kalendr
 ## Säkerhet
 
 - Allt körs hemma. Lösenord, token och privata kalenderlänkar sparas **krypterade** i `/data` och skickas aldrig till webbläsaren.
-- Inställningarna kan låsas med **PIN**. I tillägget sköts inloggningen av Home Assistant.
+- Inställningarna kan låsas med **PIN**. I tillägget sköts inloggningen av Home Assistant. Fel PIN-försök låser adressen en stund, och byter du PIN måste alla skärmar låsas upp igen.
 - Vardagsknappar (ljus, inköpslista) kräver ingen PIN så att hela familjen kan använda tavlan. Kör den bara på ditt hemnätverk.
+- Att låsa upp dörren eller bilen, stänga av larmet eller öppna porten från tavlan är **avstängt som standard** – varje sådant val slås på medvetet under Inställningar → Säkerhet. Låsa, slå på larmet och stänga går alltid.
 
 ## Utveckla
 

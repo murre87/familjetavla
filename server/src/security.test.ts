@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HaState } from "./connectors/ha.js";
-import { alarmCall, buildRobots, buildSecurity, robotCall } from "./security.js";
+import { alarmCall, buildRobots, buildSecurity, robotCall, sensitiveBlocked } from "./security.js";
 import type { Config } from "./types.js";
 
 const st = (entity_id: string, state: string, attributes: Record<string, unknown> = {}): [string, HaState] => [entity_id, { entity_id, state, attributes } as HaState];
@@ -41,6 +41,8 @@ describe("Säkerhet – any brand", () => {
       { entityId: "lock.nuki", name: "Förrådet", state: "unlocked", offline: false, needsCode: false, canOpen: true },
     ]);
     expect(s.allowUnlock).toBe(false);
+    expect(s.allowDisarm).toBe(false);
+    expect(s.allowCoverOpen).toBe(false);
   });
 
   it("offers the alarm modes the panel has, and away for panels that list none", () => {
@@ -101,5 +103,34 @@ describe("Städ – old and new vacuums, mowers", () => {
     expect(robotCall("vacuum.x", "dock", 16)).toEqual({ domain: "vacuum", service: "return_to_base" });
     expect(robotCall("lawn_mower.a", "start", 7)).toEqual({ domain: "lawn_mower", service: "start_mowing" });
     expect(robotCall("lawn_mower.a", "dock", 7)).toEqual({ domain: "lawn_mower", service: "dock" });
+  });
+});
+
+describe("H4 – opt-ins for disarm, cover open and car unlock", () => {
+  const base = { cameras: [], locks: [], alarms: [], covers: [], openings: [] };
+
+  it("blocks every sensitive action by default, also with no security config at all", () => {
+    for (const action of ["unlock", "disarm", "coverOpen", "carUnlock"] as const) {
+      expect(sensitiveBlocked(base, action)).toMatch(/avstängd|avstängt/);
+      expect(sensitiveBlocked(undefined, action)).toMatch(/Inställningar → Säkerhet/);
+    }
+  });
+
+  it("allows each action only with its own opt-in", () => {
+    expect(sensitiveBlocked({ ...base, allowDisarm: true }, "disarm")).toBeNull();
+    expect(sensitiveBlocked({ ...base, allowDisarm: true }, "coverOpen")).not.toBeNull();
+    expect(sensitiveBlocked({ ...base, allowCoverOpen: true }, "coverOpen")).toBeNull();
+    expect(sensitiveBlocked({ ...base, allowCarUnlock: true }, "carUnlock")).toBeNull();
+    // Door unlock and car unlock are separate consents.
+    expect(sensitiveBlocked({ ...base, allowUnlock: true }, "carUnlock")).not.toBeNull();
+    expect(sensitiveBlocked({ ...base, allowCarUnlock: true }, "unlock")).not.toBeNull();
+  });
+
+  it("exposes the opt-ins to the board", () => {
+    const states = new Map([st("alarm_control_panel.hus", "armed_away"), st("cover.garage", "closed")]);
+    const sec = { ...base, alarms: [{ name: "Larmet", entityId: "alarm_control_panel.hus" }], covers: [{ name: "Garaget", entityId: "cover.garage" }], allowDisarm: true };
+    const built = buildSecurity(cfg({ security: sec }), states)!;
+    expect(built.allowDisarm).toBe(true);
+    expect(built.allowCoverOpen).toBe(false);
   });
 });

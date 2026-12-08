@@ -140,7 +140,9 @@ export function findSmartCharging(states: Map<string, HaState>, carName: string,
   const plan = pick(plans, explicit?.plan);
   const modeS = pick(modes, explicit?.mode);
   if (!plan && !modeS) return undefined;
-  const options = modeS ? (attrs(modeS).options as unknown[]).map(String) : [];
+  // An explicitly chosen mode entity is used as-is, so its options may not be a list at all.
+  const rawOptions = modeS ? attrs(modeS).options : undefined;
+  const options = Array.isArray(rawOptions) ? rawOptions.map(String) : [];
   const a = plan ? attrs(plan) : {};
   const schedule = parseSchedule(a.schedule);
   const num = (v: unknown) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));

@@ -2,7 +2,8 @@ import { boardFiles } from "./files.js";
 import { audience } from "./audience.js";
 import { buildAppliances } from "./appliances.js";
 import { buildRobots, buildSecurity } from "./security.js";
-import { energyLive, energyToday, todaySeries } from "./energy.js";
+import { energyLive, energyToday, mergeSolar, todaySeries } from "./energy.js";
+import type { SolarReading } from "./connectors/solis.js";
 import { findAutoModes, findSmartCharging } from "./smartcharging.js";
 import { choresForToday } from "./chores.js";
 import { christmasView } from "./christmas.js";
@@ -22,6 +23,7 @@ import { careTimesFor, custodyStatus, isHome } from "./custody.js";
 import {
   collectCalendars,
   collectPrices,
+  collectSolar,
   collectSchool,
   collectWaste,
   groceryIntegration,
@@ -359,7 +361,7 @@ export async function buildDashboard(now = new Date(), opts: { allReminders?: bo
   const today = startOfDay(now);
 
   const conn = haConnection();
-  const [family, waste, weather, prices, states, shopping, todo] = await Promise.all([
+  const [family, waste, weather, prices, states, shopping, todo, solar] = await Promise.all([
     gatherFamily(cfg, now, errors),
     collectWaste(cfg, errors),
     cfg.household.lat != null && cfg.household.lon != null
@@ -379,6 +381,7 @@ export async function buildDashboard(now = new Date(), opts: { allReminders?: bo
       : Promise.resolve([] as HaState[]),
     loadShopping(cfg, errors),
     loadTodo(cfg, errors),
+    collectSolar(cfg, errors),
   ]);
   const stateMap = new Map(states.map((s) => [s.entity_id, s]));
   const { people, children, all, withCare, travelCtx } = family;
@@ -450,7 +453,7 @@ export async function buildDashboard(now = new Date(), opts: { allReminders?: bo
     })(),
     groceries: groceryIntegrations(cfg).map((g) => ({ id: g.integ.id, provider: g.provider.meta.id, name: g.provider.meta.name })),
     prices: buildPrices(cfg, prices, now),
-    energy: buildEnergy(cfg, stateMap, energySeries, prices),
+    energy: buildEnergy(cfg, stateMap, energySeries, prices, solar),
     schoolFood: todaysFood(family.schoolFood, now),
     schoolDay: buildSchoolDays(all, people, now, (e, day) => visibleOn(e, people, day)),
     school: buildSchoolWeek(all, people, now, (e, day) => visibleOn(e, people, day)),
@@ -759,17 +762,24 @@ function kw(states: Map<string, HaState>, id?: string): number | undefined {
   return Math.round((unit === "W" ? n / 1000 : unit === "MW" ? n * 1000 : n) * 100) / 100;
 }
 
-function buildEnergy(cfg: Config, states: Map<string, HaState>, series: Record<string, { t: number; v: number }[]>, spot: HourPrice[]): Dashboard["energy"] {
+function buildEnergy(
+  cfg: Config,
+  states: Map<string, HaState>,
+  series: Record<string, { t: number; v: number }[]>,
+  spot: HourPrice[],
+  solar?: { reading: SolarReading; source: string } | null,
+): Dashboard["energy"] {
   const e = cfg.entities.energy ?? {};
   const units = Object.fromEntries(
     [e.solarEnergy, e.importEnergy, e.exportEnergy, e.batteryChargeEnergy, e.batteryDischargeEnergy]
       .filter((x): x is string => Boolean(x))
       .map((id) => [id, String(states.get(id)?.attributes.unit_of_measurement ?? "kWh")]),
   );
-  const out = {
+  const fromHa = {
     ...energyLive(e, states),
     today: energyToday(e, series, units, spot, (p) => (hasPriceExtras(cfg) ? totalPrice(cfg, p) : p)),
   };
+  const out = solar ? mergeSolar(fromHa, solar.reading, solar.source) : fromHa;
   return Object.values(out).some((v) => v !== undefined) ? out : undefined;
 }
 
