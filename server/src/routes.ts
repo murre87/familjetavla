@@ -53,7 +53,8 @@ import { setLeave, setSick } from "./sick.js";
 import { makeBackup, restoreBackup } from "./backup.js";
 import { follows } from "./notify.js";
 import { findStations, playCall, spotifyPlayer, spotifyUri, swedishStations } from "./music.js";
-import { alarmCall, robotCall } from "./security.js";
+import { alarmCall, robotCall, sensitiveBlocked } from "./security.js";
+import { PinLimiter, calendarTestUrlBlocked, haTestConnection, haUrlChangeBlocked, pinLockMessage, urlHost } from "./access.js";
 import { MEDIA_TYPES, SHELVES, isMaPlayer, knownPlayers, setGroup as maSetGroup, type Shelf, library as maLibrary, playOn as maPlayOn, search as maSearch, tracksOf as maTracks } from "./musicAssistant.js";
 import { BUTTON_PLACES, HOME_WIDGETS, TAB_IDS, type Config, type FoodPart, type StoreFood, type StoreFoodData, type ConfigResponse, type Integration, type IntegrationCategory, type Schedule, type SecretKey } from "./types.js";
 
@@ -75,6 +76,18 @@ function pinOk(req: FastifyRequest): boolean {
   const b = Buffer.from(given);
   return a.length === b.length && timingSafeEqual(a, b);
 }
+
+/** Timing-safe comparison against the stored PIN (false when none is set). */
+function pinMatches(given: string): boolean {
+  const pin = getSecret("admin.pin");
+  if (!pin) return false;
+  const a = Buffer.from(pin);
+  const b = Buffer.from(given);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** PIN guessing lockout, per address – see access.ts (H3). */
+const pinLimiter = new PinLimiter();
 
 // ---------- Paired screens ----------
 // With a PIN set, the board itself (not only the settings) answers only screens that have been
@@ -304,6 +317,9 @@ export const configSchema = z
           covers: z.array(z.object({ name: label(40), entityId: entity.regex(/^cover\./) })).max(8),
           openings: z.array(z.object({ name: label(40), entityId: entity.regex(/^binary_sensor\./) })).max(40),
           allowUnlock: z.boolean().optional(),
+          allowDisarm: z.boolean().optional(),
+          allowCoverOpen: z.boolean().optional(),
+          allowCarUnlock: z.boolean().optional(),
         })
         .optional(),
       robots: z
@@ -400,7 +416,24 @@ export async function registerRoutes(app: FastifyInstance) {
 
   app.addHook("onRequest", async (req, reply) => {
     const path = req.url.split("?")[0];
-    if (!path.startsWith("/api/") || OPEN.has(path) || path.startsWith(OPEN_PREFIX) || trusted(req)) return;
+    if (!path.startsWith("/api/") || OPEN.has(path) || path.startsWith(OPEN_PREFIX)) return;
+    // A PIN in the header is a guess like any other: count it here, synchronously,
+    // so parallel guesses cannot slip past the lockout (see access.ts). Ingress
+    // requests are already authenticated by Home Assistant and share one address.
+    const given = String(req.headers["x-admin-pin"] ?? "");
+    if (given && getSecret("admin.pin") && !fromIngress(req)) {
+      const attempt = pinLimiter.attempt(req.ip, pinMatches(given));
+      if (!attempt.ok && attempt.locked) {
+        await reply.code(429).header("retry-after", String(attempt.retryAfterSec)).send({ error: pinLockMessage(attempt.retryAfterSec) });
+        return;
+      }
+      if (!attempt.ok) {
+        await reply.code(401).send({ error: "Den här skärmen är inte upplåst. Ange PIN-koden en gång.", code: "pair" });
+        return;
+      }
+      return; // correct PIN: trusted for this request
+    }
+    if (trusted(req)) return;
     await reply.code(401).send({ error: "Den här skärmen är inte upplåst. Ange PIN-koden en gång.", code: "pair" });
   });
 
@@ -413,14 +446,12 @@ export async function registerRoutes(app: FastifyInstance) {
   /** Unlock this screen with the PIN: stores a hashed token and sets a long-lived cookie. */
   app.post("/api/auth/pair", async (req, reply) => {
     const { pin, name } = (req.body ?? {}) as { pin?: string; name?: string };
-    const stored = getSecret("admin.pin");
-    if (!stored) return { ok: true };
-    const a = Buffer.from(stored);
-    const b = Buffer.from(String(pin ?? ""));
-    if (a.length !== b.length || !timingSafeEqual(a, b)) {
-      await new Promise((r) => setTimeout(r, 800)); // slow down guessing
-      return reply.code(401).send({ error: "Fel PIN-kod" });
+    if (!getSecret("admin.pin")) return { ok: true };
+    const attempt = pinLimiter.attempt(req.ip, pinMatches(String(pin ?? "")));
+    if (!attempt.ok && attempt.locked) {
+      return reply.code(429).header("retry-after", String(attempt.retryAfterSec)).send({ error: pinLockMessage(attempt.retryAfterSec) });
     }
+    if (!attempt.ok) return reply.code(401).send({ error: "Fel PIN-kod" });
     issueDevice(req, reply, String(name ?? "Skärm"));
     return { ok: true };
   });
@@ -445,6 +476,18 @@ export async function registerRoutes(app: FastifyInstance) {
     }
     const prev = loadConfig();
     const next = parsed.data as unknown as Config;
+    // A new Home Assistant address must not inherit the stored token (see access.ts).
+    if (
+      haUrlChangeBlocked({
+        prevUrl: prev.ha.url,
+        nextUrl: next.ha.url,
+        nextMode: next.ha.mode,
+        storedToken: getSecret("ha.token"),
+        tokenInSave: "ha.token" in (body.secrets ?? {}),
+      })
+    ) {
+      return fail(reply, new Error("Adressen till Home Assistant är ändrad – skriv token igen för att spara. Den sparade token skickas aldrig till en annan adress."));
+    }
     for (const [k, v] of Object.entries(body.secrets ?? {})) {
       if (!isUserSecret(k, next)) return fail(reply, new Error(`Okänd hemlighet ${k}`));
       if (k === "admin.pin" && v && !/^\d{4,8}$/.test(String(v))) return fail(reply, new Error("PIN-koden ska vara 4–8 siffror."));
@@ -454,7 +497,11 @@ export async function registerRoutes(app: FastifyInstance) {
       const was = prev.integrations.find((x) => x.id === i.id);
       if (was && was.provider !== i.provider) for (const k of listSecretKeys()) if (k.startsWith(`int.${i.id}.`)) setSecret(k as SecretKey, null);
     }
+    const prevPin = getSecret("admin.pin");
     for (const [k, v] of Object.entries(body.secrets ?? {})) setSecret(k as SecretKey, v);
+    // A changed (or removed) PIN revokes every paired screen: they must unlock
+    // again with the new PIN, so a lost tablet cannot keep its old access.
+    if ("admin.pin" in (body.secrets ?? {}) && (body.secrets?.["admin.pin"] || undefined) !== prevPin) saveDevices([]);
     // Setting a PIN here must not lock out the screen doing it.
     if (body.secrets?.["admin.pin"] && !fromIngress(req)) issueDevice(req, reply, "Skärmen där PIN sattes");
 
@@ -672,7 +719,14 @@ export async function registerRoutes(app: FastifyInstance) {
   // ---------- Home Assistant ----------
   app.post("/api/test/ha", { preHandler: guard }, async (req, reply) => {
     const { url, token } = (req.body ?? {}) as { url?: string; token?: string };
-    const conn = haConnection(url ? { url, token: token || getSecret("ha.token") } : undefined);
+    let conn;
+    try {
+      // The stored token only ever goes to the saved address (see access.ts).
+      const typed = haTestConnection({ url, token, savedUrl: loadConfig().ha.url, storedToken: getSecret("ha.token") });
+      conn = haConnection(typed ?? undefined);
+    } catch (e) {
+      return fail(reply, e);
+    }
     if (!conn) return fail(reply, new Error("Ange adress och token till Home Assistant."));
     try {
       await ha.ping(conn);
@@ -723,6 +777,11 @@ export async function registerRoutes(app: FastifyInstance) {
         if (!conn) throw new Error("Home Assistant är inte anslutet.");
         events = await ha.calendarEvents(conn, entityId, from, to);
       } else if (url) {
+        // The server fetches the typed link: it must not reach the board's own
+        // machine or the Supervisor, unless the family already saved that host.
+        const cfg = loadConfig();
+        const trustedHosts = [urlHost(cfg.ha.url), ...cfg.calendars.map((c) => urlHost(getSecret(`calendar.${c.id}.url`)))].filter(Boolean) as string[];
+        if (calendarTestUrlBlocked(url, trustedHosts)) throw new Error("Kalenderlänken pekar på tavlans egen maskin – den kan inte testas härifrån. Spara kalendern först och testa den sedan, eller använd en länk som nås från nätverket.");
         events = await fetchIcs(url, from, to);
       } else if (sourceId) {
         const src = loadConfig().calendars.find((c) => c.id === sourceId);
@@ -1220,7 +1279,8 @@ export async function registerRoutes(app: FastifyInstance) {
     const lock = body.success ? inList(sec()?.locks, body.data.entityId) : undefined;
     if (!body.success || !lock) return fail(reply, new Error("Okänt lås"));
     // Unlocking from a wall anyone can touch is off unless the family turned it on.
-    if (body.data.op !== "lock" && !sec()?.allowUnlock) return fail(reply, new Error("Upplåsning från tavlan är avstängd (Inställningar → Säkerhet)."), 403);
+    const blocked = body.data.op !== "lock" ? sensitiveBlocked(sec(), "unlock") : null;
+    if (blocked) return fail(reply, new Error(blocked), 403);
     return haCall(reply, lock.name, "lock", body.data.op, { entity_id: lock.entityId, ...(body.data.code ? { code: body.data.code } : {}) });
   });
 
@@ -1228,6 +1288,9 @@ export async function registerRoutes(app: FastifyInstance) {
     const body = z.object({ entityId: entity, mode: z.enum(["home", "away", "night", "vacation", "off"]), code: z.string().max(20).optional() }).safeParse(req.body);
     const alarm = body.success ? inList(sec()?.alarms, body.data.entityId) : undefined;
     if (!body.success || !alarm) return fail(reply, new Error("Okänt larm"));
+    // Arming is always fine; disarming needs the family's opt-in, like unlocking.
+    const blocked = body.data.mode === "off" ? sensitiveBlocked(sec(), "disarm") : null;
+    if (blocked) return fail(reply, new Error(blocked), 403);
     const c = alarmCall(body.data.mode);
     return haCall(reply, alarm.name, c.domain, c.service, { entity_id: alarm.entityId, ...(body.data.code ? { code: body.data.code } : {}) });
   });
@@ -1236,6 +1299,9 @@ export async function registerRoutes(app: FastifyInstance) {
     const body = z.object({ entityId: entity, op: z.enum(["open", "close", "stop"]) }).safeParse(req.body);
     const cover = body.success ? inList(sec()?.covers, body.data.entityId) : undefined;
     if (!body.success || !cover) return fail(reply, new Error("Okänd port"));
+    // Closing/stopping is always fine; opening needs the family's opt-in.
+    const blocked = body.data.op === "open" ? sensitiveBlocked(sec(), "coverOpen") : null;
+    if (blocked) return fail(reply, new Error(blocked), 403);
     return haCall(reply, cover.name, "cover", `${body.data.op}_cover`, { entity_id: cover.entityId });
   });
 
@@ -1319,7 +1385,7 @@ export async function registerRoutes(app: FastifyInstance) {
     try {
       const { car, ents, deviceName } = await carDevice(Number((req.params as { index: string }).index));
       const rows = carRows(ents, deviceName);
-      return { name: car.name, valid: rows.filter((r) => r.ok).length, total: rows.length, rows, actions: carActions(ents, deviceName), charging: carCharging(ents, deviceName) };
+      return { name: car.name, valid: rows.filter((r) => r.ok).length, total: rows.length, rows, actions: carActions(ents, deviceName), charging: carCharging(ents, deviceName), allowCarUnlock: Boolean(sec()?.allowCarUnlock), allowCoverOpen: Boolean(sec()?.allowCoverOpen) };
     } catch (e) {
       return fail(reply, e);
     }
@@ -1330,6 +1396,11 @@ export async function registerRoutes(app: FastifyInstance) {
     try {
       const { ents } = await carDevice(Number((req.params as { index: string }).index));
       if (!entityId || !ents.some((x) => x.e === entityId)) throw new Error("Entiteten hör inte till bilen.");
+      // The car's lock and covers follow the same opt-ins as the house's (lock "off" = unlock, cover "on" = open).
+      const domain = entityId.split(".")[0];
+      const blocked =
+        domain === "lock" && action === "off" ? sensitiveBlocked(sec(), "carUnlock") : domain === "cover" && action !== "off" ? sensitiveBlocked(sec(), "coverOpen") : null;
+      if (blocked) return fail(reply, new Error(blocked), 403);
       await runEntityAction(entityId, action ?? "on");
       invalidate("car:");
       invalidate("ha:states");
@@ -1467,6 +1538,17 @@ export async function registerRoutes(app: FastifyInstance) {
     if (!entityId || !allowed.has(entityId)) return fail(reply, new Error("Okänt reglage"));
     if (!conn) return fail(reply, new Error("Home Assistant är inte anslutet."));
     const domain = entityId.split(".")[0];
+    // A lock/alarm/cover among the controls must not bypass the opt-ins: toggle
+    // and press can unlock, disarm or open depending on the current state.
+    const blocked =
+      domain === "lock" && op !== "press"
+        ? sensitiveBlocked(sec(), "unlock")
+        : domain === "alarm_control_panel"
+          ? sensitiveBlocked(sec(), "disarm")
+          : domain === "cover"
+            ? sensitiveBlocked(sec(), "coverOpen")
+            : null;
+    if (blocked) return fail(reply, new Error(blocked), 403);
     try {
       if (op === "select") {
         const d = domain === "input_select" ? "input_select" : "select";
@@ -1502,6 +1584,15 @@ export async function registerRoutes(app: FastifyInstance) {
       ...cfg.entities.lights.map((l) => l.entityId),
     ]);
     if (!known.has(s.entityId)) return fail(reply, new Error("Entiteten finns inte på tavlan."));
+    // A schedule must not become a way around the opt-ins (lock "off" = unlock, cover "on" = open).
+    const schedDomain = s.entityId.split(".")[0];
+    const schedBlocked =
+      schedDomain === "lock" && s.action === "off"
+        ? (sensitiveBlocked(sec(), "unlock") && sensitiveBlocked(sec(), "carUnlock"))
+        : schedDomain === "cover" && s.action !== "off"
+          ? sensitiveBlocked(sec(), "coverOpen")
+          : null;
+    if (schedBlocked) return fail(reply, new Error(schedBlocked), 403);
     cfg.schedules = [...(cfg.schedules ?? []).filter((x) => x.id !== id), s];
     saveConfig(cfg);
     return { ok: true, schedules: cfg.schedules };
@@ -1521,6 +1612,14 @@ export async function registerRoutes(app: FastifyInstance) {
     const cfg = loadConfig();
     const known = new Set([...cfg.entities.cars.flatMap((c) => (c.climate ? [c.climate] : [])), ...(cfg.schedules ?? []).map((s) => s.entityId)]);
     if (!entityId || !known.has(entityId)) return fail(reply, new Error("Okänd enhet"));
+    const runDomain = entityId.split(".")[0];
+    const runBlocked =
+      runDomain === "lock" && action === "off"
+        ? (sensitiveBlocked(sec(), "unlock") && sensitiveBlocked(sec(), "carUnlock"))
+        : runDomain === "cover" && action !== "off"
+          ? sensitiveBlocked(sec(), "coverOpen")
+          : null;
+    if (runBlocked) return fail(reply, new Error(runBlocked), 403);
     try {
       await runEntityAction(entityId, action ?? "on");
       invalidate("ha:states");
@@ -1745,7 +1844,12 @@ export async function registerRoutes(app: FastifyInstance) {
     const parsed = configSchema.safeParse(raw?.config);
     if (raw && typeof raw === "object" && raw.config && !parsed.success) return fail(reply, new Error("Inställningarna i säkerhetskopian gick inte att läsa."));
     try {
+      const prevPin = getSecret("admin.pin");
       const r = restoreBackup(parsed.success ? { ...raw, config: parsed.data } : raw, body.data.password || undefined);
+      if (getSecret("admin.pin") !== prevPin) {
+        saveDevices([]);
+        if (getSecret("admin.pin") && !fromIngress(req)) issueDevice(req, reply, "Skärmen där säkerhetskopian lästes in");
+      }
       invalidate("");
       watchSet = watched();
       haSocket()?.start(haConnection());

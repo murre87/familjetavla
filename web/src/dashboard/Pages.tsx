@@ -219,9 +219,16 @@ function CarDetailsSheet({ index, onClose, actions }: { index: number; onClose: 
             </p>
             {data.actions.length > 0 && (
               <div className="grid-2" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
-                {data.actions.map((a) => (
+                {data.actions.map((a) => {
+                  // Unlocking the car / opening a cover needs the family's opt-in (Inställningar → Säkerhet).
+                  const sensitiveOff =
+                    (a.domain === "lock" && a.state === "locked" && !data.allowCarUnlock) ||
+                    (a.domain === "cover" && a.state !== "open" && !data.allowCoverOpen);
+                  return (
                   <button
                     key={a.entityId}
+                    disabled={sensitiveOff}
+                    title={sensitiveOff ? "Avstängt från tavlan (Inställningar → Säkerhet)" : undefined}
                     className={`btn ${a.domain !== "button" && (a.state === "on" || a.state === "locked") ? "selected" : ""}`}
                     onClick={() =>
                       actions.confirm(`${a.name} – ${data.name}?`, a.name, async () => {
@@ -234,7 +241,8 @@ function CarDetailsSheet({ index, onClose, actions }: { index: number; onClose: 
                     {a.name}
                     {a.domain !== "button" && <span className="muted">· {STATE_SV[a.state] ?? a.state}</span>}
                   </button>
-                ))}
+                  );
+                })}
               </div>
             )}
             <div className="row gap wrap" style={{ justifyContent: "center" }}>

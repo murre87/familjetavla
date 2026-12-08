@@ -1,5 +1,5 @@
 import type { HaState } from "./connectors/ha.js";
-import type { AlarmMode, Config, LockState, Robot, Security } from "./types.js";
+import type { AlarmMode, Config, LockState, Robot, Security, SecurityEntities } from "./types.js";
 
 /**
  * Säkerhet and Städ, for every brand Home Assistant knows: the board only reads Home Assistant's
@@ -73,6 +73,8 @@ export function buildSecurity(cfg: Config, states: Map<string, HaState>): Securi
       return { entityId: o.entityId, name: o.name, open: s?.state === "on", offline: gone(s) };
     }),
     allowUnlock: Boolean(sec.allowUnlock),
+    allowDisarm: Boolean(sec.allowDisarm),
+    allowCoverOpen: Boolean(sec.allowCoverOpen),
   };
 }
 
@@ -135,4 +137,26 @@ export function robotCall(entityId: string, op: "start" | "pause" | "dock", f: n
 /** The service call behind the alarm buttons. */
 export function alarmCall(mode: AlarmMode | "off") {
   return { domain: "alarm_control_panel", service: mode === "off" ? "alarm_disarm" : `alarm_arm_${mode}` };
+}
+
+/** Actions that open the home up. Each is off from the board unless the family opted in. */
+export type SensitiveAction = "unlock" | "disarm" | "coverOpen" | "carUnlock";
+
+const SENSITIVE_MESSAGE: Record<SensitiveAction, string> = {
+  unlock: "Upplåsning från tavlan är avstängd (Inställningar → Säkerhet).",
+  disarm: "Att stänga av larmet från tavlan är avstängt (Inställningar → Säkerhet).",
+  coverOpen: "Att öppna porten från tavlan är avstängt (Inställningar → Säkerhet).",
+  carUnlock: "Att låsa upp bilen från tavlan är avstängt (Inställningar → Säkerhet).",
+};
+
+/**
+ * The opt-in gate behind unlock/disarm/open/car-unlock, shared by every route
+ * that can trigger them (the Säkerhet tab, the car card, generic controls,
+ * schedules). Returns the Swedish refusal, or null when the family allowed it.
+ * The safe direction (lock, arm, close) never goes through here.
+ */
+export function sensitiveBlocked(sec: SecurityEntities | undefined, action: SensitiveAction): string | null {
+  const allowed =
+    action === "unlock" ? sec?.allowUnlock : action === "disarm" ? sec?.allowDisarm : action === "coverOpen" ? sec?.allowCoverOpen : sec?.allowCarUnlock;
+  return allowed ? null : SENSITIVE_MESSAGE[action];
 }

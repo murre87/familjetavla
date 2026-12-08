@@ -728,7 +728,7 @@ export const demoApi = {
     wait({ ok: true, store: "Willys", items: lines.reduce((s, l) => s + l.qty, 0), total: `${(lines.length * 23.4).toFixed(2).replace(".", ",")} kr` }, 900),
 
   discover: () => wait(fx.discover, 900),
-  car: (index: number) => wait(fx.cars[index]),
+  car: (index: number) => wait({ ...fx.cars[index], allowCarUnlock: true, allowCoverOpen: true }),
   carAction: (index: number, entityId: string, action: "on" | "off" | "press") => {
     const ch = fx.cars[index].charging?.switch;
     if (ch && ch.entityId === entityId) {

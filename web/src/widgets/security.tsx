@@ -105,9 +105,13 @@ export function SecurityPage({ data, actions }: { data: Dashboard; actions: Acti
           {a.needsCode && <CodeField value={codes[a.entityId] ?? ""} onChange={setCode(a.entityId)} />}
           <div className="big-buttons">
             {a.armed || a.triggered ? (
-              <button className="big-btn" disabled={a.offline} onClick={() => actions.confirm(`Stänga av ${a.name}?`, `${a.name} av`, () => api.alarm(a.entityId, "off", code(a.entityId)))}>
-                Stäng av
-              </button>
+              s.allowDisarm ? (
+                <button className="big-btn" disabled={a.offline} onClick={() => actions.confirm(`Stänga av ${a.name}?`, `${a.name} av`, () => api.alarm(a.entityId, "off", code(a.entityId)))}>
+                  Stäng av
+                </button>
+              ) : (
+                <p className="muted">Att stänga av larmet från tavlan är avstängt (Inställningar → Säkerhet).</p>
+              )
             ) : (
               a.modes.map((m) => (
                 <button key={m} className="big-btn amber" disabled={a.offline} onClick={() => actions.run(`${a.name}: ${MODE_LABEL[m]}`, () => api.alarm(a.entityId, m, code(a.entityId)))}>
@@ -159,9 +163,11 @@ export function SecurityPage({ data, actions }: { data: Dashboard; actions: Acti
                 <span className="sec-name">
                   {c.name} <b className={c.open ? "warn-text" : "ok-text"}>{c.label}</b>
                 </span>
-                <button className="btn" disabled={c.offline} onClick={() => actions.confirm(c.open ? `Stänga ${c.name}?` : `Öppna ${c.name}?`, c.name, () => api.cover(c.entityId, c.open ? "close" : "open"))}>
-                  {c.open ? "Stäng" : "Öppna"}
-                </button>
+                {c.open || s.allowCoverOpen ? (
+                  <button className="btn" disabled={c.offline} onClick={() => actions.confirm(c.open ? `Stänga ${c.name}?` : `Öppna ${c.name}?`, c.name, () => api.cover(c.entityId, c.open ? "close" : "open"))}>
+                    {c.open ? "Stäng" : "Öppna"}
+                  </button>
+                ) : null}
               </div>
               </Hide>
             ))}

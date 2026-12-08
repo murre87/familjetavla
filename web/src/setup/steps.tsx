@@ -535,7 +535,7 @@ export function HaStep({ cfg, set, secrets, setSecrets, resp, setHaOk, saveNow }
             type="password"
             value={secrets["ha.token"] ?? ""}
             placeholder={tokenSet ? "•••••• sparad – skriv för att byta" : "eyJ…"}
-            help="I Home Assistant: klicka på ditt namn nere till vänster → Säkerhet → Långlivade åtkomsttoken → Skapa. Använd en administratör så att automatisk hämtning fungerar."
+            help="I Home Assistant: klicka på ditt namn nere till vänster → Säkerhet → Långlivade åtkomsttoken → Skapa. Använd en administratör så att automatisk hämtning fungerar. Byter du adress måste token skrivas igen – den sparade skickas aldrig till en annan adress."
             onChange={(v) => setSecrets({ ...secrets, "ha.token": v })}
           />
           <button className="btn" onClick={test} disabled={!cfg.ha.url}>
@@ -613,7 +613,13 @@ export function DiscoverStep({ cfg, set }: StepProps) {
         covers: sec.covers.filter((_, i) => on(`cover${i}`)).slice(0, 8),
         openings: on("openings") ? sec.openings.slice(0, 40) : [],
       };
-      if (Object.values(picked).some((x) => x.length)) next.entities.security = { ...picked, allowUnlock: cfg.entities.security?.allowUnlock ?? false };
+      if (Object.values(picked).some((x) => x.length)) next.entities.security = {
+          ...picked,
+          allowUnlock: cfg.entities.security?.allowUnlock ?? false,
+          allowDisarm: cfg.entities.security?.allowDisarm ?? false,
+          allowCoverOpen: cfg.entities.security?.allowCoverOpen ?? false,
+          allowCarUnlock: cfg.entities.security?.allowCarUnlock ?? false,
+        };
     }
     const robots = (d.robots ?? []).filter((_, i) => on(`rob${i}`)).slice(0, 8);
     if (robots.length) next.entities.robots = robots;
@@ -2059,7 +2065,7 @@ function PinCard({ secrets, setSecrets, resp }: Pick<StepProps, "secrets" | "set
           <p className="muted">
             {resp.runtime.supervisor
               ? "Behövs bara om du öppnat port 8099 för surfplattan. Via Home Assistant är tavlan redan skyddad av din inloggning."
-              : "Rekommenderas. Med en PIN kommer bara skärmar som låsts upp en gång åt tavlan – inte gäster eller andra enheter på wifi:t. Den här skärmen låses upp direkt. Inställningarna kräver alltid PIN."}
+              : "Rekommenderas. Med en PIN kommer bara skärmar som låsts upp en gång åt tavlan – inte gäster eller andra enheter på wifi:t. Den här skärmen låses upp direkt. Inställningarna kräver alltid PIN. Byter du PIN måste alla andra skärmar låsas upp igen med den nya koden."}
           </p>
           <Text
             label="PIN-kod"

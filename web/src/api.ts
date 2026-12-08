@@ -60,6 +60,8 @@ export interface CarDetails {
   total: number;
   rows: { entityId: string; name: string; value: string; group: string; ok: boolean; note?: string; domain: string }[];
   actions: { entityId: string; name: string; domain: string; state: string }[];
+  allowCarUnlock?: boolean;
+  allowCoverOpen?: boolean;
   charging?: {
     switch?: { entityId: string; name: string; on: boolean };
     start?: { entityId: string; name: string };
@@ -129,6 +131,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new ApiError(res.status, "Oväntat svar från servern.");
   }
   // The screen was un-paired (e.g. "Glöm alla skärmar"): start over so the app shows the unlock screen.
+  // Forget a PIN the server rejected, so a stale one is not resent (and counted) on every poll.
+  if (res.status === 401 && data?.code === "pair") setPin("");
   if (res.status === 401 && data?.code === "pair" && path !== "config" && !path.startsWith("auth/")) location.reload();
   if (!res.ok) throw new ApiError(res.status, data?.error ?? `Fel ${res.status}`);
   return data as unknown as T;

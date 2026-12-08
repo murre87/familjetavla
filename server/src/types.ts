@@ -847,6 +847,12 @@ export interface SecurityEntities {
   openings: NamedEntity[];
   /** Unlocking from the board is off unless the family turns it on. */
   allowUnlock?: boolean;
+  /** Disarming the alarm from the board is off unless the family turns it on. */
+  allowDisarm?: boolean;
+  /** Opening a garage door/gate (or car cover) from the board is off unless turned on. Closing is always allowed. */
+  allowCoverOpen?: boolean;
+  /** Unlocking the car from the board is off unless the family turns it on. Locking is always allowed. */
+  allowCarUnlock?: boolean;
 }
 
 export type LockState = "locked" | "unlocked" | "locking" | "unlocking" | "jammed" | "open" | "opening" | "unknown";
@@ -860,6 +866,8 @@ export interface Security {
   covers: { entityId: string; name: string; state: string; label: string; open: boolean; offline: boolean }[];
   openings: { entityId: string; name: string; open: boolean; offline: boolean }[];
   allowUnlock: boolean;
+  allowDisarm: boolean;
+  allowCoverOpen: boolean;
 }
 
 /** The Städ tab: one robot vacuum or mower. */

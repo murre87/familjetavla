@@ -24,8 +24,8 @@ function PinGate({ onOk }: { onOk: () => void }) {
           try {
             await api.checkPin();
             onOk();
-          } catch {
-            setError("Fel PIN-kod");
+          } catch (e) {
+            setError((e as Error).message || "Fel PIN-kod");
           } finally {
             setBusy(false);
           }
@@ -72,8 +72,8 @@ function PairGate({ onOk }: { onOk: () => void }) {
             const name = /iPad/.test(ua) ? "iPad" : /iPhone/.test(ua) ? "iPhone" : /Android/.test(ua) ? "Android" : "Dator";
             await api.pair(pin, name);
             onOk();
-          } catch {
-            setError("Fel PIN-kod");
+          } catch (e) {
+            setError((e as Error).message || "Fel PIN-kod");
           } finally {
             setBusy(false);
           }
