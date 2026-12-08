@@ -145,7 +145,7 @@ export interface QuickButton {
 
 // ---------- Leverantörsmoduler (skola, mataffär, sopor, elpris) ----------
 
-export type IntegrationCategory = "school" | "grocery" | "waste" | "price";
+export type IntegrationCategory = "school" | "grocery" | "waste" | "price" | "solar";
 
 export type FieldType = "text" | "password" | "url" | "number" | "select" | "entity" | "toggle" | "schedule";
 
@@ -634,6 +634,10 @@ export interface Dashboard {
     batteryPct?: number;
     /** Positiv = batteriet laddar ur till huset, negativ = batteriet laddar. */
     batteryKw?: number;
+    /** Var siffrorna kommer ifrån när det inte är Home Assistant, t.ex. "Solis". */
+    source?: string;
+    /** När växelriktaren senast rapporterade (ms), för molntjänster som ligger efter. */
+    updated?: number;
     /** Sedan midnatt, ur mätarställningarna i Home Assistant. */
     today?: {
       solarKwh?: number;

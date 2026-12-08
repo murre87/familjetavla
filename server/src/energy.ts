@@ -1,6 +1,7 @@
 import { cached } from "./cache.js";
 import type { HourPrice } from "./connectors/elpris.js";
 import { ha, type HaConn, type HaState } from "./connectors/ha.js";
+import type { SolarReading } from "./connectors/solis.js";
 import type { Dashboard, EnergyEntities } from "./types.js";
 
 type Energy = NonNullable<Dashboard["energy"]>;
@@ -157,4 +158,55 @@ export async function todaySeries(conn: HaConn, e: EnergyEntities, now: Date): P
   if (!ids.length) return {};
   const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   return cached(`energy-today:${ids.join(",")}:${midnight.toDateString()}`, 5 * 60_000, () => ha.historyRaw(conn, ids, midnight, now));
+}
+
+/**
+ * A cloud reading (SolisCloud) goes before Home Assistant's numbers where it has them.
+ * Sign flip: a SolarReading counts battery charging as plus, the dashboard (like Home
+ * Assistant's energy panel) counts discharging as plus. Today's own solar use is what the
+ * sun gave that was not sold – a battery charged from the grid at night must not count
+ * against the sun, so self-sufficiency is own solar use over consumption.
+ */
+export function mergeSolar(ha: NonNullable<Dashboard["energy"]>, r: SolarReading, source: string): NonNullable<Dashboard["energy"]> {
+  const pick = <T,>(a: T | undefined, b: T | undefined) => (a !== undefined ? a : b);
+  const solarKw = pick(r.solarKw, ha.solarKw);
+  const gridKw = pick(r.gridKw, ha.gridKw);
+  const houseKw = pick(r.houseKw, ha.houseKw ?? (solarKw !== undefined && gridKw !== undefined ? Math.max(0, solarKw + gridKw - (r.batteryKw ?? 0)) : undefined));
+  const sold = gridKw !== undefined && gridKw < 0 ? -gridKw : 0;
+  const charging = Math.max(0, r.batteryKw ?? 0);
+  const selfUseKw = solarKw !== undefined ? round(Math.max(0, Math.min(solarKw - sold - charging, houseKw ?? solarKw))) : ha.selfUseKw;
+  let today = ha.today;
+  if (r.today) {
+    const t = r.today;
+    const solarKwh = pick(t.solarKwh, today?.solarKwh);
+    const importKwh = pick(t.importKwh, today?.importKwh);
+    const exportKwh = pick(t.exportKwh, today?.exportKwh);
+    const houseKwh = pick(t.houseKwh, today?.houseKwh);
+    const selfUse = solarKwh !== undefined ? round(Math.max(0, solarKwh - (exportKwh ?? 0))) : today?.selfUseKwh;
+    const selfUseKwh = selfUse !== undefined && houseKwh !== undefined ? Math.min(selfUse, houseKwh) : selfUse;
+    const selfSufficiencyPct =
+      houseKwh && selfUseKwh !== undefined ? Math.round(Math.max(0, Math.min(100, (selfUseKwh / houseKwh) * 100))) : today?.selfSufficiencyPct;
+    today = {
+      ...today,
+      solarKwh,
+      importKwh,
+      exportKwh,
+      houseKwh,
+      selfUseKwh,
+      selfSufficiencyPct,
+      batteryChargeKwh: pick(t.batteryChargeKwh, today?.batteryChargeKwh),
+      batteryDischargeKwh: pick(t.batteryDischargeKwh, today?.batteryDischargeKwh),
+    };
+  }
+  return {
+    solarKw,
+    gridKw,
+    houseKw,
+    selfUseKw,
+    batteryPct: pick(r.batteryPct, ha.batteryPct),
+    batteryKw: r.batteryKw === undefined ? ha.batteryKw : round(-r.batteryKw) || 0,
+    source,
+    updated: r.updated,
+    today,
+  };
 }

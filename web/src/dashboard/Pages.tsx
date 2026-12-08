@@ -1282,6 +1282,12 @@ export function EnergyPage({ data }: { data: Dashboard }) {
           </div>
         </section>
       )}
+      {e?.source && (
+        <p className="muted" style={{ textAlign: "center", margin: 0 }}>
+          Från {e.source}
+          {e.updated ? ` · uppdaterat ${new Date(e.updated).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" })}` : ""}
+        </p>
+      )}
       {data.prices && <PriceCard prices={data.prices} />}
     </main>
   );
@@ -1315,9 +1321,13 @@ function PowerFlow({ e, price, spot }: { e: NonNullable<Dashboard["energy"]>; pr
         <span className="muted" style={{ fontWeight: 600 }}>
           Just nu
         </span>
-        <span className="pf-live">
-          <i /> Live
-        </span>
+        {e.source ? (
+          <span className="muted">{e.source}</span>
+        ) : (
+          <span className="pf-live">
+            <i /> Live
+          </span>
+        )}
       </div>
       <svg viewBox="0 0 400 262" role="img" aria-label={`Sol ${kw(solar)}, ${grid >= 0 ? "köper" : "säljer"} ${kw(Math.abs(grid))}, huset ${kw(house)}`}>
         <defs>
