@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
+import { useDialog } from "./dialog";
 
 type PdfLib = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
 type PdfDoc = Awaited<ReturnType<PdfLib["getDocument"]>["promise"]>;
@@ -164,12 +165,13 @@ function Pane({ url, name, onDownload, extra, onError, big, onZoom, onClose }: {
 /** A PDF shown right in the sheet: the whole page, ‹ › between pages, and a full-screen view to read it. */
 export function PdfView({ url, name, onDownload, extra, onError }: { url: string; name: string; onDownload?: () => void; extra?: React.ReactNode; onError?: () => void }) {
   const [big, setBig] = useState(false);
+  const dialogRef = useDialog(() => setBig(false), big);
   return (
     <>
       <Pane url={url} name={name} onDownload={onDownload} extra={extra} onError={onError} onZoom={() => setBig(true)} />
       {big &&
         createPortal(
-          <div className="pdf-overlay" role="dialog" aria-label={name}>
+          <div ref={dialogRef} tabIndex={-1} className="pdf-overlay" role="dialog" aria-modal="true" aria-label={name}>
             <Pane url={url} name={name} onDownload={onDownload} extra={extra} big onClose={() => setBig(false)} />
           </div>,
           document.body,

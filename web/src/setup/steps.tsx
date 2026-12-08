@@ -113,7 +113,7 @@ function WeekPreview({ custody }: { custody: Custody }) {
     return out;
   }, [custody.mode, custody.anchorDate, custody.handoverDay]);
   return (
-    <div className="weeks" aria-label="Kommande veckor">
+    <div className="weeks" role="group" aria-label="Kommande veckor">
       {weeks.map((w, i) => (
         <div key={i} className={w.home ? "home" : ""} title={w.home ? "Hemma" : "I andra hemmet"}>
           {w.label}

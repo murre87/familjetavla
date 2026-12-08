@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Icon } from "../Icon";
 import { PAGE_SIZE_MAX, PAGE_SIZE_MIN, usePagePrefs } from "../pageprefs";
 import { setEditing } from "../hide";
+import { useDialog } from "../dialog";
 
 /** Pages whose cards and buttons can be taken away ("Ta bort saker"). */
 const REMOVABLE = new Set(["tab:house", "tab:lights", "tab:security", "tab:graphs", "tab:music", "tab:household"]);
@@ -22,6 +23,7 @@ export function PageGear({ id, title }: { id: string; title: string }) {
 
 export function PageSheet({ id, title, onClose }: { id: string; title: string; onClose: () => void }) {
   const { prefs, setSize } = usePagePrefs();
+  const dialogRef = useDialog(onClose);
   const size = prefs[id]?.size ?? 1;
   const pct = Math.round(size * 100);
   // The tap that opened the sheet is not a tap on its backdrop.
@@ -31,7 +33,7 @@ export function PageSheet({ id, title, onClose }: { id: string; title: string; o
   }, []);
   return createPortal(
     <div className="overlay" onClick={() => Date.now() - opened.current > 600 && onClose()}>
-      <div className="sheet box-sheet" role="dialog" aria-modal="true" aria-label={`Inställningar för ${title}`} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
+      <div ref={dialogRef} tabIndex={-1} className="sheet box-sheet" role="dialog" aria-modal="true" aria-label={`Inställningar för ${title}`} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
         <div className="row gap">
           <h2 className="grow" style={{ fontSize: 24 }}>
             {title}

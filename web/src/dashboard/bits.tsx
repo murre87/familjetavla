@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ActivityIcon, DashEvent, DashTravel } from "../../../server/src/types";
 import { Icon, type IconName } from "../Icon";
+import { personTextStyle, readableOn } from "../color";
 
 const ICONS: Record<ActivityIcon, IconName> = {
   ball: "ball",
@@ -22,7 +23,9 @@ const ICONS: Record<ActivityIcon, IconName> = {
 /** Activity icon on a tile tinted with the person's colour. */
 export function EventIcon({ icon, color, size = 18 }: { icon: ActivityIcon; color: string; size?: number }) {
   return (
-    <span className="evt-ico" style={{ background: `color-mix(in srgb, ${color} 26%, transparent)`, color }} aria-hidden="true">
+    // The glyph is the person's colour made readable (target above AA text: it sits on a
+    // tile tinted with the same colour, which eats some of the contrast).
+    <span className="evt-ico person-text" style={{ background: `color-mix(in srgb, ${color} 26%, transparent)`, ...personTextStyle(color, 5.5) }} aria-hidden="true">
       <Icon name={ICONS[icon] ?? "event"} size={size} />
     </span>
   );
@@ -30,7 +33,7 @@ export function EventIcon({ icon, color, size = 18 }: { icon: ActivityIcon; colo
 
 export function Avatar({ initial, color, name, away, size }: { initial: string; color: string; name: string; away?: boolean; size?: "lg" }) {
   return (
-    <span className={`avatar ${size ?? ""} ${away ? "away" : ""}`} style={{ background: color }} title={away ? `${name} – i andra hemmet` : name} aria-label={away ? `${name}, borta` : name}>
+    <span className={`avatar ${size ?? ""} ${away ? "away" : ""}`} style={{ background: color, color: readableOn(color) }} title={away ? `${name} – i andra hemmet` : name} role="img" aria-label={away ? `${name}, borta` : name}>
       {initial}
     </span>
   );
@@ -88,7 +91,7 @@ export function TravelBadge({ t }: { t?: DashTravel }) {
   const short = (l: NonNullable<DashTravel["to"]>) => l.label.replace(/ skjutsar$/, "");
   const same = t.to && t.home && t.to.label === t.home.label;
   return (
-    <span className="travel-badge" title={travelText(t)} aria-label={travelText(t)}>
+    <span className="travel-badge" title={travelText(t)} role="img" aria-label={travelText(t)}>
       {t.to && (
         <>
           <Icon name={travelIcon(t.to.mode)} size={14} />

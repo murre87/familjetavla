@@ -4,6 +4,7 @@ import { Icon } from "../Icon";
 import { BOX_SIZE_MAX, BOX_SIZE_MIN, type BoxId, type BoxPref } from "../../../server/src/boxprefs";
 import { useBoxPrefs } from "../boxprefs";
 import { startArranging } from "../layout";
+import { useDialog } from "../dialog";
 
 export const BOX_TITLE: Record<BoxId, string> = {
   nu: "Nu",
@@ -55,6 +56,7 @@ function Seg<T extends string | number | undefined>({ label, value, options, onC
 /** `names`: the people who have a column in the week now; `all`: everyone on the board. */
 export function BoxSheet({ id, names = [], all = names, onClose, arrange = false }: { id: BoxId; names?: string[]; all?: string[]; onClose: () => void; arrange?: boolean }) {
   const { prefs, setPref, resetPref } = useBoxPrefs();
+  const dialogRef = useDialog(onClose);
   // The finger that held the box is still coming up when the sheet appears: a tap on the backdrop just then is not "close".
   const opened = useRef(0);
   useEffect(() => {
@@ -83,7 +85,7 @@ export function BoxSheet({ id, names = [], all = names, onClose, arrange = false
   };
   return createPortal(
     <div className="overlay" onClickCapture={swallow} onClick={onClose}>
-      <div className="sheet box-sheet" role="dialog" aria-modal="true" aria-label={`Inställningar för ${BOX_TITLE[id]}`} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
+      <div ref={dialogRef} tabIndex={-1} className="sheet box-sheet" role="dialog" aria-modal="true" aria-label={`Inställningar för ${BOX_TITLE[id]}`} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
         <div className="row gap">
           <h2 className="grow" style={{ fontSize: 24 }}>
             {BOX_TITLE[id]}

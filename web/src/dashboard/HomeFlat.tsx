@@ -78,7 +78,7 @@ function Idag({ data, actions, box }: { data: Dashboard; actions: Actions; box: 
         {header.sky && <span>{SKY_LABEL[header.sky] ?? ""}</span>}
       </div>
       {data.waste.length > 0 && (
-        <div className="hf-tip hf-waste" aria-label="Sophämtning">
+        <div className="hf-tip hf-waste">
           <Icon name="trash" size={16} />
           <span>
             <b>Sopor</b>{" "}
@@ -94,7 +94,7 @@ function Idag({ data, actions, box }: { data: Dashboard; actions: Actions; box: 
         </div>
       )}
       {data.schoolDay && data.schoolDay.length > 0 && (
-        <div className="hf-tip" aria-label="När skolan slutar">
+        <div className="hf-tip">
           <Icon name="school" size={16} />
           <span>
             <b>Skolan slutar</b>{" "}

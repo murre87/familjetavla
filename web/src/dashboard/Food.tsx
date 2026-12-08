@@ -42,14 +42,28 @@ function Stores({ actions }: { actions: Actions }) {
       return "";
     }
   });
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError("");
     api
       .foodStores()
       .then(setStores)
       .catch((e) => setError((e as Error).message));
   }, []);
-  if (error) return <p className="faint">Butikerna gick inte att hämta: {error}</p>;
-  if (!stores) return null;
+  useEffect(load, [load]);
+  if (error)
+    return (
+      <div className="stack" style={{ gap: 10 }}>
+        <p className="error-text" role="alert" style={{ margin: 0 }}>
+          Butikerna gick inte att hämta: {error}
+        </p>
+        <div className="row gap">
+          <button className="btn selected" onClick={load}>
+            Försök igen
+          </button>
+        </div>
+      </div>
+    );
+  if (!stores) return <p className="faint" role="status">Hämtar butiker…</p>;
   const shops = stores.filter((s) => s.parts.length > 0);
   if (shops.length === 0) return null;
   const s = shops.find((x) => x.id === pick) ?? shops[0]!;
@@ -117,7 +131,18 @@ function Part({ store, part, actions }: { store: StoreFood; part: FoodPart; acti
       </summary>
       {part === "offers" && open && <StoreSwitch store={store} onChanged={() => { setData(null); load(); }} />}
       {busy && !data && <p className="faint" role="status">Hämtar…</p>}
-      {err && <p className="faint">{err}</p>}
+      {err && (
+        <div className="stack" style={{ gap: 10 }}>
+          <p className="error-text" role="alert" style={{ margin: 0 }}>
+            {err}
+          </p>
+          <div className="row gap">
+            <button className="btn selected" disabled={busy} onClick={load}>
+              {busy ? "Försöker igen…" : "Försök igen"}
+            </button>
+          </div>
+        </div>
+      )}
       {data?.list && (
         <div className="stack" style={{ gap: 2 }}>
           {data.list.rows.length === 0 && <p className="faint">Listan "{data.list.name}" är tom. Skicka inköpslistan hit med knappen under Inköp.</p>}
@@ -209,21 +234,38 @@ function Part({ store, part, actions }: { store: StoreFood; part: FoodPart; acti
 function StoreSwitch({ store, onChanged }: { store: StoreFood; onChanged: () => void }) {
   const [c, setC] = useState<{ options: { value: string; label: string }[]; value: string } | null>(null);
   const [error, setError] = useState("");
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError("");
     api
       .foodChoices(store.id)
       .then(setC)
-      .catch(() => setC({ options: [], value: "" }));
+      .catch((e) => setError((e as Error).message));
   }, [store.id]);
+  useEffect(load, [load]);
+  if (error && !c)
+    return (
+      <div className="stack" style={{ gap: 10, marginBottom: 10 }}>
+        <p className="error-text" role="alert" style={{ margin: 0 }}>
+          Butikslistan gick inte att hämta: {error}
+        </p>
+        <div className="row gap">
+          <button className="btn selected" onClick={load}>
+            Försök igen
+          </button>
+        </div>
+      </div>
+    );
   if (!c || c.options.length < 2) return null;
   return (
-    <label className="field" style={{ marginBottom: 10 }}>
+    <div className="stack" style={{ gap: 6, marginBottom: 10 }}>
+    <label className="field">
       <span>Butik</span>
       <select
         value={c.value}
         onChange={(e) => {
           const value = e.target.value;
           setC({ ...c, value });
+          setError("");
           api
             .foodSetStore(store.id, value)
             .then(onChanged)
@@ -237,7 +279,27 @@ function StoreSwitch({ store, onChanged }: { store: StoreFood; onChanged: () => 
           </option>
         ))}
       </select>
-      {error && <small className="error-text">{error}</small>}
     </label>
+      {error && (
+        <span className="row gap" style={{ alignItems: "center" }}>
+          <small className="error-text" role="alert">
+            {error}
+          </small>
+          <button
+            type="button"
+            className="btn small selected"
+            onClick={() => {
+              setError("");
+              api
+                .foodSetStore(store.id, c.value)
+                .then(onChanged)
+                .catch((er) => setError((er as Error).message));
+            }}
+          >
+            Försök igen
+          </button>
+        </span>
+      )}
+    </div>
   );
 }

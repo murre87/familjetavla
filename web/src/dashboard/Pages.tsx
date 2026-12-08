@@ -1,6 +1,6 @@
 import { hourBuckets, shortControl } from "../../../server/src/pagebits";
 import { Hide } from "../hide";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import type { CarCharging, ChargeRule, Control, Dashboard, Lamp } from "../../../server/src/types";
 import { api, type CarDetails, type ControlOp, type GraphData } from "../api";
 import { Icon } from "../Icon";
@@ -11,6 +11,7 @@ import { useDesign } from "../uiscale";
 import { insideGroups, outsideGroups, setGroups } from "./lightGroups";
 import { QuickButtons } from "./QuickButtons";
 import { carLevel } from "../widgets/cars";
+import { useDialog } from "../dialog";
 
 const DAYS = ["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"];
 const fmtNum = (n: number | null | undefined, d = 1) => (n === null || n === undefined ? "–" : String(Math.round(n * 10 ** d) / 10 ** d).replace(".", ","));
@@ -113,9 +114,10 @@ function ScheduleEditor({ car, actions }: { car: Dashboard["cars"][number]; acti
       {car.schedules.length === 0 && !adding && <p className="muted">Inget schema. Lägg till t.ex. vardagar 06:40.</p>}
       {car.schedules.map((s) => (
         <div className="item-row" key={s.id}>
-          <label className="switch" aria-label={`Schema ${s.time} på/av`}>
+          <label className="switch">
             <input
               type="checkbox"
+              aria-label={`Schema ${s.time} på/av`}
               checked={s.enabled}
               onChange={(e) => actions.run("Schema", () => api.saveSchedule({ ...s, entityId: climate.entityId, action: "on", enabled: e.target.checked }))}
             />
@@ -191,6 +193,7 @@ function CarDetailsSheet({ index, onClose, actions }: { index: number; onClose: 
   const [data, setData] = useState<CarDetails | null>(null);
   const [error, setError] = useState("");
   const [group, setGroup] = useState("Batteri, bränsle & laddning");
+  const dialogRef = useDialog(onClose);
   const load = () =>
     api
       .car(index)
@@ -203,7 +206,7 @@ function CarDetailsSheet({ index, onClose, actions }: { index: number; onClose: 
   const rows = data?.rows.filter((r) => r.group === group) ?? [];
   return (
     <div className="overlay" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label="Alla data" onClick={(e) => e.stopPropagation()}>
+      <div ref={dialogRef} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label="Alla data" onClick={(e) => e.stopPropagation()}>
         <div className="card-head">
           <h2 style={{ fontSize: 24 }}>{data?.name ?? "Bil"} – alla data</h2>
           <button className="btn icon" aria-label="Stäng" onClick={onClose}>
@@ -293,7 +296,7 @@ function PlanBar({ slots }: { slots: Smart["slots"] }) {
   const pct = (t: number) => Math.max(0, Math.min(100, ((t - t0) / (t1 - t0)) * 100));
   return (
     <div className="stack" style={{ gap: 6 }}>
-      <div style={{ position: "relative", height: 22, borderRadius: 11, background: "rgba(120,130,150,0.22)", overflow: "hidden" }} aria-label="Planerad laddning">
+      <div style={{ position: "relative", height: 22, borderRadius: 11, background: "rgba(120,130,150,0.22)", overflow: "hidden" }} role="img" aria-label="Planerad laddning">
         {shown.map((s) => (
           <div key={s.start} title={`${hhmm(s.start)}–${hhmm(s.end)}`} style={{ position: "absolute", top: 0, bottom: 0, left: `${pct(Date.parse(s.start))}%`, width: `${Math.max(1.2, pct(Date.parse(s.end)) - pct(Date.parse(s.start)))}%`, background: "var(--green, #04ce78)" }} />
         ))}
@@ -421,15 +424,38 @@ function SmartChargingCard({ index, car, actions }: { index: number; car: Dashbo
 /** Start/stop charging and the car's own charge schedule, read from its Home Assistant integration. */
 function ChargingCard({ index, charging, actions }: { index: number; charging: boolean; actions: Actions }) {
   const [c, setC] = useState<CarDetails["charging"] | null>(null);
-  const load = () =>
-    api
-      .car(index)
-      .then((d) => setC(d.charging ?? null))
-      .catch(() => setC(null));
+  const [loadError, setLoadError] = useState("");
+  const load = useCallback(
+    () =>
+      api
+        .car(index)
+        .then((d) => {
+          setLoadError("");
+          setC(d.charging ?? null);
+        })
+        .catch((e) => setLoadError((e as Error).message)),
+    [index],
+  );
   useEffect(() => {
     setC(null);
-    load();
-  }, [index]);
+    setLoadError("");
+    void load();
+  }, [index, load]);
+  // A failed fetch must not look like "this car cannot charge": say so, with a way to retry.
+  if (loadError && !c)
+    return (
+      <section className="card">
+        <div className="card-head">
+          <h2>Laddning</h2>
+        </div>
+        <p className="error-text" role="alert">
+          Laddningen gick inte att hämta: {loadError}
+        </p>
+        <button className="btn selected" onClick={() => void load()}>
+          Försök igen
+        </button>
+      </section>
+    );
   if (!c || (!c.switch && !c.start && !c.stop && c.schedule.length === 0)) return null;
   const on = c.switch ? c.switch.on : charging;
   const target = on ? (c.switch ?? c.stop) : (c.switch ?? c.start);
@@ -491,7 +517,7 @@ function PlanPriceChart({ data, selected }: { data: Dashboard; selected: number 
   const fmt = (n: number) => n.toFixed(2).replace(".", ",");
   const max = Math.max(...prices.bars.map((b) => b.price), 0.01);
   const low = [...prices.bars.map((b) => b.price)].sort((x, y) => x - y)[Math.floor(prices.bars.length / 3)] ?? 0;
-  const colors = ["var(--accent)", "var(--blue)", "var(--warn, #f59e0b)"];
+  const colors = ["var(--accent)", "var(--blue)", "var(--amber)"]; // theme-adjusted, so the car name reads in every theme
   const lanes = data.cars
     .map((c, i) => ({ c, i }))
     .filter(({ c }) => c.smart);
@@ -716,8 +742,8 @@ function ChargePlanCard({ index, car, refreshKey, actions }: { index: number; ca
           <div className="row gap">
             <b className="grow">Eget schema i Home Assistant</b>
             {own.automationEntity && (
-              <label className="switch" aria-label="Laddschema på/av">
-                <input type="checkbox" checked={own.enabled} onChange={() => run("Laddschema", () => api.chargePlanSet(index, own.automationEntity!, own.enabled ? "off" : "on"))} />
+              <label className="switch">
+                <input type="checkbox" aria-label="Laddschema på/av" checked={own.enabled} onChange={() => run("Laddschema", () => api.chargePlanSet(index, own.automationEntity!, own.enabled ? "off" : "on"))} />
                 <span />
               </label>
             )}
@@ -761,8 +787,8 @@ function ChargePlanCard({ index, car, refreshKey, actions }: { index: number; ca
           {info.existing.map((e) => (
             <div className="item-row" key={e.entityId}>
               {e.domain === "automation" ? (
-                <label className="switch" aria-label={`${e.name} på/av`}>
-                  <input type="checkbox" checked={e.on} onChange={() => run(e.name, () => api.chargePlanSet(index, e.entityId, e.on ? "off" : "on"))} />
+                <label className="switch">
+                  <input type="checkbox" aria-label={`${e.name} på/av`} checked={e.on} onChange={() => run(e.name, () => api.chargePlanSet(index, e.entityId, e.on ? "off" : "on"))} />
                   <span />
                 </label>
               ) : (
@@ -1196,6 +1222,21 @@ export const batteryText = (k: number) => (k < -0.005 ? "Batteriet laddar" : k >
 export function EnergyPage({ data }: { data: Dashboard }) {
   const e = data.energy;
   const kw = (n?: number) => `${fmtNum(n ?? 0)} kW`;
+  const hasAnything = Boolean(
+    (e && (e.solarKw !== undefined || e.gridKw !== undefined || e.houseKw !== undefined || e.batteryPct !== undefined || e.batteryKw !== undefined || e.today || e.source)) || data.prices,
+  );
+  if (!hasAnything)
+    return (
+      <main className="page-grid">
+        <section className="card">
+          <h2>Ingen energidata ännu</h2>
+          <p className="muted">
+            Här visas solel, köp och sälj mot nätet, husets effekt, hembatteri och elpris när det finns något att visa. Koppla en växelriktare via Home Assistant eller SolisCloud, eller slå på elpris, i guiden eller under
+            Inställningar.
+          </p>
+        </section>
+      </main>
+    );
   return (
     <main className="page-grid">
       {e && (e.solarKw !== undefined || e.gridKw !== undefined) && <PowerFlow e={e} price={data.prices?.now} spot={data.prices?.kind === "spot"} />}

@@ -4,6 +4,7 @@ import { Icon } from "../Icon";
 import { BOX_TITLE, BoxSheet, HIDEABLE } from "./BoxSheet";
 import { BOX_IDS, type BoxId } from "../../../server/src/boxprefs";
 import { useBoxPrefs } from "../boxprefs";
+import { useDialog } from "../dialog";
 import { startArranging } from "../layout";
 import { SCALE_MAX, SCALE_MIN, getDesignOverride, readScale, saveScale, screensaverOff, setDesignOverride, setScreensaverOff, type Design } from "../uiscale";
 
@@ -19,11 +20,12 @@ export function ScaleSheet({ onClose, names = [], all = names, onInstall }: { on
   const pct = Math.round(z * 100);
   const { prefs, setPref, resetAll } = useBoxPrefs();
   const [box, setBox] = useState<BoxId | null>(null);
+  const dialogRef = useDialog(onClose);
   const hiddenBoxes = HIDEABLE.filter((id) => prefs[id]?.hidden);
   const anyBoxPrefs = Object.keys(prefs).length > 0;
   return createPortal(
     <div className="overlay" onClick={onClose}>
-      <div className="sheet scale-sheet" role="dialog" aria-modal="true" aria-label="Skärm" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
+      <div ref={dialogRef} tabIndex={-1} className="sheet scale-sheet" role="dialog" aria-modal="true" aria-label="Skärm" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
         <div className="row gap">
           <h2 className="grow" style={{ fontSize: 24 }}>
             Skärm

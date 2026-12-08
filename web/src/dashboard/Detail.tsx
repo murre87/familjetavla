@@ -16,6 +16,7 @@ import { Custody } from "../widgets/custody";
 import { Reminders } from "../widgets/reminders";
 import { Shopping } from "../widgets/shopping";
 import { Fit } from "./Fit";
+import { useDialog } from "../dialog";
 
 export type PageId = "maten" | "skolan" | "komihag" | "inkop" | "hososs" | "veckan" | "kort";
 
@@ -61,7 +62,7 @@ export function DetailPage({ page, data, actions, flat = false }: { page: PageId
       <Fit className="detail-body" deps={[data, page]} noShrink={flat} base={prefs[`page:${page}`]?.size ?? 1}>
         {page === "maten" && <MealsPage data={data} actions={actions} />}
         {page === "skolan" && <SchoolPage data={data} actions={actions} />}
-        {page === "komihag" && <Reminders items={data.reminders} food={data.schoolFood} data={data} actions={actions} />}
+        {page === "komihag" && <Reminders items={data.reminders} food={data.schoolFood} data={data} actions={actions} showEmpty />}
         {page === "inkop" && <Shopping data={data} actions={actions} />}
         {page === "hososs" && <CustodyPage data={data} />}
         {page === "veckan" && <CalendarPage data={data} actions={actions} />}
@@ -118,10 +119,11 @@ export type Task = NonNullable<Dashboard["school"]>[number]["tasks"][number];
 
 /** Everything about one homework/test: when, the teacher's text, and a link to the school platform. */
 export function TaskSheet({ task, child, onClose }: { task: Task; child: string; onClose: () => void }) {
+  const dialogRef = useDialog(onClose);
   return (
     <OnTop>
     <div className="overlay" onClick={onClose}>
-      <div className="sheet task-sheet" role="dialog" aria-modal="true" aria-label={task.title} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 680 }}>
+      <div ref={dialogRef} tabIndex={-1} className="sheet task-sheet" role="dialog" aria-modal="true" aria-label={task.title} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 680 }}>
         <div className="row gap">
           <span className={`task-kind kind-${task.kind}`}>{KIND_LABEL[task.kind]}</span>
           <h2 className="grow" style={{ fontSize: 24 }}>
@@ -165,6 +167,7 @@ const todayKey = () => {
 /** A news item from the school: all the text, pictures shown right in the sheet, and "Lägg i veckan". */
 export function NewsSheet({ n, data, actions, onClose }: { n: News; data: Dashboard; actions: Actions; onClose: () => void }) {
   const [adding, setAdding] = useState(false);
+  const dialogRef = useDialog(onClose);
   const kids = data.people.filter((p) => p.kind === "child");
   const [form, setForm] = useState({ date: todayKey(), time: "", end: "", title: n.title.slice(0, 80), who: n.who ?? "" });
   const set = (k: keyof typeof form, v: string) => setForm({ ...form, [k]: v });
@@ -183,7 +186,7 @@ export function NewsSheet({ n, data, actions, onClose }: { n: News; data: Dashbo
   return (
     <OnTop>
     <div className="overlay" onClick={onClose}>
-      <div className="sheet news-sheet" role="dialog" aria-modal="true" aria-label={n.title} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 720 }}>
+      <div ref={dialogRef} tabIndex={-1} className="sheet news-sheet" role="dialog" aria-modal="true" aria-label={n.title} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 720 }}>
         <div className="row gap" style={{ alignItems: "flex-start" }}>
           <h2 className="grow" style={{ fontSize: 24 }}>
             {n.title}
@@ -266,6 +269,7 @@ const personIdOf = (data: Dashboard, name: string) => data.people.find((p) => p.
 function SchoolNewsCard({ data, actions }: { data: Dashboard; actions: Actions }) {
   const [open, setOpen] = useState<News | null>(null);
   const [list, setList] = useState(false);
+  const listRef = useDialog(() => setList(false), list);
   const news = data.schoolNews ?? [];
   if (!news.length) return null;
   const unread = news.filter((n) => !n.seen);
@@ -277,7 +281,7 @@ function SchoolNewsCard({ data, actions }: { data: Dashboard; actions: Actions }
   };
   const row = (n: News) => (
     <button className="task-row news-row" key={n.id} onClick={() => show(n)}>
-      {!n.seen && <span className="news-new" aria-label="oläst" />}
+      {!n.seen && (<><span className="news-new" aria-hidden="true" /><span className="sr-only">oläst</span></>)}
       <span className="grow task-title">{n.title}</span>
       <small className="muted news-meta">{[n.who, n.date].filter(Boolean).join(" · ")}</small>
       <Icon name="chevronRight" size={18} />
@@ -295,7 +299,7 @@ function SchoolNewsCard({ data, actions }: { data: Dashboard; actions: Actions }
       {list && (
         <OnTop>
           <div className="overlay" onClick={() => setList(false)}>
-            <div className="sheet" role="dialog" aria-modal="true" aria-label="Nyheter från skolan" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 720 }}>
+            <div ref={listRef} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label="Nyheter från skolan" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 720 }}>
               <div className="row gap">
                 <h2 className="grow" style={{ fontSize: 24 }}>
                   Från skolan

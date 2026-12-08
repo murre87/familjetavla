@@ -116,7 +116,7 @@ html[data-design="flat"] .btn.selected {
 }
 
 /* Sidhuvudet: datum, personer, klocka, knappar */
-html[data-design="flat"] .board-header h1 {
+html[data-design="flat"] .board-header .board-date {
   font-family: var(--font-body);
   font-size: 28px;
   font-weight: 600;
@@ -264,7 +264,7 @@ html[data-design="flat"] .side-tabs {
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 32px;
+  min-height: 44px;
   font-size: 15px;
   cursor: pointer;
 }
@@ -1129,7 +1129,7 @@ html[data-design="flat"] .lights-top-group .btn {
 
 /* Stående platta: datumet får en rad och lite mindre text, så att personikonerna inte hamnar ovanpå. */
 @media (min-width: 700px) and (max-width: 899px) and (min-height: 900px) {
-  html[data-design="flat"] .board-header h1 {
+  html[data-design="flat"] .board-header .board-date {
     font-size: 24px;
     white-space: nowrap;
   }
@@ -1196,7 +1196,7 @@ html[data-design="flat"] .board-header {
 html[data-design="flat"] .board-header > * {
   min-width: 0;
 }
-html[data-design="flat"] .board-header h1 {
+html[data-design="flat"] .board-header .board-date {
   white-space: nowrap;
 }
 html[data-design="flat"] .board-header .sub {

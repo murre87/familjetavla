@@ -17,9 +17,16 @@ const REMINDER_ICON: Record<Reminder["icon"], IconName> = {
   food: "food",
 };
 
-export function Reminders({ items: all, food, limit, data, actions }: { items: Reminder[]; food: Dashboard["schoolFood"]; limit?: number; data?: Dashboard; actions?: Actions }) {
+export function Reminders({ items: all, food, limit, data, actions, showEmpty }: { items: Reminder[]; food: Dashboard["schoolFood"]; limit?: number; data?: Dashboard; actions?: Actions; showEmpty?: boolean }) {
   const [reading, setReading] = useState<string | null>(null);
-  if (!all.length && !food?.length) return null;
+  // On the home screen an empty card is hidden; on its own page it must say why it is empty.
+  if (!all.length && !food?.length)
+    return showEmpty ? (
+      <section className="card strong">
+        <h2>Kom ihåg</h2>
+        <p className="muted">Inget att komma ihåg just nu. Här dyker det upp sådant som regnkläder, gympapåse, sophämtning och skolmat när det blir aktuellt.</p>
+      </section>
+    ) : null;
   const news = reading ? data?.schoolNews?.find((n) => n.id === reading) : undefined;
   const read = (id: string) => {
     setReading(id);

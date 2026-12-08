@@ -21,6 +21,7 @@ import { JulChip } from "../jul/JulChip";
 import { DetailPage, PageBar, PAGE_TITLES, type PageId } from "./Detail";
 import { navigate, useHash } from "../route";
 import { InstallHelp, quickAddUrl } from "../InstallHelp";
+import { useDialog } from "../dialog";
 import { canPrompt, inIngress, isInstalled, onInstallChange, platform, promptInstall, useSecureUrl } from "../install";
 import { CarsPage, EnergyPage, GraphsPage, HousePage, LightsPage } from "./Pages";
 import { buttonsAt, quickCount } from "./QuickButtons";
@@ -51,6 +52,7 @@ const NARROW = "(max-width: 640px)";
 function TabBar({ tabs, tab, go }: { tabs: typeof TABS; tab: Tab; go: (id: Tab) => void }) {
   const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW).matches);
   const [more, setMore] = useState(false);
+  const moreRef = useDialog(() => setMore(false), more);
   useEffect(() => {
     const mq = window.matchMedia(NARROW);
     const on = () => setNarrow(mq.matches);
@@ -80,7 +82,7 @@ function TabBar({ tabs, tab, go }: { tabs: typeof TABS; tab: Tab; go: (id: Tab) 
       {more &&
         createPortal(
           <div className="overlay" onClick={() => setMore(false)}>
-            <div className="sheet more-tabs" role="dialog" aria-modal="true" aria-label="Fler flikar" onClick={(e) => e.stopPropagation()}>
+            <div ref={moreRef} tabIndex={-1} className="sheet more-tabs" role="dialog" aria-modal="true" aria-label="Fler flikar" onClick={(e) => e.stopPropagation()}>
               {rest.map((t) => (
                 <button
                   key={t.id}
@@ -350,7 +352,7 @@ function MiniPick({
               onClick={() => onPick(on ? undefined : { mode: o.mode })}
             >
               {o.mode === "ride" && on && leg?.by ? leg.by : o.label}
-              {b && <span aria-label="upptagen" className="busy-mark"> <Icon name="alert" size={14} /></span>}
+              {b && <span role="img" aria-label="upptagen" className="busy-mark"> <Icon name="alert" size={14} /></span>}
             </button>
           );
         })}
@@ -430,7 +432,7 @@ function MealRow({
         />
       </div>
       {!dinner.trim() && favorites.length > 0 && (
-        <div className="fav-chips" aria-label="Favoriter">
+        <div className="fav-chips" role="group" aria-label="Favoriter">
           {favorites.slice(0, 8).map((f) => (
             <button key={f.name} className="chip-btn" onClick={() => pick(f.name)}>
               {f.name}
@@ -474,6 +476,7 @@ function MealRow({
 /** "Planera veckan": everything in the next 7 days that needs someone, one tap per choice. */
 function PlanSheet({ data, onClose, onChanged, toast, startTab = "who" }: { data: Dash; onClose: () => void; onChanged: () => Promise<unknown>; toast: (m: string) => void; startTab?: "who" | "food" }) {
   const [tab, setTab] = useState<"who" | "food">(startTab);
+  const dialogRef = useDialog(onClose);
   const [busy, setBusy] = useState("");
   const [onlyMissing, setOnlyMissing] = useState(data.plan.missing > 0);
   // Rows you just filled in stay put (so "Alltid så" can be tapped) until the sheet is closed.
@@ -494,7 +497,7 @@ function PlanSheet({ data, onClose, onChanged, toast, startTab = "who" }: { data
   };
   return (
     <div className="overlay" onClick={onClose}>
-      <div className="sheet plan-sheet" role="dialog" aria-modal="true" aria-label="Planera veckan" onClick={(x) => x.stopPropagation()}>
+      <div ref={dialogRef} tabIndex={-1} className="sheet plan-sheet" role="dialog" aria-modal="true" aria-label="Planera veckan" onClick={(x) => x.stopPropagation()}>
         <div className="row gap">
           <h2 className="grow" style={{ fontSize: 26 }}>
             Planera veckan
@@ -597,9 +600,10 @@ function EventSheet({
   // Förskola: who drops off and picks up – adults by name, or someone else.
   const care = t?.kind === "care";
   const options = care ? legOptions(data, true) : data.travelOptions;
+  const dialogRef = useDialog(onClose);
   return (
     <div className="overlay" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={e.title} onClick={(x) => x.stopPropagation()} style={{ maxWidth: 620 }}>
+      <div ref={dialogRef} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label={e.title} onClick={(x) => x.stopPropagation()} style={{ maxWidth: 620 }}>
         <div className="row gap">
           <EventIcon icon={e.icon} color={e.color} size={26} />
           <h2 className="grow" style={{ fontSize: 24 }}>
@@ -907,6 +911,8 @@ export function Dashboard() {
   const [pull, setPull] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const toastTimer = useRef<number>(0);
+  const askingRef = useDialog(() => setAsking(null), asking !== null);
+  const installRef = useDialog(() => setInstallOpen(false), installOpen);
   const lastTouch = useRef(Date.now());
 
   const refresh = useCallback(async (): Promise<Dash | null> => {
@@ -1237,7 +1243,7 @@ export function Dashboard() {
       <div className="center-screen">
         {error ? (
           <div className="card">
-            <h2>Kunde inte hämta tavlan</h2>
+            <h1>Kunde inte hämta tavlan</h1>
             <p className="muted">{error}</p>
             <button className="btn primary" onClick={refresh}>
               Försök igen
@@ -1265,6 +1271,9 @@ export function Dashboard() {
   const sleeping = data.night && !screensaverOff() && data.theme !== "eink" && data.theme !== "mirror" && !screenTheme && Date.now() > awakeUntil;
 
   const tabIds = tabs.map((t) => t.id);
+  // One h1 per view: the date is the home screen's heading; on a tab/page/person view the
+  // PageBar title is the h1 and the date is just text (it used to be a second h1).
+  const DateTag = tab === "home" && !page && !personId ? "h1" : "p";
 
   return (
     <div
@@ -1288,10 +1297,10 @@ export function Dashboard() {
       <div className={`board ${tabs.length > 1 ? "" : "no-tabs"}`}>
         <header className="board-header">
           <div className="grow">
-            <h1>
+            <DateTag className="board-date">
               <span className={`status-dot ${data.errors.length ? "warn" : ""}`} aria-hidden="true" />
               {data.header.dateLabel}
-            </h1>
+            </DateTag>
             <p className="sub">
               {data.header.sky && <Icon name={SKY_ICON[data.header.sky] ?? "partly"} size={20} />}
               <span>Vecka {data.header.week}</span>
@@ -1332,7 +1341,7 @@ export function Dashboard() {
             </p>
           </div>
           {data.people.length > 0 && (
-            <div className={`people ${!personId && !personHintUsed() ? "fresh" : ""}`} aria-label="Vem är hemma – tryck på en person för hens vecka">
+            <div className={`people ${!personId && !personHintUsed() ? "fresh" : ""}`} role="group" aria-label="Vem är hemma – tryck på en person för hens vecka">
               {data.people.map((p) => (
                 <button
                   key={p.name}
@@ -1353,7 +1362,7 @@ export function Dashboard() {
               ))}
             </div>
           )}
-          <div className="clock" aria-label={`Klockan är ${clock}`}>
+          <div className="clock" role="timer" aria-label={`Klockan är ${clock}`}>
             {clock}
           </div>
           <div className="row gap">
@@ -1414,6 +1423,19 @@ export function Dashboard() {
           {tab !== "home" && (
             // The new design never shrinks a tab to make it fit (Mat's text got too small to read): it scrolls, at the size the tab's cog says.
             <Fit className="tab-body view-in" key={tab} deps={[data, tab]} noShrink={flat} base={pagePrefs[`tab:${tab}`]?.size ?? 1}>
+              {!tabs.some((t) => t.id === tab) ? (
+                // Reached by address (an old link, a bookmark) although the tab has nothing to show or is switched off: say so instead of a blank page.
+                <section className="card">
+                  <h2>{TABS.find((t) => t.id === tab)?.label ?? "Fliken"} har inget att visa just nu</h2>
+                  <p className="muted">
+                    Fliken dyker upp av sig själv när det finns något att visa, till exempel när en koppling är inställd i guiden eller under Inställningar. Den kan också vara avstängd i flikinställningarna.
+                  </p>
+                  <button className="btn primary" onClick={() => goTab("home", tabIds)}>
+                    Till startsidan
+                  </button>
+                </section>
+              ) : (
+                <>
               {tab === "cars" && <CarsPage data={data} actions={actions} />}
               {tab === "lights" && <LightsPage data={data} actions={actions} />}
               {tab === "security" && <SecurityPage data={data} actions={actions} />}
@@ -1424,6 +1446,8 @@ export function Dashboard() {
               {tab === "energy" && <EnergyPage data={data} />}
               {tab === "graphs" && <GraphsPage data={data} actions={actions} />}
               {tab === "music" && <MusicPage data={data} actions={actions} />}
+                </>
+              )}
             </Fit>
           )}
         </div>
@@ -1446,7 +1470,7 @@ export function Dashboard() {
 
       {asking && (
         <div className="overlay" onClick={() => setAsking(null)}>
-          <div className="sheet" role="alertdialog" aria-modal="true" aria-label={asking.question} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 460 }}>
+          <div ref={askingRef} tabIndex={-1} className="sheet" role="alertdialog" aria-modal="true" aria-label={asking.question} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 460 }}>
             <h2 style={{ fontSize: 22 }}>{asking.question}</h2>
             <div className="row gap" style={{ justifyContent: "flex-end" }}>
               <button className="btn" autoFocus onClick={() => setAsking(null)}>
@@ -1469,7 +1493,7 @@ export function Dashboard() {
 
       {installOpen && (
         <div className="overlay" onClick={() => setInstallOpen(false)}>
-          <div className="sheet" role="dialog" aria-modal="true" aria-label="Lägg tavlan på hemskärmen" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
+          <div ref={installRef} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label="Lägg tavlan på hemskärmen" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
             <div className="row gap" style={{ alignItems: "center" }}>
               <h2 className="grow" style={{ fontSize: 24 }}>
                 Lägg tavlan på hemskärmen

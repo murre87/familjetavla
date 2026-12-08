@@ -7,6 +7,7 @@ import type { Actions } from "../dashboard/Dashboard";
 import { Fit } from "../dashboard/Fit";
 import type { BoxProps } from "../boxprefs";
 import type { WidgetModule } from "./types";
+import { useDialog } from "../dialog";
 
 // ---------- Att göra (#86): the household's undated to-dos from a todo.* list in Home Assistant (Todoist and others) ----------
 
@@ -18,6 +19,7 @@ const dueText = (due: string) => {
 /** A small sheet to write a new to-do (the keyboard needs a real input; nothing else on the board has one open). */
 function AddSheet({ title, actions, onClose }: { title: string; actions: Actions; onClose: () => void }) {
   const [text, setText] = useState("");
+  const dialogRef = useDialog(onClose);
   const save = () => {
     const name = text.trim();
     if (!name) return;
@@ -26,7 +28,7 @@ function AddSheet({ title, actions, onClose }: { title: string; actions: Actions
   };
   return createPortal(
     <div className="overlay" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={`Lägg till i ${title}`} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
+      <div ref={dialogRef} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label={`Lägg till i ${title}`} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
         <div className="row gap">
           <h2 className="grow" style={{ fontSize: 22 }}>
             Lägg till i {title}

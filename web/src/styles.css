@@ -218,6 +218,12 @@ a {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+/* A sheet takes focus itself when it opens (dialog.ts) so its label is read
+   out; it is not a control, so it gets no focus ring – its buttons do. */
+.sheet:focus,
+.pdf-overlay:focus {
+  outline: none;
+}
 
 /* ---------- Living sky ---------- */
 .app-bg {
@@ -461,8 +467,18 @@ a.btn {
   font-size: 19px;
 }
 .avatar.away {
-  opacity: 0.38;
-  filter: grayscale(0.6);
+  /* Away is shown by draining the colour, not by fading the whole avatar: opacity took
+     the initial to ~1.7:1. Grayscale keeps the initial readable in every theme. */
+  filter: grayscale(0.85);
+}
+/* Text/icon in a person's colour, made readable per theme (see web/src/color.ts):
+   --pt-light/--pt-dark are set inline from the person's colour. */
+.person-text {
+  color: var(--pt-dark, var(--text));
+}
+[data-theme="light"] .person-text,
+[data-theme="eink"] .person-text {
+  color: var(--pt-light, var(--text));
 }
 .people {
   display: flex;
@@ -530,7 +546,8 @@ a.btn {
 .switch {
   position: relative;
   width: 58px;
-  height: 34px;
+  /* 44 px hit area; the visible track (span) stays 34 px tall, centred. */
+  height: 44px;
   flex: none;
 }
 .switch input {
@@ -542,7 +559,7 @@ a.btn {
 }
 .switch span {
   position: absolute;
-  inset: 0;
+  inset: 5px 0;
   border-radius: 17px;
   background: var(--chip);
   border: 1px solid var(--control-border);
@@ -624,7 +641,7 @@ a.btn {
   align-items: center;
   gap: 20px;
 }
-.board-header h1 {
+.board-header .board-date {
   font-family: var(--font-display);
   font-size: clamp(26px, 3.2vw, 36px);
   font-weight: 700;
@@ -1304,7 +1321,7 @@ a.btn {
 .lamp-dim input[type="range"] {
   flex: 1;
   min-width: 0;
-  height: 32px;
+  height: 44px;
   accent-color: var(--amber);
 }
 .lamp-pct {
@@ -2514,7 +2531,11 @@ marker.pf-buy path {
 
 /* ---------- Startskärmens storlekar (Inställningar → Startskärm) ---------- */
 .wsize {
-  display: contents;
+  /* A real box (not display: contents) so the card-open button below can stretch over
+     exactly this card; the card inside keeps its natural height. */
+  position: relative;
+  flex-shrink: 0;
+  min-width: 0;
 }
 .wsize-s > .card,
 .wsize-l > .card {
@@ -2551,6 +2572,22 @@ marker.pf-buy path {
 }
 .opens > .card:active {
   transform: scale(0.985);
+}
+/* The keyboard way into a card: invisible, stretched over it, never in the way of taps
+   or of the card's own buttons – but with a clear ring when it has keyboard focus. */
+.card-open {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  background: transparent;
+  pointer-events: none;
+}
+.card-open:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
 }
 
 /* ---------- Sidor: Tillbaka · rubrik · Hem ---------- */
@@ -4331,16 +4368,49 @@ marker.pf-buy path {
   }
 }
 
-/* Tryckytor: minst 44 px (även i kort som är förminskade med zoom) */
+/* Touch targets: at least 44 px, also in cards shrunk with zoom (so the calc).
+   Deliberately left smaller, because growing them would break the layout they sit in:
+   the week list's event rows (.wk-evt, seven days must fit), the card-corner cluster
+   (.box-gear/.cal-btn/.add-btn, absolutely placed next to each other – bigger hits
+   would overlap), the version badge in the header line, inline links in text
+   (.event-place), and the user-chosen compact density (.dens-compact).
+   .hide-x looks 32 px but its ::after already gives it a 48 px hit area. */
 .btn.small,
 .vol-ico,
 .seg-btn,
-.light-btn {
+.seg.small .seg-btn,
+.light-btn,
+.chip-btn,
+.more-chip,
+button.chip,
+a.sent-chip,
+.ride-by .input {
   min-height: calc(44px / var(--wzoom, 1) / var(--ui, 1));
 }
 .btn.small,
-.vol-ico {
+.vol-ico,
+.chip-btn,
+.more-chip,
+button.chip {
   min-width: calc(44px / var(--wzoom, 1) / var(--ui, 1));
+}
+button.chip {
+  justify-content: center;
+}
+a.sent-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+}
+/* Inputs and selects outside .field (schedule rows, editors) were as short as their text. */
+select,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]) {
+  min-height: calc(44px / var(--wzoom, 1) / var(--ui, 1));
+}
+details > summary {
+  min-height: 44px;
+  padding-block: 10px;
+  cursor: pointer;
 }
 .vol-ico {
   width: 44px;

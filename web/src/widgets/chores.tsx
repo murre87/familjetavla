@@ -4,6 +4,7 @@ import type { Dashboard } from "../../../server/src/types";
 import { api } from "../api";
 import type { Actions } from "../dashboard/Dashboard";
 import type { WidgetModule } from "./types";
+import { personTextStyle } from "../color";
 
 const DAYS = ["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"];
 type Chore = { id: string; personId: string; title: string; days: number[] };
@@ -96,7 +97,7 @@ function Editor({ kids, done, actions }: { kids: Dashboard["people"]; done: () =
             Lägg till
           </button>
         </div>
-        <div className="row gap wrap" aria-label="Vilka dagar">
+        <div className="row gap wrap" role="group" aria-label="Vilka dagar">
           {DAYS.map((n, i) => (
             <button type="button" key={n} className={`btn small ${days.includes(i + 1) ? "selected" : ""}`} aria-pressed={days.includes(i + 1)} onClick={() => setDays(days.includes(i + 1) ? days.filter((d) => d !== i + 1) : [...days, i + 1])}>
               {n}
@@ -139,7 +140,7 @@ function Chores({ data, actions }: { data: Dashboard; actions: Actions }) {
           {data.chores.map((p) => (
             <div key={p.personId} className="stack" style={{ gap: 6 }}>
               <div className="row gap" style={{ alignItems: "center" }}>
-                <b style={{ color: p.color }}>{p.name}</b>
+                <b className="person-text" style={personTextStyle(p.color)}>{p.name}</b>
                 {p.allDone && <span className="chip good"><Icon name="check" size={14} /> Klart</span>}
               </div>
               <div className="row gap wrap">
