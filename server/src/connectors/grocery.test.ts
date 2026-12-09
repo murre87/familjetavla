@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AXFOOD_SITES, axfoodAddToCart } from "./axfood.js";
+import { AXFOOD_SITES, axfoodAddToCart, axfoodCart, axfoodQty } from "./axfood.js";
 import { CG_CART_MAX_AGE_MS, cityGrossMissing, cityGrossRememberedCart } from "./citygross.js";
 import { idempotentSend } from "../providers/grocery.js";
 import type { ProviderCtx } from "../providers/types.js";
@@ -37,6 +37,35 @@ describe("Axfood add to cart", () => {
       return json({}, 401);
     });
     await expect(axfoodAddToCart(AXFOOD_SITES.willys!, "JSESSIONID=x", [{ code: "1_ST", qty: 1 }])).rejects.toThrow(/gått ut/);
+  });
+});
+
+describe("Axfood cart quantities", () => {
+  it("shows weight lines in grams as g or kg, not thousands of kg", () => {
+    // Real cart lines: quantity is grams while the unit says kg.
+    expect(axfoodQty(2000, "kg")).toBe("2 kg");
+    expect(axfoodQty(2500, "kg")).toBe("2,5 kg");
+    expect(axfoodQty(525, "kg")).toBe("525 g");
+    expect(axfoodQty(80, "kg")).toBe("80 g");
+  });
+
+  it("leaves piece lines and small kg values alone", () => {
+    expect(axfoodQty(2, "st")).toBe("2 st");
+    expect(axfoodQty(undefined, undefined)).toBe("1 st");
+    expect(axfoodQty(2, "kg")).toBe("2 kg");
+  });
+
+  it("applies the conversion when reading the cart", async () => {
+    mock((url) => {
+      if (url.endsWith("/axfood/rest/cart"))
+        return json({
+          totalPrice: "218,00 kr",
+          products: [{ name: "Blandfärs 20% Sverige", quantity: 2000, unit: { name: "kg" }, totalPrice: "218,00 kr" }],
+        });
+      return json({}, 404);
+    });
+    const cart = await axfoodCart(AXFOOD_SITES.willys!, "JSESSIONID=x");
+    expect(cart.items).toEqual([{ name: "Blandfärs 20% Sverige", qty: "2 kg", price: "218,00 kr" }]);
   });
 });
 
