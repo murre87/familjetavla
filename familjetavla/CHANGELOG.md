@@ -1,5 +1,36 @@
 # Ändringar
 
+## 0.36.0
+
+En stor omgång med ny koppling, säkerhet, tillgänglighet och många småfixar.
+
+**SolisCloud** (experimentell, av JerryOlssonEmanuelsson, #106).
+
+- Ny koppling under **Inställningar → Elpris och solceller**: hämta solproduktion, batteri och köp/sälj direkt från SolisCloud, utan omvägen via Home Assistant. Senaste värden visas även när molnet är långsamt. Kopplingen är ny och inte provad mot ett riktigt konto än – tryck **Testa** och berätta i ärende #106 hur det gick.
+
+**Radio och varukorg.**
+
+- **Sveriges Radios kanaler** spelas nu från direktströmmen, så P4 Östergötland och övriga SR-kanaler fungerar även där www-strömmen svarade 403 (#108).
+- **Viktvaror i Willys-varukorgen** visas som gram/kilo (2 kg, 500 g) i stället för tusentals kilo.
+
+**Säkerhet – läs det här.**
+
+- **Larm av, port öppen och bilupplåsning kräver nu opt-in**, precis som dörrupplåsning. Använder du dem från tavlan i dag måste du slå på dem en gång under **Inställningar → Säkerhet** efter uppdateringen.
+- **Byter du Home Assistant-adress måste token skrivas igen.** Den sparade token används bara mot den redan sparade adressen, så den inte kan skickas till fel ställe.
+- **PIN-lås:** fem felaktiga PIN-försök låser inloggningen en stund (längre vid upprepning), och **byter du PIN glöms parade skärmar** och måste paras om.
+- **Trasig PIN failar stängt:** går PIN:en inte att läsa öppnas inte längre adminytan – den måste återställas i stället.
+
+**Tillgänglighet och grafik.**
+
+- Alla dialoger stängs med **Escape**, håller fokus inne i dialogen och lämnar tillbaka fokus dit du var. Klassiska kort och flat-rutor går att öppna med tangentbord, träffytor är minst 44 px där det går, och personfärger som text klarar kontrastkraven i ljust tema.
+- **Negativa elpriser** syns som randiga staplar under nollinjen. Offline-lampor syns även i det nya utseendet. Inställningsguiden varnar om du går till tavlan med osparade ändringar, och tomma sidor förklarar varför de är tomma.
+
+**Robusthet.**
+
+- Cache, datalagring och återställning av säkerhetskopia är säkrare: en trasig backup kan inte längre lämna halvskriven data, och korrupta filer hanteras en gång i stället för vid varje läsning. **Obs:** en lösenordsbackup ersätter nu hemligheter helt vid återställning i stället för att slå ihop dem – hemligheter som tillkommit efter backupen försvinner.
+- Inloggningsuppgifter läcker inte längre vid omdirigeringar (Vklass), matvaror dubbleras inte vid omförsök, Skola24 hämtar alla veckor som kalendervyn visar, och barnveckan vänds inte längre av kalenderhändelser som ”Emil fyller år” – bara av former som ”Ella hemma”.
+- Laddschema som tas bort stänger av laddningen först, påminnelser markeras skickade först när de verkligen skickats, och Word-till-PDF har gränser för kö och filstorlek.
+
 ## 0.35.0
 
 **InfoMentor från Home Assistant** (beta, av denmol, #109).
