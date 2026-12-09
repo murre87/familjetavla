@@ -36,7 +36,6 @@ function choose(id: string | null) {
   store(SPEAKER_KEY, id);
   emit();
 }
-const keep = () => undefined;
 function useSpeaker(m: MusicData) {
   const id = useSyncExternalStore(
     (l) => {
@@ -63,16 +62,13 @@ function useControls(sp: Speaker, actions: Actions) {
   });
   return {
     playFav: (index: number, name: string) => {
-      keep();
       return actions.run(name, () => api.playStation(index, sp.entityId), started(name, (s) => s?.station === index));
     },
     playDir: (st: DirStation) => {
-      keep();
       return actions.run(st.name, () => api.playStationId(st.id, sp.entityId), started(st.name, (s) => sameStream(s?.playingUrl, st.url)));
     },
     stop: () => actions.run(`Stopp i ${sp.name}`, () => api.stopMusic(sp.entityId), { done: `Tyst i ${sp.name}`, check: (d) => !now(d)?.playing }),
     volume: (pct: number) => {
-      keep();
       return actions.run(`Volym i ${sp.name}`, () => api.volume(sp.entityId, Math.max(0, Math.min(100, pct))));
     },
   };
@@ -579,7 +575,6 @@ function AllStations({ m, sp, actions }: { m: MusicData; sp: Speaker; actions: A
   }, [all, group, q]);
   const pg = usePages(shown.length, `${group}|${q}`);
   const star = (s: DirStation) => {
-    keep();
     const on = !isFav(s.url);
     return actions.run(on ? `${s.name} på startsidan` : `${s.name} borttagen`, () => api.favoriteStation(on ? { id: s.id, on } : { url: m.stations.find((x) => sameStream(x.url, s.url))?.url ?? s.url, on }), {
       done: on ? `${s.name} ligger nu på startsidan` : `${s.name} är borttagen från startsidan`,
@@ -700,7 +695,6 @@ function Library({ sp, connect, actions }: { sp: Speaker; connect: string[]; act
     }
   };
   const play = (t: Tile, start?: Track) => {
-    keep();
     // Ordning only matters for a playlist or album; a single song just plays.
     const mix = t.type === "playlist" || t.type === "album" ? shuffle : undefined;
     if (target)
@@ -1051,7 +1045,7 @@ function SpotifyBox({ sp, actions }: { sp: MusicData["spotify"]; actions: Action
         </span>
         <span className="music-ctl">
           <button className="btn small" disabled={sp.offline} onClick={() => void actions.run("Spotify", () => api.spotify("playpause"))}>
-            <Icon name={sp.playing ? "stop" : "play"} size={16} /> {sp.playing ? "Paus" : "Spela"}
+            <Icon name={sp.playing ? "pause" : "play"} size={16} /> {sp.playing ? "Paus" : "Spela"}
           </button>
           <button className="btn small" disabled={sp.offline || !sp.title} onClick={() => void actions.run("Spotify", () => api.spotify("next"))}>
             Nästa

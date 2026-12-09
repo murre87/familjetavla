@@ -165,7 +165,10 @@ export async function axfoodAddToCart(site: AxfoodSite, cookies: string, lines: 
       })),
     }),
   });
-  const cart = await api<{ totalItems?: number; totalPrice?: string }>(site, "/axfood/rest/cart", cookies, { csrf });
+  // The add has succeeded at this point: a failure reading the cart back (e.g. the session
+  // expiring between the two calls) must not throw, or the caller's auth-retry would add
+  // every line a second time. Unknown totals are reported as null instead.
+  const cart = await api<{ totalItems?: number; totalPrice?: string }>(site, "/axfood/rest/cart", cookies, { csrf }).catch(() => null);
   return { items: cart?.totalItems ?? null, total: cart?.totalPrice ?? null };
 }
 

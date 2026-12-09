@@ -2,7 +2,7 @@ import type { Config, NamedEntity, SecurityEntities } from "../../../server/src/
 import { Icon } from "../Icon";
 import { EntityPicker, Text, Toggle } from "./parts";
 
-type Key = Exclude<keyof SecurityEntities, "allowUnlock">;
+type Key = Exclude<keyof SecurityEntities, "allowUnlock" | "allowDisarm" | "allowCoverOpen" | "allowCarUnlock">;
 const EMPTY: SecurityEntities = { cameras: [], locks: [], alarms: [], covers: [], openings: [] };
 
 const GROUPS: { key: Key; title: string; add: string; domains: string[]; max: number }[] = [
@@ -57,6 +57,24 @@ export function SecurityCard({ cfg, set }: { cfg: Config; set: (c: Config | ((pr
         checked={Boolean(sec.allowUnlock)}
         onChange={(v) => setSec({ allowUnlock: v })}
         help="Av som standard: tavlan sitter där alla kan trycka. Låsa går alltid. Påslaget frågar tavlan först, och kräver låset en kod frågar den efter koden."
+      />
+      <Toggle
+        label="Tillåt att stänga av larmet från tavlan"
+        checked={Boolean(sec.allowDisarm)}
+        onChange={(v) => setSec({ allowDisarm: v })}
+        help="Av som standard. Slå på larmet går alltid; att stänga av det kräver att ni slår på det här."
+      />
+      <Toggle
+        label="Tillåt att öppna porten från tavlan"
+        checked={Boolean(sec.allowCoverOpen)}
+        onChange={(v) => setSec({ allowCoverOpen: v })}
+        help="Av som standard, gäller garageport, grind och bilens luckor. Stänga går alltid."
+      />
+      <Toggle
+        label="Tillåt att låsa upp bilen från tavlan"
+        checked={Boolean(sec.allowCarUnlock)}
+        onChange={(v) => setSec({ allowCarUnlock: v })}
+        help="Av som standard. Låsa bilen går alltid från bilkortet; låsa upp kräver att ni slår på det här."
       />
 
       <h2 style={{ marginTop: 18 }}>Hushåll</h2>

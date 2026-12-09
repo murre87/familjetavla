@@ -12,6 +12,7 @@ import type { BoxProps } from "../boxprefs";
 import { passesShow, type BoxPref } from "../../../server/src/boxprefs";
 import { widget } from "../widgets";
 import { navigate } from "../route";
+import { useDialog } from "../dialog";
 
 const SKY_LABEL: Record<string, string> = { clear: "Klart", partly: "Halvklart", cloudy: "Mulet", rain: "Regn", snow: "Snö", fog: "Dimma" };
 const SKY_ICON: Record<string, IconName> = { clear: "sun", partly: "partly", cloudy: "cloud", rain: "rain", snow: "snow", fog: "cloud" };
@@ -80,7 +81,7 @@ function SunArc({ sun }: { sun: NonNullable<Dashboard["header"]["sun"]> }) {
   const y = p === undefined ? 0 : 48 - 38 * Math.sin(p * Math.PI);
   const arc = "M10 48 A50 38 0 0 1 110 48";
   return (
-    <div className={`sun-arc ${p === undefined ? "night" : ""}`} aria-label={`Solen går upp ${sun.rise} och ner ${sun.set}`}>
+    <div className={`sun-arc ${p === undefined ? "night" : ""}`} role="img" aria-label={`Solen går upp ${sun.rise} och ner ${sun.set}`}>
       <svg viewBox="0 0 120 54" aria-hidden="true">
         <line x1="4" y1="48" x2="116" y2="48" className="sa-horizon" />
         <path d={arc} className="sa-track" />
@@ -190,6 +191,7 @@ export function Week({ data, actions, full = false, edit, box, pref }: { data: D
   return (
     <section className={`card area-week week-swipe ${edit?.className ?? ""} ${box?.className ?? ""}`} style={box?.style} {...edit?.handlers} {...box?.handlers}>
       {edit?.bar}
+      {box?.open}
       {box?.gear}
       {/* New design: top right corner, next to the cog (the top left already holds Planera, by the column names). */}
       {!full && flat && calButton}
@@ -273,7 +275,7 @@ export function Week({ data, actions, full = false, edit, box, pref }: { data: D
                             <span className="ti">{e.title}</span>
                             {flat && <TravelBadge t={e.travel} />}
                             {c.family && eventPeople(e, known).length > 1 && (
-                              <span className="wk-with" aria-label={eventPeople(e, known).join(", ")}>
+                              <span className="wk-with" aria-hidden="true">
                                 {eventPeople(e, known).map((n) => (
                                   <i key={n} style={{ background: data.people.find((p) => p.name === n)?.color }} title={n} />
                                 ))}
@@ -348,6 +350,7 @@ const HOLD_MS = 550;
 function useArrange(data: Dashboard, actions: Actions) {
   const [order, setOrder] = useState<{ id: HomeId; on: boolean }[] | null>(null);
   const [asking, setAsking] = useState<HomeId | null>(null);
+  const questionRef = useDialog(() => setAsking(null), asking !== null);
   const [drag, setDrag] = useState<{ id: HomeId; over?: HomeId } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -490,11 +493,11 @@ function useArrange(data: Dashboard, actions: Actions) {
   // On top of everything (the tab bar too), like the board's other questions.
   const question = asking ? createPortal(
     <div className="overlay" onClick={() => setAsking(null)}>
-      <div className="sheet" role="alertdialog" aria-modal="true" aria-label={`Ta bort ${label(asking)}?`} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 460 }}>
+      <div ref={questionRef} tabIndex={-1} className="sheet" role="alertdialog" aria-modal="true" aria-label={`Ta bort ${label(asking)}?`} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 460 }}>
         <h2 style={{ fontSize: 22 }}>Ta bort {label(asking)} från startsidan?</h2>
         <p className="muted">Inget raderas. Du kan lägga tillbaka den här (+ {label(asking)}) eller under Inställningar → Startskärm.</p>
         <div className="row gap" style={{ justifyContent: "flex-end" }}>
-          <button className="btn" onClick={() => setAsking(null)}>
+          <button className="btn" autoFocus onClick={() => setAsking(null)}>
             Avbryt
           </button>
           <button
@@ -567,6 +570,13 @@ export function Home({ data, actions }: { data: Dashboard; actions: Actions }) {
         }}
       >
         {ed.bar}
+        {/* Keyboard path to the same place a tap on the card goes: a real button stretched
+            over the card (pointer-events: none, so taps and the card's own buttons are
+            untouched), named for where it leads. Only cards that actually open something
+            get one, and not while arranging. */}
+        {!arrange.editing && widget(w.id)?.opens && (
+          <button type="button" className="card-open" aria-label={`Öppna ${arrange.label(w.id)}`} onClick={() => open(w.id)} />
+        )}
         {arrange.editing ? <ArrangeBox title={arrange.label(w.id)} /> : renderWidget(w.id, data, actions)}
       </div>
     );

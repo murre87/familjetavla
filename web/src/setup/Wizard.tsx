@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Config, ConfigResponse } from "../../../server/src/types";
 import { api, setPin, type PostcodeInfo } from "../api";
 import { Icon } from "../Icon";
 import { useDesign } from "../uiscale";
+import { useDialog } from "../dialog";
+import { navigate } from "../route";
+import { hasUnsavedChanges } from "./dirty";
 import { clearEntityCache, type SecretDraft } from "./parts";
 import {
   CalendarsStep,
@@ -52,7 +55,7 @@ const STEPS: { id: string; label: string; title: string; lead: string; C: (p: St
   { id: "huset", label: "Huset", title: "Huset", lead: "Finjustera bilar, energi, ljus, musik, värme och grafer.", C: HouseStep, needsHa: true, optional: true },
   { id: "sopor", label: "Sopor", title: "Sophämtning", lead: "Få en påminnelse kvällen innan kärlen töms.", C: WasteStep, optional: true },
   { id: "inkop", label: "Inköp", title: "Mat & inköp", lead: "Inköpslistan på tavlan – och skicka den till butikens varukorg.", C: ShoppingStep, optional: true },
-  { id: "el", label: "El", title: "Elpris", lead: "Se timpriset och de billigaste timmarna. Lägg till ditt elbolags påslag för verkligt pris.", C: ElectricityStep, optional: true },
+  { id: "el", label: "El", title: "Elpris och solceller", lead: "Se timpriset och de billigaste timmarna, och hämta solceller och hembatteri direkt från tillverkarens molntjänst om du inte har Home Assistant.", C: ElectricityStep, optional: true },
   { id: "visning", label: "Startskärm", title: "Startskärm och utseende", lead: "Välj vad som ska synas och i vilken ordning.", C: DisplayStep, optional: true },
   { id: "klart", label: "Klart", title: "Tavlan är klar", lead: "Lägg till mer nu eller när som helst under Inställningar.", C: DoneStep, core: true },
 ];
@@ -69,6 +72,9 @@ export function Wizard({ initial, startStep, onDone }: { initial: ConfigResponse
   const [firstRun] = useState(!initial.config.setupComplete);
   const [extras, setExtras] = useState<string[]>([]);
   const [jumpTo, setJumpTo] = useState("");
+  // "Till tavlan" with edits that were never saved asks first instead of dropping them.
+  const [leaving, setLeaving] = useState(false);
+  const leavingRef = useDialog(() => setLeaving(false), leaving);
   // The guide looks like the board: its own design and light/dark, also when it is opened directly (first start,
   // or a link to #/setup) and not from the board. Before, it then fell back to the classic purple glass.
   const design = useDesign(cfg.dashboard.design ?? "glass");
@@ -133,6 +139,8 @@ export function Wizard({ initial, startStep, onDone }: { initial: ConfigResponse
       /* error shown */
     }
   };
+
+  const dirty = useMemo(() => hasUnsavedChanges(cfg, resp.config, secrets), [cfg, resp.config, secrets]);
 
   const finish = async () => {
     try {
@@ -200,7 +208,16 @@ export function Wizard({ initial, startStep, onDone }: { initial: ConfigResponse
             <Icon name="refresh" size={18} />
           </button>
           {cfg.setupComplete && (
-            <a className="btn small" href="#/" style={{ flex: "none", whiteSpace: "nowrap" }}>
+            <a
+              className="btn small"
+              href="#/"
+              style={{ flex: "none", whiteSpace: "nowrap" }}
+              onClick={(e) => {
+                if (!dirty) return;
+                e.preventDefault();
+                setLeaving(true);
+              }}
+            >
               Till tavlan
             </a>
           )}
@@ -241,6 +258,48 @@ export function Wizard({ initial, startStep, onDone }: { initial: ConfigResponse
           )}
         </div>
       </div>
+      {leaving && (
+        <div className="overlay" onClick={() => setLeaving(false)}>
+          <div ref={leavingRef} tabIndex={-1} className="sheet" role="alertdialog" aria-modal="true" aria-label="Spara ändringarna först?" aria-describedby="wizard-leaving-text" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 460 }}>
+            <h2 style={{ fontSize: 22 }}>Spara ändringarna först?</h2>
+            <p className="muted" id="wizard-leaving-text">
+              Du har ändringar som inte är sparade. Går du till tavlan utan att spara försvinner de.
+            </p>
+            <div className="row gap wrap" style={{ justifyContent: "flex-end" }}>
+              {/* Focus starts on Avbryt, never on the button that throws the edits away. */}
+              <button className="btn" autoFocus disabled={saving} onClick={() => setLeaving(false)}>
+                Avbryt
+              </button>
+              <button
+                className="btn"
+                disabled={saving}
+                onClick={() => {
+                  setLeaving(false);
+                  navigate("/");
+                }}
+              >
+                Gå utan att spara
+              </button>
+              <button
+                className="btn primary"
+                disabled={saving}
+                onClick={async () => {
+                  try {
+                    await save();
+                    setLeaving(false);
+                    navigate("/");
+                  } catch {
+                    // The error is shown in the wizard, behind this sheet: close it so it can be read.
+                    setLeaving(false);
+                  }
+                }}
+              >
+                {saving ? "Sparar…" : "Spara och gå till tavlan"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

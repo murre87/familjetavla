@@ -42,7 +42,7 @@ Se [web/src/widgets/README.md](web/src/widgets/README.md).
 
 ```bash
 npm install
-npm test                                   # servertester
+npm test                                   # server- och webbtester
 npm run typecheck                          # typkoll
 npm run build:demo -w web && node e2e/devices.mjs   # enhetskollen: alla skärmar, ljust/mörkt/e-ink
 ```

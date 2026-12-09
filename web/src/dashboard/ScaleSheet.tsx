@@ -2,28 +2,37 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "../Icon";
 import { BOX_TITLE, BoxSheet, HIDEABLE } from "./BoxSheet";
-import { BOX_IDS, type BoxId } from "../../../server/src/boxprefs";
-import { useBoxPrefs } from "../boxprefs";
+import type { BoxId } from "../../../server/src/boxprefs";
+import { boxIdsForDesign, useBoxPrefs } from "../boxprefs";
+import { useDialog } from "../dialog";
 import { startArranging } from "../layout";
 import { SCALE_MAX, SCALE_MIN, getDesignOverride, readScale, saveScale, screensaverOff, setDesignOverride, setScreensaverOff, type Design } from "../uiscale";
 
 const PRESETS = [0.7, 0.8, 0.9, 1, 1.15];
 
 /** "Skärmstorlek": gör allt mindre eller större på just den här skärmen. Syns direkt medan man drar. */
-/** `onInstall`: the board can be installed as an app on this screen (it is not yet). */
-export function ScaleSheet({ onClose, names = [], all = names, onInstall }: { onClose: () => void; names?: string[]; all?: string[]; onInstall?: () => void }) {
+/**
+ * `onInstall`: the board can be installed as an app on this screen (it is not yet).
+ * `flat`: the flat design is what this screen actually shows (not on e-ink/mirror,
+ * where the classic look stays). The start page boxes and "Ordna startsidan" only
+ * exist there, so in the classic design they are left out instead of doing nothing;
+ * the person's week keeps its settings in both designs.
+ */
+export function ScaleSheet({ onClose, names = [], all = names, onInstall, flat }: { onClose: () => void; names?: string[]; all?: string[]; onInstall?: () => void; flat: boolean }) {
   const [z, setZ] = useState(readScale);
   const [saverOff, setSaverOff] = useState(screensaverOff);
   const [design, setDesign] = useState<Design | null>(getDesignOverride);
   const set = (v: number) => setZ(saveScale(v));
   const pct = Math.round(z * 100);
-  const { prefs, setPref, resetAll } = useBoxPrefs();
+  const { prefs, setPref, resetPref, resetAll } = useBoxPrefs();
   const [box, setBox] = useState<BoxId | null>(null);
-  const hiddenBoxes = HIDEABLE.filter((id) => prefs[id]?.hidden);
-  const anyBoxPrefs = Object.keys(prefs).length > 0;
+  const dialogRef = useDialog(onClose);
+  const boxIds = boxIdsForDesign(flat);
+  const hiddenBoxes = flat ? HIDEABLE.filter((id) => prefs[id]?.hidden) : [];
+  const anyBoxPrefs = boxIds.some((id) => prefs[id]);
   return createPortal(
     <div className="overlay" onClick={onClose}>
-      <div className="sheet scale-sheet" role="dialog" aria-modal="true" aria-label="Skärm" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
+      <div ref={dialogRef} tabIndex={-1} className="sheet scale-sheet" role="dialog" aria-modal="true" aria-label="Skärm" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
         <div className="row gap">
           <h2 className="grow" style={{ fontSize: 24 }}>
             Skärm
@@ -73,20 +82,26 @@ export function ScaleSheet({ onClose, names = [], all = names, onInstall }: { on
         </div>
         <div className="design-row boxes-row">
           <b>Rutor</b>
-          <small className="muted">Tryck på kugghjulet uppe till höger i en ruta, håll fingret på rutan, eller välj den här, för att ändra just den: textstorlek, täthet, antal dagar, vad som visas eller dölja den.</small>
-          <div>
-            <button
-              className="btn small primary"
-              onClick={() => {
-                onClose();
-                startArranging();
-              }}
-            >
-              <Icon name="move" size={16} /> Ordna startsidan
-            </button>
-          </div>
+          {flat ? (
+            <small className="muted">Tryck på kugghjulet uppe till höger i en ruta, håll fingret på rutan, eller välj den här, för att ändra just den: textstorlek, täthet, antal dagar, vad som visas eller dölja den.</small>
+          ) : (
+            <small className="muted">I den klassiska designen är det bara veckan för personen som har egna inställningar här. De andra rutorna och att ordna startsidan hör till den nya, platta designen.</small>
+          )}
+          {flat && (
+            <div>
+              <button
+                className="btn small primary"
+                onClick={() => {
+                  onClose();
+                  startArranging();
+                }}
+              >
+                <Icon name="move" size={16} /> Ordna startsidan
+              </button>
+            </div>
+          )}
           <div className="seg-btns">
-            {BOX_IDS.map((id) => (
+            {boxIds.map((id) => (
               <button key={id} className="btn small" onClick={() => setBox(id)}>
                 {BOX_TITLE[id]}
               </button>
@@ -103,13 +118,13 @@ export function ScaleSheet({ onClose, names = [], all = names, onInstall }: { on
           )}
           {anyBoxPrefs && (
             <div>
-              <button className="btn small" onClick={resetAll}>
-                Återställ alla rutor
+              <button className="btn small" onClick={() => (flat ? resetAll() : boxIds.forEach((id) => resetPref(id)))}>
+                {flat ? "Återställ alla rutor" : "Återställ veckan för personen"}
               </button>
             </div>
           )}
         </div>
-        {box && <BoxSheet id={box} names={names} all={all} onClose={() => setBox(null)} />}
+        {box && boxIds.includes(box) && <BoxSheet id={box} names={names} all={all} onClose={() => setBox(null)} />}
         {/* Reload and install used to sit in the board's header all the time; they are this screen's business, so they live here. */}
         <div className="row gap wrap">
           <button className="btn" onClick={() => window.location.reload()}>

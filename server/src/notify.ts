@@ -153,9 +153,86 @@ export function reminderLine(r: { title: string; sub: string }): string {
   return r.sub && !/tryck|bocka|tavlan|planera veckan/i.test(r.sub) ? `${r.title} – ${r.sub.charAt(0).toLowerCase()}${r.sub.slice(1)}` : r.title;
 }
 
+/**
+ * Sends each notification once, marking it sent only after the send has succeeded.
+ * A failed send is kept pending and retried by retryDue() (the notifier ticks every
+ * minute) with a growing delay, up to maxAttempts tries; after that the key cools
+ * down before it may be tried again, so a permanently broken notify service is not
+ * hammered every minute. While a key is sending or pending, deliver() for the same
+ * key is a no-op, so overlapping ticks and retries never send the same message twice
+ * from here. (If Home Assistant delivered but the answer was lost, a retry can still
+ * duplicate – notify services have no idempotency key to prevent that.)
+ */
+export class NotificationSender {
+  private sent = new Set<string>();
+  private sending = new Set<string>();
+  private pending = new Map<string, { send: () => Promise<void>; label: string; attempts: number; nextAt: number }>();
+  private cooling = new Map<string, number>();
+  private maxAttempts: number;
+  private retryDelayMs: number;
+  private cooldownMs: number;
+  private now: () => number;
+  private onError?: (label: string, e: Error) => void;
+
+  constructor(opts: { maxAttempts?: number; retryDelayMs?: number; cooldownMs?: number; now?: () => number; onError?: (label: string, e: Error) => void } = {}) {
+    this.maxAttempts = opts.maxAttempts ?? 5;
+    this.retryDelayMs = opts.retryDelayMs ?? 60_000;
+    this.cooldownMs = opts.cooldownMs ?? 30 * 60_000;
+    this.now = opts.now ?? Date.now;
+    this.onError = opts.onError;
+  }
+
+  /** True when the message is sent (now or earlier); false when it is queued for retry or cooling down. */
+  async deliver(key: string, send: () => Promise<void>, label = key): Promise<boolean> {
+    if (this.sent.has(key)) return true;
+    if (this.sending.has(key) || this.pending.has(key)) return false;
+    const until = this.cooling.get(key);
+    if (until !== undefined && until > this.now()) return false;
+    this.cooling.delete(key);
+    return this.attempt(key, send, label, 1);
+  }
+
+  /** Retries pending messages whose delay has passed. Called once per notifier tick. */
+  async retryDue(): Promise<void> {
+    for (const [key, p] of [...this.pending]) {
+      if (p.nextAt <= this.now() && !this.sending.has(key)) await this.attempt(key, p.send, p.label, p.attempts + 1);
+    }
+  }
+
+  private async attempt(key: string, send: () => Promise<void>, label: string, attempts: number): Promise<boolean> {
+    this.sending.add(key);
+    try {
+      await send();
+      this.pending.delete(key);
+      this.sent.add(key);
+      if (this.sent.size > 2000) for (const old of [...this.sent].slice(0, 1000)) this.sent.delete(old);
+      return true;
+    } catch (e) {
+      this.onError?.(label, e as Error);
+      if (attempts >= this.maxAttempts) {
+        this.pending.delete(key);
+        this.cooling.set(key, this.now() + this.cooldownMs);
+      } else {
+        this.pending.set(key, { send, label, attempts, nextAt: this.now() + this.retryDelayMs * attempts });
+      }
+      return false;
+    } finally {
+      this.sending.delete(key);
+    }
+  }
+}
+
 /** Checks every minute (only when someone has notifications on) and sends each message once. */
 export function startNotifier(log: FastifyBaseLogger) {
-  const sent = new Set<string>();
+  const sender = new NotificationSender({ onError: (service, e) => log.warn(`Notis till ${service} misslyckades: ${e.message}`) });
+  // The connection is read when the message actually goes out, so a retry uses the current one.
+  const notifySend =
+    (service: string, title: string, message: string, actions?: Outgoing["actions"]) =>
+    async () => {
+      const conn = haConnection();
+      if (!conn) throw new Error("Home Assistant är inte anslutet.");
+      await ha.service(conn, "notify", service, { title, message, ...(actions ? { data: { actions } } : {}) });
+    };
   let lastDuties: Duty[] | null = null;
   // "Lämnat ✓" in the phone: clear what was missing on the shelf, like ticking it off on the board.
   haSocket()?.onAction((action) => {
@@ -177,6 +254,7 @@ export function startNotifier(log: FastifyBaseLogger) {
     const adults = cfg.people.filter((p) => p.kind === "adult" && p.notify?.service);
     const conn = haConnection();
     if (!adults.length || !conn || !cfg.setupComplete) return;
+    await sender.retryDue();
     try {
       const errors: { source: string; message: string }[] = [];
       const fam = await gatherFamily(cfg, now, errors);
@@ -188,9 +266,8 @@ export function startNotifier(log: FastifyBaseLogger) {
       lastDuties = list;
       for (const c of changes) {
         const a = adults.find((x) => x.id === c.personId);
-        if (!a?.notify?.service || sent.has(c.key)) continue;
-        sent.add(c.key);
-        await ha.service(conn, "notify", a.notify.service, { title: c.title, message: c.message }).catch((e) => log.warn(`Notis till ${a.notify!.service} misslyckades: ${(e as Error).message}`));
+        if (!a?.notify?.service) continue;
+        await sender.deliver(c.key, notifySend(a.notify.service, c.title, c.message), a.notify.service);
       }
       const plan = buildPlan(fam.withCare, fam.people, fam.travelCtx, now, () => ({ time: "", title: "", color: "", who: "", category: "family", icon: "event" }));
       const missingTomorrow = plan.items.filter((i) => i.dayLabel === "imorgon" && needsAttention(i)).length;
@@ -204,31 +281,30 @@ export function startNotifier(log: FastifyBaseLogger) {
         wasteTomorrow = [...new Set((await collectWaste(cfg, [])).filter((w) => startOfDay(w.date).toDateString() === tomorrowKey).map((w) => w.type))];
       }
       for (const m of dueNotifications(adults, list, plan.missing, missingTomorrow, now, todayItems, wasteTomorrow)) {
-        if (sent.has(m.key)) continue;
-        sent.add(m.key);
-        await ha.service(conn, "notify", m.service, { title: m.title, message: m.message, ...(m.actions ? { data: { actions: m.actions } } : {}) }).catch((e) => log.warn(`Notis till ${m.service} misslyckades: ${(e as Error).message}`));
+        await sender.deliver(m.key, notifySend(m.service, m.title, m.message, m.actions), m.service);
       }
       // Hemmet: machines, robots, doors, garage, alarm – to the adults at home.
       const sec = cfg.entities.security;
       if ((cfg.entities.appliances ?? []).length || (cfg.entities.robots ?? []).length || sec) {
         const states = new Map((await ha.states(conn)).map((s) => [s.entity_id, s]));
         for (const alert of homeAlerts(cfg, states, homeMem, now)) {
-          if (sent.has(alert.key)) continue;
-          sent.add(alert.key);
+          // One key per receiver, so a retry to the one whose phone failed does not repeat it to the others.
           for (const a of alertReceivers(adults, states, alert.to)) {
-            await ha.service(conn, "notify", a.notify!.service!, { title: alert.title, message: alert.message }).catch((e) => log.warn(`Notis till ${a.notify!.service} misslyckades: ${(e as Error).message}`));
+            await sender.deliver(`${alert.key}:${a.id}`, notifySend(a.notify!.service!, alert.title, alert.message), a.notify!.service!);
           }
         }
       }
       // Ny version av Familjetavlan: en notis per version, till de vuxna som har notiser på.
       const notice = updateNotice(updateAvailable(), loadLocal().updateNotified);
       if (notice) {
+        // Only remembered as told once everyone actually got it; a failed send is retried
+        // by the sender and this runs again next tick until it lands.
+        let allSent = true;
         for (const a of adults.filter((x) => x.notify?.updates !== false)) {
-          await ha.service(conn, "notify", a.notify!.service!, { title: notice.title, message: notice.message }).catch((e) => log.warn(`Notis till ${a.notify!.service} misslyckades: ${(e as Error).message}`));
+          if (!(await sender.deliver(`update:${notice.version}:${a.id}`, notifySend(a.notify!.service!, notice.title, notice.message), a.notify!.service!))) allSent = false;
         }
-        saveLocal({ updateNotified: notice.version });
+        if (allSent) saveLocal({ updateNotified: notice.version });
       }
-      if (sent.size > 2000) sent.clear();
     } catch (e) {
       log.warn(`Påminnelser: ${(e as Error).message}`);
     }

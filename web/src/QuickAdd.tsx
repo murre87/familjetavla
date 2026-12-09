@@ -1,17 +1,38 @@
 import { Fit } from "./dashboard/Fit";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Person } from "../../server/src/types";
 import { api } from "./api";
 import { Icon } from "./Icon";
 import { navigate } from "./route";
+import { eventError, leaveError, shopError, sickError } from "./quickaddValidation";
+import { tabKeyTarget } from "./tabs";
 
 /**
  * "Lägg till från mobilen" (#/lagg-till): a small page for the phone. Type an event or something
  * to buy, and it is on the board at once. Save it to the home screen for a one-tap shortcut.
  */
+type TabId = "event" | "shop" | "sick" | "leave";
+
 export function QuickAdd({ people }: { people: Person[] }) {
-  const [tab, setTab] = useState<"event" | "shop" | "sick" | "leave">("event");
+  const [tab, setTab] = useState<TabId>("event");
   const kids = people.filter((p) => p.kind === "child");
+  // A real tab list: one tab stop (roving tabindex), arrow keys/Home/End move
+  // and select, and the form below is the selected tab's panel.
+  const tabs: { id: TabId; label: string; icon: string }[] = [
+    { id: "event", label: "Händelse", icon: "calendar" },
+    { id: "shop", label: "Handla", icon: "cart" },
+    ...(kids.length > 0
+      ? [
+          { id: "sick" as TabId, label: "Sjuk", icon: "health" },
+          { id: "leave" as TabId, label: "Lov", icon: "calendar" },
+        ]
+      : []),
+  ];
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  // If the selected tab goes away (the last child was removed), fall back to the first.
+  useEffect(() => {
+    if (!tabs.some((t) => t.id === tab)) setTab("event");
+  }, [tabs, tab]);
   // The phone's own light/dark, unless the board's theme button was used on this device.
   useEffect(() => {
     let saved: string | null = null;
@@ -35,25 +56,35 @@ export function QuickAdd({ people }: { people: Person[] }) {
           Till tavlan
         </button>
       </header>
-      <div className="seg" role="tablist">
-        <button className={`seg-btn ${tab === "event" ? "on" : ""}`} role="tab" aria-selected={tab === "event"} onClick={() => setTab("event")}>
-          <Icon name="calendar" size={20} /> Händelse
-        </button>
-        <button className={`seg-btn ${tab === "shop" ? "on" : ""}`} role="tab" aria-selected={tab === "shop"} onClick={() => setTab("shop")}>
-          <Icon name="cart" size={20} /> Handla
-        </button>
-        {kids.length > 0 && (
-          <button className={`seg-btn ${tab === "sick" ? "on" : ""}`} role="tab" aria-selected={tab === "sick"} onClick={() => setTab("sick")}>
-            <Icon name="health" size={20} /> Sjuk
+      <div className="seg" role="tablist" aria-label="Vad vill du lägga till?">
+        {tabs.map((t, i) => (
+          <button
+            key={t.id}
+            ref={(el) => {
+              tabRefs.current[i] = el;
+            }}
+            className={`seg-btn ${tab === t.id ? "on" : ""}`}
+            role="tab"
+            id={`qa-tab-${t.id}`}
+            aria-selected={tab === t.id}
+            aria-controls={`qa-panel-${t.id}`}
+            tabIndex={tab === t.id ? 0 : -1}
+            onClick={() => setTab(t.id)}
+            onKeyDown={(e) => {
+              const target = tabKeyTarget(e.key, i, tabs.length);
+              if (target === null) return;
+              e.preventDefault();
+              setTab(tabs[target]!.id);
+              tabRefs.current[target]?.focus();
+            }}
+          >
+            <Icon name={t.icon} size={20} /> {t.label}
           </button>
-        )}
-        {kids.length > 0 && (
-          <button className={`seg-btn ${tab === "leave" ? "on" : ""}`} role="tab" aria-selected={tab === "leave"} onClick={() => setTab("leave")}>
-            <Icon name="calendar" size={20} /> Lov
-          </button>
-        )}
+        ))}
       </div>
-      {tab === "event" ? <EventForm people={people} onAdded={added} /> : tab === "shop" ? <ShopForm onAdded={added} /> : tab === "leave" ? <LeaveForm kids={kids} onAdded={added} /> : <SickForm kids={kids} onAdded={added} />}
+      <div role="tabpanel" id={`qa-panel-${tab}`} aria-labelledby={`qa-tab-${tab}`} tabIndex={0}>
+        {tab === "event" ? <EventForm people={people} onAdded={added} /> : tab === "shop" ? <ShopForm onAdded={added} /> : tab === "leave" ? <LeaveForm kids={kids} onAdded={added} /> : <SickForm kids={kids} onAdded={added} />}
+      </div>
       {done.length > 0 && (
         <section className="card qa-done" aria-live="polite">
           {done.map((t, i) => (
@@ -94,7 +125,8 @@ function EventForm({ people, onAdded }: { people: Person[]; onAdded: (t: string)
       className="card stack"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (!title.trim()) return setError("Skriv vad det gäller.");
+        const invalid = eventError(title, time, end);
+        if (invalid) return setError(invalid);
         setBusy(true);
         setError("");
         try {
@@ -115,13 +147,13 @@ function EventForm({ people, onAdded }: { people: Person[]; onAdded: (t: string)
     >
       <label className="field">
         <span>Vad?</span>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Tandläkare, kalas hos Elsa…" maxLength={80} enterKeyHint="next" />
+        <input value={title} onChange={(e) => (setTitle(e.target.value), setError(""))} placeholder="Tandläkare, kalas hos Elsa…" maxLength={80} enterKeyHint="next" aria-invalid={Boolean(error && !title.trim())} aria-describedby={error ? "qa-event-error" : undefined} />
       </label>
       <div className="field">
         <span>Dag</span>
-        <div className="seg">
+        <div className="seg" role="group" aria-label="Dag">
           {days.map((d) => (
-            <button type="button" key={d} className={`seg-btn ${date === d ? "on" : ""}`} onClick={() => setDate(d)}>
+            <button type="button" key={d} className={`seg-btn ${date === d ? "on" : ""}`} aria-pressed={date === d} onClick={() => setDate(d)}>
               {dayLabel(d)}
             </button>
           ))}
@@ -138,7 +170,7 @@ function EventForm({ people, onAdded }: { people: Person[]; onAdded: (t: string)
         </label>
         <label className="field grow">
           <span>Till</span>
-          <input type="time" value={end} disabled={!time} onChange={(e) => setEnd(e.target.value)} />
+          <input type="time" value={end} disabled={!time} onChange={(e) => setEnd(e.target.value)} aria-invalid={Boolean(time && end && end <= time)} aria-describedby={error ? "qa-event-error" : undefined} />
         </label>
       </div>
       {people.length > 0 && (
@@ -157,8 +189,12 @@ function EventForm({ people, onAdded }: { people: Person[]; onAdded: (t: string)
           </div>
         </div>
       )}
-      {error && <p className="error-text">{error}</p>}
-      <button className="btn primary big" disabled={busy || !title.trim()}>
+      {error && (
+        <p className="error-text" role="alert" id="qa-event-error">
+          {error}
+        </p>
+      )}
+      <button className="btn primary big" disabled={busy}>
         {busy ? "Lägger till…" : "Lägg på tavlan"}
       </button>
     </form>
@@ -183,7 +219,8 @@ function ShopForm({ onAdded }: { onAdded: (t: string) => void }) {
       onSubmit={async (e) => {
         e.preventDefault();
         const n = name.trim();
-        if (!n) return;
+        const invalid = shopError(name);
+        if (invalid) return setError(invalid);
         setError("");
         try {
           await api.addItem(n);
@@ -198,13 +235,15 @@ function ShopForm({ onAdded }: { onAdded: (t: string) => void }) {
       <label className="field">
         <span>Vad behöver ni?</span>
         <div className="row gap">
-          <input className="grow" value={name} onChange={(e) => setName(e.target.value)} placeholder="Mjölk, blöjor…" maxLength={80} enterKeyHint="send" autoFocus />
-          <button className="btn primary" disabled={!name.trim()}>
-            Lägg till
-          </button>
+          <input className="grow" value={name} onChange={(e) => (setName(e.target.value), setError(""))} placeholder="Mjölk, blöjor…" maxLength={80} enterKeyHint="send" autoFocus aria-invalid={Boolean(error && !name.trim())} aria-describedby={error ? "qa-shop-error" : undefined} />
+          <button className="btn primary">Lägg till</button>
         </div>
       </label>
-      {error && <p className="error-text">{error}</p>}
+      {error && (
+        <p className="error-text" role="alert" id="qa-shop-error">
+          {error}
+        </p>
+      )}
       {items.length > 0 && (
         <p className="muted qa-list">
           På listan: {items.slice(0, 12).join(", ")}
@@ -232,6 +271,8 @@ function SickForm({ kids, onAdded }: { kids: Person[]; onAdded: (t: string) => v
     void load();
   }, []);
   const mark = async (personId: string, day: string, on: boolean) => {
+    const invalid = sickError(personId);
+    if (invalid) return setError(invalid);
     setError("");
     try {
       await api.setSick(personId, day, on);
@@ -246,9 +287,9 @@ function SickForm({ kids, onAdded }: { kids: Person[]; onAdded: (t: string) => v
     <div className="card stack">
       <div className="field">
         <span>Vem är sjuk?</span>
-        <div className="seg">
+        <div className="seg" role="group" aria-label="Vem är sjuk?">
           {kids.map((k) => (
-            <button type="button" key={k.id} className={`seg-btn ${who === k.id ? "on" : ""}`} onClick={() => setWho(k.id)}>
+            <button type="button" key={k.id} className={`seg-btn ${who === k.id ? "on" : ""}`} aria-pressed={who === k.id} onClick={() => setWho(k.id)}>
               {k.name}
             </button>
           ))}
@@ -256,9 +297,9 @@ function SickForm({ kids, onAdded }: { kids: Person[]; onAdded: (t: string) => v
       </div>
       <div className="field">
         <span>När?</span>
-        <div className="seg">
+        <div className="seg" role="group" aria-label="När?">
           {days.map((d) => (
-            <button type="button" key={d} className={`seg-btn ${date === d ? "on" : ""}`} onClick={() => setDate(d)}>
+            <button type="button" key={d} className={`seg-btn ${date === d ? "on" : ""}`} aria-pressed={date === d} onClick={() => setDate(d)}>
               {dayLabel(d)}
             </button>
           ))}
@@ -267,8 +308,12 @@ function SickForm({ kids, onAdded }: { kids: Person[]; onAdded: (t: string) => v
       <p className="muted" style={{ margin: 0 }}>
         Förskola, skola och aktiviteter stryks den dagen, ingen behöver lämna eller hämta, och de vuxna får en notis.
       </p>
-      {error && <p className="error-text">{error}</p>}
-      <button className="btn primary big" disabled={!who} onClick={() => void mark(who, date, true)}>
+      {error && (
+        <p className="error-text" role="alert">
+          {error}
+        </p>
+      )}
+      <button className="btn primary big" onClick={() => void mark(who, date, true)}>
         Sjuk {dayLabel(date)}
       </button>
       {sick.length > 0 && (
@@ -299,10 +344,12 @@ function LeaveForm({ kids, onAdded }: { kids: Person[]; onAdded: (t: string) => 
   const [busy, setBusy] = useState(false);
   const toggle = (id: string) => setWho((w) => (w.includes(id) ? w.filter((x) => x !== id) : [...w, id]));
   const apply = async (on: boolean) => {
+    const invalid = leaveError(who, from, to);
+    if (invalid) return setError(invalid);
     setError("");
     setBusy(true);
     try {
-      for (const id of who) await api.setLeave(id, from, to < from ? from : to, on);
+      for (const id of who) await api.setLeave(id, from, to, on);
       const names = kids.filter((k) => who.includes(k.id)).map((k) => k.name).join(" och ");
       const range = to > from ? `${dayLabel(from)} till ${dayLabel(to)}` : dayLabel(from);
       onAdded(on ? `${names} har lov ${range}` : `Lov borttaget för ${names} ${range}`);
@@ -316,7 +363,7 @@ function LeaveForm({ kids, onAdded }: { kids: Person[]; onAdded: (t: string) => 
     <div className="card stack">
       <div className="field">
         <span>Vem har lov?</span>
-        <div className="seg">
+        <div className="seg" role="group" aria-label="Vem har lov?">
           {kids.map((k) => (
             <button type="button" key={k.id} className={`seg-btn ${who.includes(k.id) ? "on" : ""}`} aria-pressed={who.includes(k.id)} onClick={() => toggle(k.id)}>
               {k.name}
@@ -327,21 +374,25 @@ function LeaveForm({ kids, onAdded }: { kids: Person[]; onAdded: (t: string) => 
       <div className="grid-2">
         <label className="field">
           <span>Från</span>
-          <input type="date" value={from} onChange={(e) => (setFrom(e.target.value), e.target.value > to && setTo(e.target.value))} />
+          <input type="date" value={from} onChange={(e) => (setFrom(e.target.value), e.target.value > to && setTo(e.target.value))} aria-invalid={Boolean(error && !from)} aria-describedby={error ? "qa-leave-error" : undefined} />
         </label>
         <label className="field">
           <span>Till och med</span>
-          <input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+          <input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} aria-invalid={Boolean(error && (!to || to < from))} aria-describedby={error ? "qa-leave-error" : undefined} />
         </label>
       </div>
       <p className="muted" style={{ margin: 0 }}>
         Skola, förskola och fritids utgår de dagarna, så ingen behöver lämna eller hämta. Träningar och matcher finns kvar.
       </p>
-      {error && <p className="error-text">{error}</p>}
-      <button className="btn primary big" disabled={!who.length || !from || busy} onClick={() => void apply(true)}>
+      {error && (
+        <p className="error-text" role="alert" id="qa-leave-error">
+          {error}
+        </p>
+      )}
+      <button className="btn primary big" disabled={busy} onClick={() => void apply(true)}>
         Lägg till lov
       </button>
-      <button className="btn" disabled={!who.length || !from || busy} onClick={() => void apply(false)}>
+      <button className="btn" disabled={busy} onClick={() => void apply(false)}>
         Ta bort lov de här dagarna
       </button>
     </div>

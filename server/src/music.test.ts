@@ -171,11 +171,13 @@ describe("all Swedish stations", () => {
     const up = (async (url: string) => {
       asked.push(new URL(url).host);
       if (url.includes("api.sr.se"))
-        return { channels: [{ id: 210, name: "P4 Östergötland", channeltype: "Lokal kanal", liveaudio: { url: "https://sr/p4og" } }, { id: 164, name: "P3", channeltype: "Rikskanal", liveaudio: { url: "https://sr/p3" } }] };
+        return { channels: [{ id: 222, name: "P4 Östergötland", channeltype: "Lokal kanal", xmltvid: "p4ostg.sr.se", liveaudio: { url: "https://www.sverigesradio.se/topsy/direkt/srapi/222-hi.mp3" } }, { id: 164, name: "P3", channeltype: "Rikskanal", xmltvid: "p3.sr.se", liveaudio: { url: "https://www.sverigesradio.se/topsy/direkt/srapi/164-hi.mp3" } }] };
       return [rb("rb-p3", "SR P3", "https://rb/p3"), rb("mix", "Mix Megapol", "https://m")];
     }) as never;
     const t0 = Date.UTC(2026, 9, 21, 8);
-    expect((await swedishStations(up, t0)).map((x) => `${x.group}:${x.name}`)).toEqual(["sr:P3", "sr:P4 Östergötland", "other:Mix Megapol"]);
+    const all = await swedishStations(up, t0);
+    expect(all.map((x) => `${x.group}:${x.name}`)).toEqual(["sr:P3", "sr:P4 Östergötland", "other:Mix Megapol"]);
+    expect(all.find((x) => x.name === "P4 Östergötland")!.url).toBe("https://live1.sr.se/p4ostg-aac-320");
     await swedishStations(up, t0 + 3600_000);
     expect(asked).toEqual(["api.sr.se", "de1.api.radio-browser.info"]);
   });
@@ -194,6 +196,36 @@ describe("all Swedish stations", () => {
     expect((await swedishStations(down, t0 + 25 * 3600_000)).map((x) => x.name)).toEqual(["P3"]);
     clearStationCache();
     await expect(swedishStations(down, t0)).rejects.toThrow(/Radiokanalerna går inte att hämta/);
+  });
+
+  it("plays Sveriges Radio from the direct stream, not the www redirector that 403s abroad (#108)", () => {
+    // Saved shape of api.sr.se/api/v2/channels (2026-12-08): liveaudio points at
+    // www.sverigesradio.se/topsy/…, which answered 302 → /reserv → 403 from outside Sweden,
+    // while live1.sr.se/<xmltvid slug>-aac-320 played. Three slugs differ, one channel has none.
+    const ch = (id: number, name: string, xmltvid?: string) => ({
+      id,
+      name,
+      channeltype: "Lokal kanal",
+      xmltvid,
+      liveaudio: { url: `https://www.sverigesradio.se/topsy/direkt/srapi/${id}-hi.mp3` },
+    });
+    const list = srChannels([
+      ch(222, "P4 Östergötland", "p4ostg.sr.se"),
+      ch(219, "P4 Väst", "p4vest.sr.se"),
+      ch(224, "SR Sápmi", "sapmi.sr.se"),
+      ch(226, "Sveriges Radio Finska", "sisu.sr.se"),
+      ch(5283, "P4 Södertälje", "p4sdtj.sr.se"),
+      ch(4951, "P4 Plus"),
+    ]);
+    const urlOf = (name: string) => list.find((x) => x.name === name)!;
+    expect(urlOf("P4 Östergötland")).toMatchObject({ url: "https://live1.sr.se/p4ostg-aac-320", quality: "AAC 320 kbit/s" });
+    expect(urlOf("P4 Väst").url).toBe("https://live1.sr.se/p4vast-aac-320");
+    expect(urlOf("SR Sápmi").url).toBe("https://live1.sr.se/sameradion-aac-320");
+    expect(urlOf("Sveriges Radio Finska").url).toBe("https://live1.sr.se/finska-aac-320");
+    // No direct stream (404 live): the API's own URL is kept. Web channels without an
+    // xmltvid (P4 Plus …) are known by id.
+    expect(urlOf("P4 Södertälje").url).toBe("https://www.sverigesradio.se/topsy/direkt/srapi/5283-hi.mp3");
+    expect(urlOf("P4 Plus").url).toBe("https://live1.sr.se/p4plus-aac-320");
   });
 
   it("orders Sveriges Radio: national channels, then the local P4s", () => {

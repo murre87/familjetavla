@@ -30,7 +30,7 @@ html[data-design="flat"][data-theme="light"] {
   --text: #0f1b2d;
   --muted: #5d6d80;
   --faint: #5d6d80;
-  --accent: #0e8f72;
+  --accent: #0b7a5f;
   --accent-soft: #e3f4ef;
   --on-accent: #ffffff;
   --glass: #ffffff;
@@ -42,6 +42,7 @@ html[data-design="flat"][data-theme="light"] {
   --row: #f3f6f9;
   --chip: #f3f6f9;
   --bar: #cfd8e2;
+  --card-border: #dde5ed;
 }
 html[data-design="flat"][data-theme="dark"] {
   --bg-solid: #0e1622;
@@ -63,6 +64,7 @@ html[data-design="flat"][data-theme="dark"] {
   --row: #1b2a3d;
   --chip: #1b2a3d;
   --bar: #3a4d66;
+  --card-border: #26364b;
 }
 
 /* Himlen och glaset bort: en jämn bakgrund. */
@@ -92,7 +94,6 @@ html[data-design="flat"] .card h2 {
 }
 html[data-design="flat"] .btn,
 html[data-design="flat"] .chip,
-html[data-design="flat"] .tab-btn,
 html[data-design="flat"] .seg-btn {
   white-space: nowrap;
 }
@@ -116,7 +117,7 @@ html[data-design="flat"] .btn.selected {
 }
 
 /* Sidhuvudet: datum, personer, klocka, knappar */
-html[data-design="flat"] .board-header h1 {
+html[data-design="flat"] .board-header .board-date {
   font-family: var(--font-body);
   font-size: 28px;
   font-weight: 600;
@@ -134,8 +135,7 @@ html[data-design="flat"] .board-header .btn.icon {
   border: 1px solid var(--f-line);
   box-shadow: none;
 }
-html[data-design="flat"] .tabbar,
-html[data-design="flat"] .side-tabs {
+html[data-design="flat"] .tabbar {
   background: var(--f-card);
   border: 1px solid var(--f-line);
   box-shadow: none;
@@ -164,13 +164,6 @@ html[data-design="flat"] .side-tabs {
 }
 .hf > .area-week {
   grid-column: span 8;
-  min-height: 0;
-}
-.hf > .hf-side {
-  grid-column: span 4;
-  display: flex;
-  flex-direction: column;
-  gap: var(--f-gap, 12px);
   min-height: 0;
 }
 .hf > .hf-tech,
@@ -264,7 +257,7 @@ html[data-design="flat"] .side-tabs {
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 32px;
+  min-height: 44px;
   font-size: 15px;
   cursor: pointer;
 }
@@ -467,7 +460,6 @@ html[data-design="flat"] .hf > .meals-card .eyebrow {
   .hf > .hf-now,
   .hf > .hf-idag,
   .hf > .area-week,
-  .hf > .hf-side,
   .hf > .hf-tech-wrap {
     grid-column: 1 / -1;
   }
@@ -776,8 +768,8 @@ html[data-design="flat"] .page-grid.even .big-num {
 
 /* Läxor, prov och uppgifter från skolan: egen färg (bärnsten) och en liten etikett. */
 .wk-evt.wk-task {
-  border-left-color: #d9892b;
-  background: color-mix(in srgb, #f0a030 16%, var(--f-soft, var(--chip)));
+  border-left-color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 16%, var(--f-soft, var(--chip)));
 }
 .wk-kind {
   flex: none;
@@ -785,16 +777,10 @@ html[data-design="flat"] .page-grid.even .big-num {
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #a65f0a;
-}
-html[data-theme="dark"] .wk-kind {
-  color: #f3b35a;
+  color: var(--amber);
 }
 .wk-evt.wk-task.kind-prov .wk-kind {
-  color: #c02a3c;
-}
-html[data-theme="dark"] .wk-evt.wk-task.kind-prov .wk-kind {
-  color: #ff8a98;
+  color: var(--danger);
 }
 /* Vem som kör: kompakt märke efter titeln, på samma rad. */
 html[data-design="flat"] .wk-evt .travel-badge {
@@ -819,7 +805,7 @@ html[data-design="flat"] .wk-evt .travel-badge b {
   font-weight: 700;
 }
 html[data-design="flat"] .wk-evt .travel-badge.unset {
-  color: #b42318;
+  color: var(--danger);
 }
 /* Veckosidan (utanför startsidans täta rutnät): titeln och resebrickan får bryta rad i stället för att ligga över varandra. */
 html[data-design="flat"] .week-full .wk-evt,
@@ -844,14 +830,14 @@ html[data-design="flat"] .hf > .area-week .fit-overflow {
 
 /* Personvyn: läxor och prov i egen färg, med texten direkt i listan (inget klick behövs för att läsa den). */
 html[data-design="flat"] .p-line.task {
-  border-left: 4px solid #d9892b;
-  background: color-mix(in srgb, #f0a030 14%, transparent);
+  border-left: 4px solid var(--amber);
+  background: color-mix(in srgb, var(--amber) 14%, transparent);
   border-radius: 10px;
   padding-left: 10px;
 }
 html[data-design="flat"] .p-line.task.prov {
-  border-left-color: #c02a3c;
-  background: color-mix(in srgb, #e04050 12%, transparent);
+  border-left-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
   color: var(--text);
 }
 html[data-design="flat"] .p-line.task .p-more {
@@ -991,10 +977,10 @@ html[data-design="flat"] .lamp-row .lamp-dim {
   }
 }
 
-/* Lampor som inte svarar visas inte (precis som temperatursensorer som saknas). */
-html[data-design="flat"] .lamp-row.offline,
-html[data-design="flat"] .lamp-off-note {
-  display: none;
+/* Lampor som inte svarar visas dämpade med "offline" på raden (knappen är avstängd),
+   och gruppens offline-notering syns – annars ser en död lampa ut som borttagen. */
+html[data-design="flat"] .lamp-row.offline .light-btn {
+  opacity: 0.55;
 }
 
 html[data-design="flat"] .lights-all {
@@ -1109,19 +1095,6 @@ html[data-design="flat"] .lights-top-group .btn {
   }
 }
 
-/* Läxpapper: PDF:en visas i rutan, utan att man behöver gå till Vklass. */
-.task-pdf {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.task-pdf iframe {
-  width: 100%;
-  height: min(60vh, 520px);
-  border: 1px solid var(--f-line, var(--glass-edge));
-  border-radius: 10px;
-  background: #fff;
-}
 .p-file {
   font-weight: 700;
   color: var(--text);
@@ -1129,7 +1102,7 @@ html[data-design="flat"] .lights-top-group .btn {
 
 /* Stående platta: datumet får en rad och lite mindre text, så att personikonerna inte hamnar ovanpå. */
 @media (min-width: 700px) and (max-width: 899px) and (min-height: 900px) {
-  html[data-design="flat"] .board-header h1 {
+  html[data-design="flat"] .board-header .board-date {
     font-size: 24px;
     white-space: nowrap;
   }
@@ -1196,7 +1169,7 @@ html[data-design="flat"] .board-header {
 html[data-design="flat"] .board-header > * {
   min-width: 0;
 }
-html[data-design="flat"] .board-header h1 {
+html[data-design="flat"] .board-header .board-date {
   white-space: nowrap;
 }
 html[data-design="flat"] .board-header .sub {
@@ -1444,6 +1417,15 @@ html[data-design="flat"] .person-fit.fit-overflow {
   align-self: center;
 }
 
+/* Helkorts-knappen för tangentbord (samma som klassiska kort): flat-radie, och ringen
+   innanför kanten så veckorutans overflow: hidden inte klipper den. */
+html[data-design="flat"] .hf .card-open {
+  border-radius: var(--f-r);
+}
+html[data-design="flat"] .hf .card-open:focus-visible {
+  outline-offset: -3px;
+}
+
 /* Veckans Kalender-knapp i högra hörnet, bredvid kugghjulet. */
 html[data-design="flat"] .hf > .area-week > .cal-btn {
   position: absolute;
@@ -1475,7 +1457,7 @@ html[data-design="flat"] .hf > .area-week > .cal-btn {
   gap: 8px;
   padding: 8px;
   border-radius: inherit;
-  background: color-mix(in srgb, var(--f-bg, #0f1520) 72%, transparent);
+  background: color-mix(in srgb, var(--bg-solid) 72%, transparent);
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
   touch-action: none;
@@ -1550,8 +1532,8 @@ html[data-design="flat"] .hf > .area-week > .cal-btn {
   width: min(960px, calc(100vw - 32px));
   padding: 10px 14px;
   border-radius: 16px;
-  background: var(--f-card, #1a2230);
-  border: 1px solid var(--f-line, rgba(127, 127, 127, 0.3));
+  background: var(--f-card, var(--bg-solid));
+  border: 1px solid var(--f-line, var(--control-border));
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 .arr-help {
@@ -1627,7 +1609,7 @@ html[data-design="flat"] .hf > .hf-todo {
   gap: 10px;
   min-height: 44px;
   padding: 4px 0;
-  border-top: 1px solid var(--f-line, rgba(127, 127, 127, 0.25));
+  border-top: 1px solid var(--f-line, var(--control-border));
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -1681,6 +1663,15 @@ html[data-design="flat"] .version-badge:not(.old) {
 /* Elpris: den här timmen i textfärg (nu betyder inte dyrt), billiga timmar i accent, resten neutralt. */
 html[data-design="flat"] .bars .current {
   background: color-mix(in srgb, var(--text) 80%, transparent);
+}
+/* Negativa priser: randiga under nollinjen även i flat (annars vinner "nu"-färgen ovan). */
+html[data-design="flat"] .bars i.neg,
+html[data-design="flat"] .pc-grid i.neg {
+  background: repeating-linear-gradient(45deg, var(--accent) 0 4px, color-mix(in srgb, var(--accent) 35%, transparent) 4px 8px);
+}
+html[data-design="flat"] .bars i.current.neg,
+html[data-design="flat"] .pc-grid i.current.neg {
+  box-shadow: inset 0 0 0 2px var(--text);
 }
 /* Ljus: bara "Tänd inne/ute" överst är fyllda. Rummens "Tänd alla" är vanliga knappar, en tänd lampa visar sig själv. */
 html[data-design="flat"] .lights-page .card .big-btn.amber {

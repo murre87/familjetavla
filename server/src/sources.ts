@@ -1,11 +1,14 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { SchoolNewsItem } from "./providers/types.js";
 import { cached } from "./cache.js";
 import { fetchIcs, filterEvents, type CalEvent } from "./connectors/ics.js";
 import { ha, haConnection } from "./connectors/ha.js";
 import type { HourPrice } from "./connectors/elpris.js";
 import type { Pickup } from "./connectors/waste.js";
+import type { SolarReading } from "./connectors/solis.js";
 import { findProvider, makeCtx } from "./providers/registry.js";
-import { getSecret } from "./store.js";
+import { DATA_DIR, getSecret } from "./store.js";
 import type { CalendarCategory, CalendarSource, Config } from "./types.js";
 
 const MIN = 60_000;
@@ -91,6 +94,9 @@ export const newsFiles = new Map<string, string>();
 
 export async function collectSchool(cfg: Config, from: Date, to: Date, errors: SourceError[]): Promise<SchoolData> {
   const out: SchoolData = { events: [], food: [], care: [], news: [] };
+  // Collected fresh each time and swapped in below, so attachments from news that is
+  // no longer shown do not pile up in newsFiles for as long as the server runs.
+  const files = new Map<string, string>();
   const names = new Map(cfg.people.map((p) => [p.id, p.name]));
   await Promise.all(
     cfg.integrations
@@ -103,7 +109,7 @@ export async function collectSchool(cfg: Config, from: Date, to: Date, errors: S
           for (const e of data.events) {
             const personId = e.child ? integ.personMap?.[e.child] : integ.personId;
             out.events.push({ ...e, sourceId: `school:${integ.id}`, personId, category: "school" });
-            for (const f of e.files ?? []) newsFiles.set(f.url, integ.id);
+            for (const f of e.files ?? []) files.set(f.url, integ.id);
           }
           for (const c of data.care ?? []) {
             const pid = c.child ? integ.personMap?.[c.child] : integ.personId;
@@ -112,7 +118,7 @@ export async function collectSchool(cfg: Config, from: Date, to: Date, errors: S
           for (const n of data.news ?? []) {
             const personId = n.child ? integ.personMap?.[n.child] : integ.personId;
             out.news.push({ ...n, personId, integrationId: integ.id });
-            for (const f of n.files) newsFiles.set(f.url, integ.id);
+            for (const f of n.files) files.set(f.url, integ.id);
           }
           for (const f of data.food ?? []) {
             const pid = f.child ? integ.personMap?.[f.child] : integ.personId;
@@ -123,10 +129,12 @@ export async function collectSchool(cfg: Config, from: Date, to: Date, errors: S
         }
       }),
   );
+  newsFiles.clear();
+  for (const [url, integId] of files) newsFiles.set(url, integId);
   return out;
 }
 
-function single(cfg: Config, category: "waste" | "price" | "grocery") {
+function single(cfg: Config, category: "waste" | "price" | "grocery" | "solar") {
   return cfg.integrations.find((i) => i.category === category);
 }
 
@@ -155,6 +163,50 @@ export async function collectPrices(cfg: Config, now: Date, errors: SourceError[
   } catch (e) {
     errors.push({ source: "Elpris", message: (e as Error).message });
     return [];
+  }
+}
+
+/** Solar panels and home battery from a cloud service (e.g. SolisCloud, updated there about every five minutes). */
+export async function collectSolar(cfg: Config, errors: SourceError[]): Promise<{ reading: SolarReading; source: string } | null> {
+  const integ = single(cfg, "solar");
+  if (!integ) return null;
+  const provider = findProvider("solar", integ.provider);
+  if (!provider) return null;
+  const source = provider.meta.name.replace(/\s*\(.*\)$/, "");
+  try {
+    const reading = await cached(`solar:${integ.id}`, 2 * MIN, () => provider.fetch(makeCtx(integ)));
+    saveLastSolar(integ.id, reading);
+    return { reading, source };
+  } catch (e) {
+    // The cloud does not answer: show the last known values (also after a restart) and only
+    // complain once they start getting old – the board must not go blank because Solis is slow.
+    const last = loadLastSolar(integ.id);
+    const age = last ? Date.now() - (last.reading.updated ?? last.at) : Infinity;
+    if (!last || age > 20 * MIN) errors.push({ source: "Solceller", message: (e as Error).message });
+    return last ? { reading: last.reading, source } : null;
+  }
+}
+
+const lastSolarFile = () => join(DATA_DIR, "solar-last.json");
+
+let lastSavedSolar = "";
+function saveLastSolar(id: string, reading: SolarReading) {
+  const key = `${id}:${reading.updated ?? ""}:${JSON.stringify(reading)}`;
+  if (key === lastSavedSolar) return;
+  try {
+    writeFileSync(lastSolarFile(), JSON.stringify({ id, at: Date.now(), reading }));
+    lastSavedSolar = key;
+  } catch {
+    /* only a convenience */
+  }
+}
+
+function loadLastSolar(id: string): { at: number; reading: SolarReading } | null {
+  try {
+    const j = JSON.parse(readFileSync(lastSolarFile(), "utf8")) as { id?: unknown; at?: unknown; reading?: SolarReading };
+    return j.id === id && typeof j.at === "number" && j.reading && typeof j.reading === "object" ? { at: j.at, reading: j.reading } : null;
+  } catch {
+    return null;
   }
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
+import { useDialog } from "./dialog";
 
 type PdfLib = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
 type PdfDoc = Awaited<ReturnType<PdfLib["getDocument"]>["promise"]>;
@@ -38,7 +39,7 @@ function openDoc(url: string): Promise<PdfDoc> {
 /** The page zoom of the whole board ("Storlek"): a canvas is drawn in screen pixels, the layout is measured in zoomed CSS pixels. */
 const pageZoom = () => parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
 
-function Pane({ url, name, onDownload, extra, onError, big, onZoom, onClose }: { url: string; name: string; onDownload?: () => void; extra?: React.ReactNode; onError?: () => void; big?: boolean; onZoom?: () => void; onClose?: () => void }) {
+function Pane({ url, name, onDownload, extra, onError, big, onZoom, onClose }: { url: string; name: string; onDownload?: () => Promise<boolean>; extra?: React.ReactNode; onError?: () => void; big?: boolean; onZoom?: () => void; onClose?: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [doc, setDoc] = useState<PdfDoc | null>(null);
@@ -48,6 +49,9 @@ function Pane({ url, name, onDownload, extra, onError, big, onZoom, onClose }: {
   const [size, setSize] = useState({ w: 0, h: 0 });
   // The canvas is shown only once the page is drawn (an empty white sheet looks like a broken file).
   const [ready, setReady] = useState(false);
+  // A failed download says so and the button turns into "Försök igen" (same as SaveButton in Attachments).
+  const [dlFailed, setDlFailed] = useState(false);
+  const [dlBusy, setDlBusy] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -142,9 +146,24 @@ function Pane({ url, name, onDownload, extra, onError, big, onZoom, onClose }: {
           </button>
         )}
         {onDownload && (
-          <button className="btn small" onClick={onDownload}>
-            <Icon name="plus" size={18} /> Ladda ner
-          </button>
+          <>
+            <button
+              className="btn small"
+              disabled={dlBusy}
+              onClick={async () => {
+                setDlBusy(true);
+                setDlFailed(!(await onDownload().catch(() => false)));
+                setDlBusy(false);
+              }}
+            >
+              <Icon name="plus" size={18} /> {dlFailed ? "Försök igen" : "Ladda ner"}
+            </button>
+            {dlFailed && (
+              <span className="error-text" role="alert">
+                Kunde inte spara filen.
+              </span>
+            )}
+          </>
         )}
         {extra}
         {big && (
@@ -162,14 +181,15 @@ function Pane({ url, name, onDownload, extra, onError, big, onZoom, onClose }: {
 }
 
 /** A PDF shown right in the sheet: the whole page, ‹ › between pages, and a full-screen view to read it. */
-export function PdfView({ url, name, onDownload, extra, onError }: { url: string; name: string; onDownload?: () => void; extra?: React.ReactNode; onError?: () => void }) {
+export function PdfView({ url, name, onDownload, extra, onError }: { url: string; name: string; onDownload?: () => Promise<boolean>; extra?: React.ReactNode; onError?: () => void }) {
   const [big, setBig] = useState(false);
+  const dialogRef = useDialog(() => setBig(false), big);
   return (
     <>
       <Pane url={url} name={name} onDownload={onDownload} extra={extra} onError={onError} onZoom={() => setBig(true)} />
       {big &&
         createPortal(
-          <div className="pdf-overlay" role="dialog" aria-label={name}>
+          <div ref={dialogRef} tabIndex={-1} className="pdf-overlay" role="dialog" aria-modal="true" aria-label={name}>
             <Pane url={url} name={name} onDownload={onDownload} extra={extra} big onClose={() => setBig(false)} />
           </div>,
           document.body,

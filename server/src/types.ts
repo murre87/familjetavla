@@ -145,7 +145,7 @@ export interface QuickButton {
 
 // ---------- Leverantörsmoduler (skola, mataffär, sopor, elpris) ----------
 
-export type IntegrationCategory = "school" | "grocery" | "waste" | "price";
+export type IntegrationCategory = "school" | "grocery" | "waste" | "price" | "solar";
 
 export type FieldType = "text" | "password" | "url" | "number" | "select" | "entity" | "toggle" | "schedule";
 
@@ -333,8 +333,9 @@ export interface Config {
     lat?: number;
     lon?: number;
     /**
-     * Valfri byteskalender (id i calendars): en heldagshändelse med barnets namn betyder hemma,
-     * med barnets namn + "borta" betyder borta. Går före grundregeln.
+     * Valfri byteskalender (id i calendars): en heldagshändelse med bara barnets namn (eller
+     * namnet + "hemma") betyder hemma, namnet + "borta"/"hos mamma"/"hos pappa" betyder borta.
+     * Händelser som bara nämner barnet ("Emil fyller år") räknas inte. Går före grundregeln.
      */
     custodyCalendarId?: string;
   };
@@ -634,6 +635,10 @@ export interface Dashboard {
     batteryPct?: number;
     /** Positiv = batteriet laddar ur till huset, negativ = batteriet laddar. */
     batteryKw?: number;
+    /** Var siffrorna kommer ifrån när det inte är Home Assistant, t.ex. "Solis". */
+    source?: string;
+    /** När växelriktaren senast rapporterade (ms), för molntjänster som ligger efter. */
+    updated?: number;
     /** Sedan midnatt, ur mätarställningarna i Home Assistant. */
     today?: {
       solarKwh?: number;
@@ -847,6 +852,12 @@ export interface SecurityEntities {
   openings: NamedEntity[];
   /** Unlocking from the board is off unless the family turns it on. */
   allowUnlock?: boolean;
+  /** Disarming the alarm from the board is off unless the family turns it on. */
+  allowDisarm?: boolean;
+  /** Opening a garage door/gate (or car cover) from the board is off unless turned on. Closing is always allowed. */
+  allowCoverOpen?: boolean;
+  /** Unlocking the car from the board is off unless the family turns it on. Locking is always allowed. */
+  allowCarUnlock?: boolean;
 }
 
 export type LockState = "locked" | "unlocked" | "locking" | "unlocking" | "jammed" | "open" | "opening" | "unknown";
@@ -860,6 +871,8 @@ export interface Security {
   covers: { entityId: string; name: string; state: string; label: string; open: boolean; offline: boolean }[];
   openings: { entityId: string; name: string; open: boolean; offline: boolean }[];
   allowUnlock: boolean;
+  allowDisarm: boolean;
+  allowCoverOpen: boolean;
 }
 
 /** The Städ tab: one robot vacuum or mower. */

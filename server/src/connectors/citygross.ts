@@ -95,6 +95,47 @@ interface Cart {
 
 const num = (v: unknown): number | undefined => (typeof v === "number" ? v : typeof v === "object" && v && typeof (v as { value?: unknown }).value === "number" ? (v as { value: number }).value : undefined);
 
+/** How long a remembered cart may be reused for a new send before a fresh one is opened. */
+export const CG_CART_MAX_AGE_MS = 24 * 3600_000;
+
+/**
+ * The remembered cart is stored as "id|createdAtMs|storeNumber". A cart from an earlier
+ * shopping round (or for another store, or stored by an older version without a stamp)
+ * is not reused: sending into it would pile new items onto last week's leftovers.
+ */
+export function cityGrossRememberedCart(value: string | undefined, store: string, now = Date.now()): { id: string; fresh: boolean } | null {
+  if (!value) return null;
+  const [id, at, cartStore] = value.split("|");
+  if (!id) return null;
+  const fresh = Number(at) > 0 && now - Number(at) < CG_CART_MAX_AGE_MS && (!cartStore || !store || cartStore === store);
+  return { id, fresh };
+}
+
+export const cityGrossCartStamp = (id: string, store: string, now = Date.now()) => `${id}|${now}|${store}`;
+
+/** Quantities per item number in a cart, as the cart calls report them. */
+export function cityGrossQuantities(cart: Cart): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const i of cart.items ?? []) {
+    const code = i.itemNo ?? i.id;
+    if (code) out.set(String(code), (out.get(String(code)) ?? 0) + (num(i.quantity) ?? 1));
+  }
+  return out;
+}
+
+/**
+ * What still has to be added for `lines` to have landed once, given what the cart held
+ * before the first attempt (`baseline`) and what it holds now (`current`). A retry after
+ * an uncertain outcome therefore only tops up what is missing instead of doubling lines.
+ */
+export function cityGrossMissing(lines: { code: string; qty: number }[], current: Map<string, number>, baseline: Map<string, number>): { code: string; qty: number }[] {
+  const want = new Map<string, number>();
+  for (const l of lines) want.set(l.code, (want.get(l.code) ?? 0) + l.qty);
+  return [...want]
+    .map(([code, qty]) => ({ code, qty: qty - Math.max(0, (current.get(code) ?? 0) - (baseline.get(code) ?? 0)) }))
+    .filter((l) => l.qty > 0);
+}
+
 /** Reuse the cart made earlier while it still exists, otherwise open a new one in the chosen store. */
 export async function cityGrossCart(token: string, store: string, remembered: string | undefined): Promise<Cart> {
   if (remembered) {
@@ -126,9 +167,17 @@ async function cityGrossProduct(code: string): Promise<CgFull> {
   return p;
 }
 
-/** The site's own "additems" call: it adds to what is already in the cart. */
-export async function cityGrossAdd(token: string, cart: Cart, lines: { code: string; qty: number }[]): Promise<Cart> {
+/**
+ * The site's own "additems" call: it adds to what is already in the cart. With a
+ * `baseline` (the cart's contents before a first attempt) only the missing part of
+ * each line is added, so a retry cannot double what already landed.
+ */
+export async function cityGrossAdd(token: string, cart: Cart, lines: { code: string; qty: number }[], baseline?: Map<string, number>): Promise<Cart> {
   if (!cart.id) throw new Error("City Gross: varukorgen saknar id.");
+  if (baseline) {
+    lines = cityGrossMissing(lines, cityGrossQuantities(cart), baseline);
+    if (!lines.length) return cart;
+  }
   const items = await Promise.all(
     lines.map(async (l) => {
       const p = await cityGrossProduct(l.code);

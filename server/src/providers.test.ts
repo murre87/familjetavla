@@ -121,6 +121,36 @@ describe("custody overrides and swap calendar", () => {
       { from: "2026-10-21", to: "2026-10-21", home: false },
     ]);
   });
+
+  it("a birthday (or any mere mention) in the swap calendar does not flip the week", async () => {
+    const { swapCalendarHome } = await import("./dashboard.js");
+    // The reported case: a birthday must not become a custody override.
+    expect(swapCalendarHome("Emil fyller år", "Emil")).toBeNull();
+    expect(swapCalendarHome("Ellas kalas", "Ella")).toBeNull();
+    expect(swapCalendarHome("Ella fotboll", "Ella")).toBeNull();
+    expect(swapCalendarHome("Ella hos farmor", "Ella")).toBeNull();
+    // The name inside another word is not the child.
+    expect(swapCalendarHome("Ellinor", "Ella")).toBeNull();
+    expect(swapCalendarHome("Kalas", "Al")).toBeNull();
+  });
+
+  it("the documented custody forms still work", async () => {
+    const { swapCalendarHome } = await import("./dashboard.js");
+    expect(swapCalendarHome("Ella", "Ella")).toBe(true);
+    expect(swapCalendarHome("Ella hemma", "Ella")).toBe(true);
+    expect(swapCalendarHome("Ella hos mig", "Ella")).toBe(true);
+    expect(swapCalendarHome("Ellas barnvecka", "Ella")).toBe(true);
+    expect(swapCalendarHome("Ella och Emil", "Ella", ["Emil"])).toBe(true);
+    expect(swapCalendarHome("Ella borta", "Ella")).toBe(false);
+    expect(swapCalendarHome("Ella hos mamma", "Ella")).toBe(false);
+    expect(swapCalendarHome("Ella till pappa", "Ella")).toBe(false);
+    expect(swapCalendarHome("Ella – andra hemmet", "Ella")).toBe(false);
+    expect(swapCalendarHome("Ella inte hemma", "Ella")).toBe(false);
+    // Comma-separated parts are judged per child.
+    expect(swapCalendarHome("Ella hemma, Emil borta", "Ella", ["Emil"])).toBe(true);
+    expect(swapCalendarHome("Ella hemma, Emil borta", "Emil", ["Ella"])).toBe(false);
+    expect(swapCalendarHome("Ella och Emil borta", "Emil", ["Ella"])).toBe(false);
+  });
 });
 
 describe("scheduler", () => {

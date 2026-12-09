@@ -16,6 +16,7 @@ import { Custody } from "../widgets/custody";
 import { Reminders } from "../widgets/reminders";
 import { Shopping } from "../widgets/shopping";
 import { Fit } from "./Fit";
+import { useDialog } from "../dialog";
 
 export type PageId = "maten" | "skolan" | "komihag" | "inkop" | "hososs" | "veckan" | "kort";
 
@@ -61,7 +62,7 @@ export function DetailPage({ page, data, actions, flat = false }: { page: PageId
       <Fit className="detail-body" deps={[data, page]} noShrink={flat} base={prefs[`page:${page}`]?.size ?? 1}>
         {page === "maten" && <MealsPage data={data} actions={actions} />}
         {page === "skolan" && <SchoolPage data={data} actions={actions} />}
-        {page === "komihag" && <Reminders items={data.reminders} food={data.schoolFood} data={data} actions={actions} />}
+        {page === "komihag" && <Reminders items={data.reminders} food={data.schoolFood} data={data} actions={actions} showEmpty />}
         {page === "inkop" && <Shopping data={data} actions={actions} />}
         {page === "hososs" && <CustodyPage data={data} />}
         {page === "veckan" && <CalendarPage data={data} actions={actions} />}
@@ -118,10 +119,11 @@ export type Task = NonNullable<Dashboard["school"]>[number]["tasks"][number];
 
 /** Everything about one homework/test: when, the teacher's text, and a link to the school platform. */
 export function TaskSheet({ task, child, onClose }: { task: Task; child: string; onClose: () => void }) {
+  const dialogRef = useDialog(onClose);
   return (
     <OnTop>
     <div className="overlay" onClick={onClose}>
-      <div className="sheet task-sheet" role="dialog" aria-modal="true" aria-label={task.title} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 680 }}>
+      <div ref={dialogRef} tabIndex={-1} className="sheet task-sheet" role="dialog" aria-modal="true" aria-label={task.title} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 680 }}>
         <div className="row gap">
           <span className={`task-kind kind-${task.kind}`}>{KIND_LABEL[task.kind]}</span>
           <h2 className="grow" style={{ fontSize: 24 }}>
@@ -165,6 +167,7 @@ const todayKey = () => {
 /** A news item from the school: all the text, pictures shown right in the sheet, and "Lägg i veckan". */
 export function NewsSheet({ n, data, actions, onClose }: { n: News; data: Dashboard; actions: Actions; onClose: () => void }) {
   const [adding, setAdding] = useState(false);
+  const dialogRef = useDialog(onClose);
   const kids = data.people.filter((p) => p.kind === "child");
   const [form, setForm] = useState({ date: todayKey(), time: "", end: "", title: n.title.slice(0, 80), who: n.who ?? "" });
   const set = (k: keyof typeof form, v: string) => setForm({ ...form, [k]: v });
@@ -183,7 +186,7 @@ export function NewsSheet({ n, data, actions, onClose }: { n: News; data: Dashbo
   return (
     <OnTop>
     <div className="overlay" onClick={onClose}>
-      <div className="sheet news-sheet" role="dialog" aria-modal="true" aria-label={n.title} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 720 }}>
+      <div ref={dialogRef} tabIndex={-1} className="sheet news-sheet" role="dialog" aria-modal="true" aria-label={n.title} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 720 }}>
         <div className="row gap" style={{ alignItems: "flex-start" }}>
           <h2 className="grow" style={{ fontSize: 24 }}>
             {n.title}
@@ -266,6 +269,7 @@ const personIdOf = (data: Dashboard, name: string) => data.people.find((p) => p.
 function SchoolNewsCard({ data, actions }: { data: Dashboard; actions: Actions }) {
   const [open, setOpen] = useState<News | null>(null);
   const [list, setList] = useState(false);
+  const listRef = useDialog(() => setList(false), list);
   const news = data.schoolNews ?? [];
   if (!news.length) return null;
   const unread = news.filter((n) => !n.seen);
@@ -277,7 +281,7 @@ function SchoolNewsCard({ data, actions }: { data: Dashboard; actions: Actions }
   };
   const row = (n: News) => (
     <button className="task-row news-row" key={n.id} onClick={() => show(n)}>
-      {!n.seen && <span className="news-new" aria-label="oläst" />}
+      {!n.seen && (<><span className="news-new" aria-hidden="true" /><span className="sr-only">oläst</span></>)}
       <span className="grow task-title">{n.title}</span>
       <small className="muted news-meta">{[n.who, n.date].filter(Boolean).join(" · ")}</small>
       <Icon name="chevronRight" size={18} />
@@ -295,7 +299,7 @@ function SchoolNewsCard({ data, actions }: { data: Dashboard; actions: Actions }
       {list && (
         <OnTop>
           <div className="overlay" onClick={() => setList(false)}>
-            <div className="sheet" role="dialog" aria-modal="true" aria-label="Nyheter från skolan" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 720 }}>
+            <div ref={listRef} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label="Nyheter från skolan" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 720 }}>
               <div className="row gap">
                 <h2 className="grow" style={{ fontSize: 24 }}>
                   Från skolan
@@ -323,6 +327,7 @@ function SchoolPage({ data, actions }: { data: Dashboard; actions: Actions }) {
       <div className="stack">
       <SchoolNewsCard data={data} actions={actions} />
       <section className="card">
+        <h2>Inget skolschema ännu</h2>
         <p className="muted">
           Inget skolschema hittades. Lägg till skolan under Inställningar → Skola (Vklass, SchoolSoft eller kalenderlänk), så visas dagens schema,
           veckan och läxorna här.
@@ -350,7 +355,7 @@ function SchoolPage({ data, actions }: { data: Dashboard; actions: Actions }) {
       </div>
       <div className="school-grid">
         <section className="card">
-          <h2>{today ? "Idag" : "Nästa skoldag"}</h2>
+          <h2>{today ? "Idag" : selectedDay ? "Nästa skoldag" : "Skolan"}</h2>
           {data.lessonView === "span" ? <DaySpan hours={selectedDay?.hours} lessons={selectedDay?.lessons ?? []} /> : <Lessons lessons={selectedDay?.lessons ?? []} />}
         </section>
         <section className="card">
@@ -371,6 +376,7 @@ function SchoolPage({ data, actions }: { data: Dashboard; actions: Actions }) {
       </div>
       <section className="card">
         <h2>Veckan</h2>
+        {kid.days.length === 0 && <p className="muted">Ingen vecka att visa ännu – schemat dyker upp här när skolan har lagt ut det, till exempel efter ett lov.</p>}
         <div className="school-week">
           {kid.days.map((d) => (
             <div className={`school-day ${d.today ? "today" : ""}`} key={d.dayKey}>
@@ -433,7 +439,17 @@ function Lessons({ lessons, compact = false }: { lessons: NonNullable<Dashboard[
 
 function CustodyPage({ data }: { data: Dashboard }) {
   const c = data.custody;
-  if (!c) return <p className="muted">Inga barn bor växelvis.</p>;
+  // Reached by address although no child alternates: say why it is empty, like the other detail pages.
+  if (!c)
+    return (
+      <section className="card">
+        <h2>Inga barn bor växelvis</h2>
+        <p className="muted">
+          Här visas barnveckor och nedräkning till bytet för barn som bor växelvis i två hem. Bor ett barn växelvis väljer du det på barnet under
+          Inställningar → Familjen, så dyker det upp här av sig själv.
+        </p>
+      </section>
+    );
   const start = new Date();
   const label = (i: number) => {
     const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
@@ -442,6 +458,12 @@ function CustodyPage({ data }: { data: Dashboard }) {
   return (
     <div className="stack">
       <Custody c={c} />
+      {!c.calendar?.length && (
+        <section className="card">
+          <h2>Kommande fyra veckor</h2>
+          <p className="muted">Ingen veckokalender att visa just nu. Den dyker upp här när barnets växelvisa schema ger dagar att räkna på.</p>
+        </section>
+      )}
       <div className="custody-cals">
       {c.calendar?.map((k) => (
         <section className="card" key={k.name}>
@@ -498,21 +520,28 @@ export function rangeLabel(days: Dashboard["days"]): string {
  */
 export function CalendarPage({ data, actions }: { data: Dashboard; actions: Actions }) {
   const [page, setPage] = useState(0);
-  const [later, setLater] = useState<Record<number, Dashboard["days"]>>({});
+  // Stamped like the person weeks: a board refresh fetches the week again (the old copy
+  // stays until the new one lands) instead of keeping the first copy forever.
+  const [later, setLater] = useState<Record<number, { days: Dashboard["days"]; stamp: string }>>({});
   const [error, setError] = useState<string | null>(null);
+  const stamp = data.generatedAt;
   useEffect(() => {
-    if (page === 0 || later[page]) return;
+    if (page === 0 || later[page]?.stamp === stamp) return;
     let alive = true;
     setError(null);
     api
       .calendar(page)
-      .then((r) => alive && setLater((l) => ({ ...l, [page]: r.days })))
+      .then((r) => {
+        if (!alive) return;
+        setLater((l) => ({ ...l, [page]: { days: r.days, stamp } }));
+        setError(null);
+      })
       .catch((e) => alive && setError((e as Error).message || "Kunde inte hämta kalendern."));
     return () => {
       alive = false;
     };
-  }, [page, later]);
-  const days = page === 0 ? data.days : later[page];
+  }, [page, later, stamp]);
+  const days = page === 0 ? data.days : later[page]?.days;
   return (
     <div className="stack cal-page">
       <div className="cal-nav" role="group" aria-label="Bläddra i kalendern">

@@ -2,7 +2,8 @@ import { boardFiles } from "./files.js";
 import { audience } from "./audience.js";
 import { buildAppliances } from "./appliances.js";
 import { buildRobots, buildSecurity } from "./security.js";
-import { energyLive, energyToday, todaySeries } from "./energy.js";
+import { energyLive, energyToday, mergeSolar, todaySeries } from "./energy.js";
+import type { SolarReading } from "./connectors/solis.js";
 import { findAutoModes, findSmartCharging } from "./smartcharging.js";
 import { choresForToday } from "./chores.js";
 import { christmasView } from "./christmas.js";
@@ -22,6 +23,7 @@ import { careTimesFor, custodyStatus, isHome } from "./custody.js";
 import {
   collectCalendars,
   collectPrices,
+  collectSolar,
   collectSchool,
   collectWaste,
   groceryIntegration,
@@ -57,21 +59,62 @@ const WASTE_COLOR = "#9aa0bf";
 // Neutral: a colour on the board means a person, and the family's things are no one's (the old green was also a person colour).
 const FAMILY_COLOR = "#8b9bb0";
 
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Whole-word match that also works around å/ä/ö, where \b (ASCII-only) does not. */
+const wholeWord = (inner: string) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${inner})(?![\\p{L}\\p{N}])`, "iu");
+
+const SWAP_NOT_CUSTODY = wholeWord("fyller år|födelsedag|kalas|namnsdag|birthday|bday");
+const SWAP_AWAY = wholeWord("borta|inte hemma|hos (?:mamma|pappa)|till (?:mamma|pappa)|andra hemmet|hos den andra");
+const SWAP_HOME = wholeWord("hemma|hem|hos (?:mig|oss)|till (?:mig|oss)|kommer(?: hem)?|barnvecka");
+/** Words that may stand next to the name(s) without turning the event into something else. */
+const SWAP_FILLER = wholeWord("och|barnen|vecka|veckan|byte|bytesdag|hämtning|lämning|hämtas|lämnas");
+
 /**
- * Swap calendar: an all-day event with the child's name means "here" that day, the name plus
- * "borta" means away. Appended as overrides, so they win over the base rule and earlier overrides.
+ * What a swap-calendar title says about one child: true = here, false = away,
+ * null = not a custody event for this child. The documented forms keep working –
+ * the bare name ("Ella", "Ella och Emil") means here, the name plus "borta" /
+ * "hos mamma" / "andra hemmet" means away, "hemma" / "hos mig" means here – but a
+ * title that merely mentions the child ("Emil fyller år", "Ellas kalas",
+ * "Ella fotboll") no longer flips the week. The name must stand as its own word,
+ * so "Ella" does not match "Ellinor" either. Comma-separated parts are judged
+ * separately, so "Ella hemma, Emil borta" says different things about each child.
+ */
+export function swapCalendarHome(title: string, name: string, otherNames: string[] = []): boolean | null {
+  // The genitive counts too ("Ellas barnvecka"), but never as part of a longer word.
+  const nameRe = wholeWord(`${escapeRe(name.trim()).replace(/\s+/g, "\\s+")}s?`);
+  for (const clause of title.split(/[,;]/)) {
+    if (!nameRe.test(clause)) continue;
+    if (SWAP_NOT_CUSTODY.test(clause)) return null;
+    if (SWAP_AWAY.test(clause)) return false;
+    if (SWAP_HOME.test(clause)) return true;
+    // Bare name(s) plus filler/connectors only: "Ella", "Ella och Emil", "Byte: Ella".
+    let rest = clause.replace(new RegExp(nameRe.source, "giu"), " ");
+    for (const other of otherNames) {
+      if (other.trim()) rest = rest.replace(new RegExp(wholeWord(`${escapeRe(other.trim()).replace(/\s+/g, "\\s+")}s?`).source, "giu"), " ");
+    }
+    rest = rest.replace(new RegExp(SWAP_FILLER.source, "giu"), " ").replace(/[\s&/+:.\-–—()]/g, "");
+    return rest === "" ? true : null;
+  }
+  return null;
+}
+
+/**
+ * Swap calendar: an all-day event naming the child (see swapCalendarHome for the forms
+ * that count) means "here" or "away" that day. Appended as overrides, so they win over
+ * the base rule and earlier overrides.
  */
 export function withSwapCalendar(people: Person[], events: SourcedEvent[]): Person[] {
   if (!events.length) return people;
+  const childNames = people.filter((p) => p.kind === "child" && p.name).map((p) => p.name);
   return people.map((p) => {
     if (p.kind !== "child" || !p.name) return p;
-    const name = p.name.toLowerCase();
     const extra: NonNullable<NonNullable<Person["custody"]>["overrides"]> = [];
     for (const e of events) {
-      const t = e.title.toLowerCase();
-      if (!e.allDay || !t.includes(name)) continue;
+      if (!e.allDay) continue;
+      const home = swapCalendarHome(e.title, p.name, childNames.filter((n) => n !== p.name));
+      if (home === null) continue;
       const last = new Date(e.end.getTime() - 1);
-      extra.push({ from: dayKey(e.start), to: dayKey(last), home: !/borta|hos (mamma|pappa)|andra hemmet/.test(t) });
+      extra.push({ from: dayKey(e.start), to: dayKey(last), home });
     }
     if (!extra.length) return p;
     const custody = p.custody ?? { mode: "always" as const };
@@ -359,7 +402,7 @@ export async function buildDashboard(now = new Date(), opts: { allReminders?: bo
   const today = startOfDay(now);
 
   const conn = haConnection();
-  const [family, waste, weather, prices, states, shopping, todo] = await Promise.all([
+  const [family, waste, weather, prices, states, shopping, todo, solar] = await Promise.all([
     gatherFamily(cfg, now, errors),
     collectWaste(cfg, errors),
     cfg.household.lat != null && cfg.household.lon != null
@@ -379,6 +422,7 @@ export async function buildDashboard(now = new Date(), opts: { allReminders?: bo
       : Promise.resolve([] as HaState[]),
     loadShopping(cfg, errors),
     loadTodo(cfg, errors),
+    collectSolar(cfg, errors),
   ]);
   const stateMap = new Map(states.map((s) => [s.entity_id, s]));
   const { people, children, all, withCare, travelCtx } = family;
@@ -450,7 +494,7 @@ export async function buildDashboard(now = new Date(), opts: { allReminders?: bo
     })(),
     groceries: groceryIntegrations(cfg).map((g) => ({ id: g.integ.id, provider: g.provider.meta.id, name: g.provider.meta.name })),
     prices: buildPrices(cfg, prices, now),
-    energy: buildEnergy(cfg, stateMap, energySeries, prices),
+    energy: buildEnergy(cfg, stateMap, energySeries, prices, solar),
     schoolFood: todaysFood(family.schoolFood, now),
     schoolDay: buildSchoolDays(all, people, now, (e, day) => visibleOn(e, people, day)),
     school: buildSchoolWeek(all, people, now, (e, day) => visibleOn(e, people, day)),
@@ -759,17 +803,24 @@ function kw(states: Map<string, HaState>, id?: string): number | undefined {
   return Math.round((unit === "W" ? n / 1000 : unit === "MW" ? n * 1000 : n) * 100) / 100;
 }
 
-function buildEnergy(cfg: Config, states: Map<string, HaState>, series: Record<string, { t: number; v: number }[]>, spot: HourPrice[]): Dashboard["energy"] {
+function buildEnergy(
+  cfg: Config,
+  states: Map<string, HaState>,
+  series: Record<string, { t: number; v: number }[]>,
+  spot: HourPrice[],
+  solar?: { reading: SolarReading; source: string } | null,
+): Dashboard["energy"] {
   const e = cfg.entities.energy ?? {};
   const units = Object.fromEntries(
     [e.solarEnergy, e.importEnergy, e.exportEnergy, e.batteryChargeEnergy, e.batteryDischargeEnergy]
       .filter((x): x is string => Boolean(x))
       .map((id) => [id, String(states.get(id)?.attributes.unit_of_measurement ?? "kWh")]),
   );
-  const out = {
+  const fromHa = {
     ...energyLive(e, states),
     today: energyToday(e, series, units, spot, (p) => (hasPriceExtras(cfg) ? totalPrice(cfg, p) : p)),
   };
+  const out = solar ? mergeSolar(fromHa, solar.reading, solar.source) : fromHa;
   return Object.values(out).some((v) => v !== undefined) ? out : undefined;
 }
 

@@ -1,5 +1,5 @@
 import { useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import { parsePrefs, withPref, type BoxId, type BoxPref, type BoxPrefs } from "../../server/src/boxprefs";
+import { BOX_IDS, parsePrefs, withPref, type BoxId, type BoxPref, type BoxPrefs } from "../../server/src/boxprefs";
 
 /** Settings per box (text size, density, hidden, days …) for just this screen: the iPad and the hall screen want different things. */
 const KEY = "familjetavla.boxes";
@@ -54,8 +54,23 @@ export interface BoxProps {
   base?: number;
   /** The cog that opens this box's settings. */
   gear?: ReactNode;
+  /**
+   * The keyboard way out of the box: an invisible button stretched over it (`.card-open`,
+   * pointer-events: none), like the classic cards got. Only boxes with one natural
+   * destination page carry one; the rows inside stay buttons of their own.
+   */
+  open?: ReactNode;
 }
 
 export function boxClass(p: BoxPref | undefined): string {
   return `has-prefs ${p?.density ? `dens-${p.density}` : ""}`.trim();
+}
+
+/**
+ * Which boxes' settings do anything in the design that is showing: the start
+ * page boxes belong to the flat design, while the person's week is the same
+ * page in both. In the classic design the rest would be dead options.
+ */
+export function boxIdsForDesign(flat: boolean): BoxId[] {
+  return flat ? BOX_IDS : ["person"];
 }

@@ -4,6 +4,7 @@ import type { Dashboard } from "../../../server/src/types";
 import { api } from "../api";
 import type { Actions } from "../dashboard/Dashboard";
 import type { WidgetModule } from "./types";
+import { personTextStyle } from "../color";
 
 const DAYS = ["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"];
 type Chore = { id: string; personId: string; title: string; days: number[] };
@@ -11,13 +12,45 @@ type Chore = { id: string; personId: string; title: string; days: number[] };
 /** Sysslor barnen ska göra innan skärmtid: tryck för att bocka av, hela listan nollställs varje dag. */
 function Editor({ kids, done, actions }: { kids: Dashboard["people"]; done: () => void; actions: Actions }) {
   const [list, setList] = useState<Chore[] | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [title, setTitle] = useState("");
   const [who, setWho] = useState(kids[0]?.id ?? "");
   const [days, setDays] = useState<number[]>([]);
   useEffect(() => {
-    api.chores().then((r) => setList(r.chores)).catch(() => setList([]));
-  }, []);
-  if (list === null) return <p className="faint">Hämtar …</p>;
+    let alive = true;
+    setLoadError(false);
+    api
+      .chores()
+      .then((r) => {
+        if (alive) setList(r.chores);
+      })
+      .catch(() => {
+        // Never fall back to an empty list here: Save would write it back over all chores.
+        if (alive) setLoadError(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [attempt]);
+  if (list === null)
+    return loadError ? (
+      <div className="stack" style={{ gap: 10 }}>
+        <p className="error-text" role="alert" style={{ margin: 0 }}>
+          Kunde inte hämta sysslorna. Inget har ändrats – försök igen.
+        </p>
+        <div className="row gap">
+          <button className="btn selected" onClick={() => setAttempt(attempt + 1)}>
+            Försök igen
+          </button>
+          <button className="btn" onClick={done}>
+            Avbryt
+          </button>
+        </div>
+      </div>
+    ) : (
+      <p className="faint">Hämtar …</p>
+    );
   const add = () => {
     const t = title.trim();
     if (!t || !who) return;
@@ -64,7 +97,7 @@ function Editor({ kids, done, actions }: { kids: Dashboard["people"]; done: () =
             Lägg till
           </button>
         </div>
-        <div className="row gap wrap" aria-label="Vilka dagar">
+        <div className="row gap wrap" role="group" aria-label="Vilka dagar">
           {DAYS.map((n, i) => (
             <button type="button" key={n} className={`btn small ${days.includes(i + 1) ? "selected" : ""}`} aria-pressed={days.includes(i + 1)} onClick={() => setDays(days.includes(i + 1) ? days.filter((d) => d !== i + 1) : [...days, i + 1])}>
               {n}
@@ -107,7 +140,7 @@ function Chores({ data, actions }: { data: Dashboard; actions: Actions }) {
           {data.chores.map((p) => (
             <div key={p.personId} className="stack" style={{ gap: 6 }}>
               <div className="row gap" style={{ alignItems: "center" }}>
-                <b style={{ color: p.color }}>{p.name}</b>
+                <b className="person-text" style={personTextStyle(p.color)}>{p.name}</b>
                 {p.allDone && <span className="chip good"><Icon name="check" size={14} /> Klart</span>}
               </div>
               <div className="row gap wrap">

@@ -33,6 +33,7 @@ function Nu({ data, actions, box }: { data: Dashboard; actions: Actions; box: Bo
   const rows = data.now.items.slice(0, 2);
   return (
     <section className={`card hf-now ${box.className}`} style={box.style} aria-label="Nu" {...box.handlers}>
+      {box.open}
       {box.gear}
       <div className="hf-label">
         Nu{data.now.headline ? <span> · {data.now.headline}</span> : null}
@@ -67,6 +68,7 @@ function Idag({ data, actions, box }: { data: Dashboard; actions: Actions; box: 
   const tips = data.reminders.filter((r) => r.icon !== "kids" && r.icon !== "trash" && !(r.icon === "food" && r.tone === "neutral")).slice(0, 1);
   return (
     <section className={`card hf-idag ${box.className}`} style={box.style} aria-label="Idag" {...box.handlers}>
+      {box.open}
       {box.gear}
       <Fit className="hf-fit" deps={[data]} base={box.base} floor={TOP_FLOOR}>
       <div className="hf-weather">
@@ -78,7 +80,7 @@ function Idag({ data, actions, box }: { data: Dashboard; actions: Actions; box: 
         {header.sky && <span>{SKY_LABEL[header.sky] ?? ""}</span>}
       </div>
       {data.waste.length > 0 && (
-        <div className="hf-tip hf-waste" aria-label="Sophämtning">
+        <div className="hf-tip hf-waste">
           <Icon name="trash" size={16} />
           <span>
             <b>Sopor</b>{" "}
@@ -94,7 +96,7 @@ function Idag({ data, actions, box }: { data: Dashboard; actions: Actions; box: 
         </div>
       )}
       {data.schoolDay && data.schoolDay.length > 0 && (
-        <div className="hf-tip" aria-label="När skolan slutar">
+        <div className="hf-tip">
           <Icon name="school" size={16} />
           <span>
             <b>Skolan slutar</b>{" "}
@@ -122,8 +124,11 @@ function Idag({ data, actions, box }: { data: Dashboard; actions: Actions; box: 
 /** Temperature, lights, Snabbknappar placed on the start page and music in one row at the bottom. */
 function Teknik({ data, actions, box }: { data: Dashboard; actions: Actions; box: BoxProps }) {
   const lamps = new Map([...data.lights, ...data.lightGroups.flatMap((g) => g.lamps)].map((l) => [l.entityId, l]));
-  const total = [...lamps.values()].filter((l) => !l.offline).length;
-  const on = [...lamps.values()].filter((l) => l.on).length;
+  // Offline lamps count too (and are named as such): a pill that vanishes when every
+  // lamp is dead hides exactly the state worth seeing.
+  const total = lamps.size;
+  const offline = [...lamps.values()].filter((l) => l.offline).length;
+  const on = [...lamps.values()].filter((l) => l.on && !l.offline).length;
   const sp = data.music?.speakers.find((s) => s.playing && !s.offline) ?? data.music?.speakers.find((s) => !s.offline);
   const transport = (action: "play_pause" | "next" | "previous", label: string) => sp && actions.run(label, () => api.musicTransport(sp.entityId, action), { done: label, check: () => true });
   const quick = buttonsAt(data, "home");
@@ -147,7 +152,9 @@ function Teknik({ data, actions, box }: { data: Dashboard; actions: Actions; box
           <Icon name="bulb" size={18} />
           <span>Ljus</span>
           <b className="num">{on}</b>
-          <span>av {total} tända</span>
+          <span>
+            av {total} tända{offline ? ` · ${offline} offline` : ""}
+          </span>
         </button>
       )}
       {insideGroups(data).length > 0 && (
@@ -236,6 +243,25 @@ export function HomeFlat({ data, actions }: { data: Dashboard; actions: Actions 
   const saved = useLayout();
   const arrange = useArrange(saved, hidden);
   const places = gridOf(arrange.layout, hidden);
+  // The whole-box keyboard path, as the classic cards got: a real button stretched over
+  // the box (pointer-events: none, so taps and the rows inside are untouched). Only boxes
+  // with one natural destination get one – Teknik leads to several tabs and Att göra has
+  // no page of its own, so their pills/items (already buttons) are the way in. Not while
+  // arranging, where the puzzle's cover owns the box.
+  const openFor = (id: LayoutBox) => {
+    if (arrange.arranging) return undefined;
+    const dest =
+      id === "nu"
+        ? { label: "Visa kalendern", go: () => actions.openPage("veckan") }
+        : id === "idag"
+          ? { label: "Öppna Kom ihåg", go: () => actions.openPage("komihag") }
+          : id === "mat"
+            ? { label: "Öppna Veckans mat", go: () => actions.openPage("maten") }
+            : id === "vecka"
+              ? { label: "Öppna Kalender", go: () => actions.openPage("veckan") }
+              : null;
+    return dest ? <button type="button" className="card-open" aria-label={dest.label} onClick={dest.go} /> : undefined;
+  };
   const box = (id: LayoutBox): BoxProps => {
     const p = places.find((x) => x.id === id);
     return {
@@ -247,6 +273,7 @@ export function HomeFlat({ data, actions }: { data: Dashboard; actions: Actions 
       // While arranging, the box's own controls give way to the puzzle's. The row at the bottom has no free corner
       // for a cog: its settings are held or under Aa → Rutor.
       gear: arrange.arranging ? arrange.coverFor(id) : id === "teknik" ? undefined : <BoxGear title={BOX_TITLE[id]} onOpen={() => setSheet(id)} />,
+      open: openFor(id),
     };
   };
   const all = data.people.map((p) => p.name);

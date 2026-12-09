@@ -1,16 +1,18 @@
 import { hourBuckets, shortControl } from "../../../server/src/pagebits";
 import { Hide } from "../hide";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import type { CarCharging, ChargeRule, Control, Dashboard, Lamp } from "../../../server/src/types";
 import { api, type CarDetails, type ControlOp, type GraphData } from "../api";
 import { Icon } from "../Icon";
 import type { Actions } from "./Dashboard";
 import { AnimatedNumber, Ring } from "./bits";
 import { PriceCard } from "../widgets/prices";
+import { pricePlot } from "../widgets/priceBars";
 import { useDesign } from "../uiscale";
 import { insideGroups, outsideGroups, setGroups } from "./lightGroups";
 import { QuickButtons } from "./QuickButtons";
 import { carLevel } from "../widgets/cars";
+import { useDialog } from "../dialog";
 
 const DAYS = ["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"];
 const fmtNum = (n: number | null | undefined, d = 1) => (n === null || n === undefined ? "–" : String(Math.round(n * 10 ** d) / 10 ** d).replace(".", ","));
@@ -113,9 +115,10 @@ function ScheduleEditor({ car, actions }: { car: Dashboard["cars"][number]; acti
       {car.schedules.length === 0 && !adding && <p className="muted">Inget schema. Lägg till t.ex. vardagar 06:40.</p>}
       {car.schedules.map((s) => (
         <div className="item-row" key={s.id}>
-          <label className="switch" aria-label={`Schema ${s.time} på/av`}>
+          <label className="switch">
             <input
               type="checkbox"
+              aria-label={`Schema ${s.time} på/av`}
               checked={s.enabled}
               onChange={(e) => actions.run("Schema", () => api.saveSchedule({ ...s, entityId: climate.entityId, action: "on", enabled: e.target.checked }))}
             />
@@ -191,6 +194,7 @@ function CarDetailsSheet({ index, onClose, actions }: { index: number; onClose: 
   const [data, setData] = useState<CarDetails | null>(null);
   const [error, setError] = useState("");
   const [group, setGroup] = useState("Batteri, bränsle & laddning");
+  const dialogRef = useDialog(onClose);
   const load = () =>
     api
       .car(index)
@@ -203,7 +207,7 @@ function CarDetailsSheet({ index, onClose, actions }: { index: number; onClose: 
   const rows = data?.rows.filter((r) => r.group === group) ?? [];
   return (
     <div className="overlay" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label="Alla data" onClick={(e) => e.stopPropagation()}>
+      <div ref={dialogRef} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label="Alla data" onClick={(e) => e.stopPropagation()}>
         <div className="card-head">
           <h2 style={{ fontSize: 24 }}>{data?.name ?? "Bil"} – alla data</h2>
           <button className="btn icon" aria-label="Stäng" onClick={onClose}>
@@ -219,9 +223,16 @@ function CarDetailsSheet({ index, onClose, actions }: { index: number; onClose: 
             </p>
             {data.actions.length > 0 && (
               <div className="grid-2" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
-                {data.actions.map((a) => (
+                {data.actions.map((a) => {
+                  // Unlocking the car / opening a cover needs the family's opt-in (Inställningar → Säkerhet).
+                  const sensitiveOff =
+                    (a.domain === "lock" && a.state === "locked" && !data.allowCarUnlock) ||
+                    (a.domain === "cover" && a.state !== "open" && !data.allowCoverOpen);
+                  return (
                   <button
                     key={a.entityId}
+                    disabled={sensitiveOff}
+                    title={sensitiveOff ? "Avstängt från tavlan (Inställningar → Säkerhet)" : undefined}
                     className={`btn ${a.domain !== "button" && (a.state === "on" || a.state === "locked") ? "selected" : ""}`}
                     onClick={() =>
                       actions.confirm(`${a.name} – ${data.name}?`, a.name, async () => {
@@ -234,7 +245,8 @@ function CarDetailsSheet({ index, onClose, actions }: { index: number; onClose: 
                     {a.name}
                     {a.domain !== "button" && <span className="muted">· {STATE_SV[a.state] ?? a.state}</span>}
                   </button>
-                ))}
+                  );
+                })}
               </div>
             )}
             <div className="row gap wrap" style={{ justifyContent: "center" }}>
@@ -285,9 +297,9 @@ function PlanBar({ slots }: { slots: Smart["slots"] }) {
   const pct = (t: number) => Math.max(0, Math.min(100, ((t - t0) / (t1 - t0)) * 100));
   return (
     <div className="stack" style={{ gap: 6 }}>
-      <div style={{ position: "relative", height: 22, borderRadius: 11, background: "rgba(120,130,150,0.22)", overflow: "hidden" }} aria-label="Planerad laddning">
+      <div style={{ position: "relative", height: 22, borderRadius: 11, background: "rgba(120,130,150,0.22)", overflow: "hidden" }} role="img" aria-label="Planerad laddning">
         {shown.map((s) => (
-          <div key={s.start} title={`${hhmm(s.start)}–${hhmm(s.end)}`} style={{ position: "absolute", top: 0, bottom: 0, left: `${pct(Date.parse(s.start))}%`, width: `${Math.max(1.2, pct(Date.parse(s.end)) - pct(Date.parse(s.start)))}%`, background: "var(--green, #04ce78)" }} />
+          <div key={s.start} title={`${hhmm(s.start)}–${hhmm(s.end)}`} style={{ position: "absolute", top: 0, bottom: 0, left: `${pct(Date.parse(s.start))}%`, width: `${Math.max(1.2, pct(Date.parse(s.end)) - pct(Date.parse(s.start)))}%`, background: "var(--accent)" }} />
         ))}
       </div>
       <div className="row" style={{ justifyContent: "space-between", fontSize: 12 }}>
@@ -413,15 +425,38 @@ function SmartChargingCard({ index, car, actions }: { index: number; car: Dashbo
 /** Start/stop charging and the car's own charge schedule, read from its Home Assistant integration. */
 function ChargingCard({ index, charging, actions }: { index: number; charging: boolean; actions: Actions }) {
   const [c, setC] = useState<CarDetails["charging"] | null>(null);
-  const load = () =>
-    api
-      .car(index)
-      .then((d) => setC(d.charging ?? null))
-      .catch(() => setC(null));
+  const [loadError, setLoadError] = useState("");
+  const load = useCallback(
+    () =>
+      api
+        .car(index)
+        .then((d) => {
+          setLoadError("");
+          setC(d.charging ?? null);
+        })
+        .catch((e) => setLoadError((e as Error).message)),
+    [index],
+  );
   useEffect(() => {
     setC(null);
-    load();
-  }, [index]);
+    setLoadError("");
+    void load();
+  }, [index, load]);
+  // A failed fetch must not look like "this car cannot charge": say so, with a way to retry.
+  if (loadError && !c)
+    return (
+      <section className="card">
+        <div className="card-head">
+          <h2>Laddning</h2>
+        </div>
+        <p className="error-text" role="alert">
+          Laddningen gick inte att hämta: {loadError}
+        </p>
+        <button className="btn selected" onClick={() => void load()}>
+          Försök igen
+        </button>
+      </section>
+    );
   if (!c || (!c.switch && !c.start && !c.stop && c.schedule.length === 0)) return null;
   const on = c.switch ? c.switch.on : charging;
   const target = on ? (c.switch ?? c.stop) : (c.switch ?? c.start);
@@ -481,9 +516,10 @@ function PlanPriceChart({ data, selected }: { data: Dashboard; selected: number 
   const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours()).getTime();
   const span = prices.bars.length * H;
   const fmt = (n: number) => n.toFixed(2).replace(".", ",");
-  const max = Math.max(...prices.bars.map((b) => b.price), 0.01);
+  // Negative prices hang below a zero line instead of vanishing (see priceBars).
+  const plot = pricePlot(prices.bars.map((b) => b.price));
   const low = [...prices.bars.map((b) => b.price)].sort((x, y) => x - y)[Math.floor(prices.bars.length / 3)] ?? 0;
-  const colors = ["var(--accent)", "var(--blue)", "var(--warn, #f59e0b)"];
+  const colors = ["var(--accent)", "var(--blue)", "var(--amber)"]; // theme-adjusted, so the car name reads in every theme
   const lanes = data.cars
     .map((c, i) => ({ c, i }))
     .filter(({ c }) => c.smart);
@@ -518,12 +554,16 @@ function PlanPriceChart({ data, selected }: { data: Dashboard; selected: number 
           ))}
         </div>
       )}
-      <div className="pc-grid" role="img" aria-label={`Elpris och laddplan kommande ${prices.bars.length} timmar`}>
+      <div className="pc-grid" role="img" aria-label={`Elpris och laddplan kommande ${prices.bars.length} timmar${plot.hasNegative ? ", negativa priser under nollinjen" : ""}`}>
         {prices.bars.map((b, i) => (
           <span key={i} title={`${b.hour}:00 ${fmt(b.price)} kr`}>
-            <i className={b.current ? "current" : b.price <= low ? "cheap" : ""} style={{ height: `${Math.max(6, Math.round((b.price / max) * 100))}%` }} />
+            <i
+              className={`pc-bar ${b.current ? "current" : b.price <= low ? "cheap" : ""} ${plot.bars[i]!.negative ? "neg" : ""}`}
+              style={{ height: `${plot.bars[i]!.height}%`, bottom: `${plot.bars[i]!.bottom}%` }}
+            />
           </span>
         ))}
+        {plot.hasNegative && <span className="zero-line" style={{ bottom: `min(${plot.zeroAt}%, calc(100% - 1px))` }} aria-hidden="true" />}
       </div>
       </div>
       <div className="pc-lanes">
@@ -708,8 +748,8 @@ function ChargePlanCard({ index, car, refreshKey, actions }: { index: number; ca
           <div className="row gap">
             <b className="grow">Eget schema i Home Assistant</b>
             {own.automationEntity && (
-              <label className="switch" aria-label="Laddschema på/av">
-                <input type="checkbox" checked={own.enabled} onChange={() => run("Laddschema", () => api.chargePlanSet(index, own.automationEntity!, own.enabled ? "off" : "on"))} />
+              <label className="switch">
+                <input type="checkbox" aria-label="Laddschema på/av" checked={own.enabled} onChange={() => run("Laddschema", () => api.chargePlanSet(index, own.automationEntity!, own.enabled ? "off" : "on"))} />
                 <span />
               </label>
             )}
@@ -753,8 +793,8 @@ function ChargePlanCard({ index, car, refreshKey, actions }: { index: number; ca
           {info.existing.map((e) => (
             <div className="item-row" key={e.entityId}>
               {e.domain === "automation" ? (
-                <label className="switch" aria-label={`${e.name} på/av`}>
-                  <input type="checkbox" checked={e.on} onChange={() => run(e.name, () => api.chargePlanSet(index, e.entityId, e.on ? "off" : "on"))} />
+                <label className="switch">
+                  <input type="checkbox" aria-label={`${e.name} på/av`} checked={e.on} onChange={() => run(e.name, () => api.chargePlanSet(index, e.entityId, e.on ? "off" : "on"))} />
                   <span />
                 </label>
               ) : (
@@ -930,9 +970,11 @@ function LampRow({ lamp, actions }: { lamp: Lamp; actions: Actions }) {
 export function LightsPage({ data, actions }: { data: Dashboard; actions: Actions }) {
   const flat = useDesign(data.design) === "flat";
   // In the new design a lamp that already sits in a group is not listed a second time.
+  // Offline lamps stay listed (dimmed, with an "offline" note, not tappable): hiding them
+  // made a dead lamp indistinguishable from a removed one.
   const grouped = new Set(data.lightGroups.flatMap((g) => g.lamps.map((l) => l.entityId)));
   const groupNames = new Set(data.lightGroups.map((g) => g.name.toLowerCase()));
-  const lights = flat ? data.lights.filter((l) => !grouped.has(l.entityId) && !groupNames.has(l.name.toLowerCase()) && !l.offline) : data.lights;
+  const lights = flat ? data.lights.filter((l) => !grouped.has(l.entityId) && !groupNames.has(l.name.toLowerCase())) : data.lights;
   const inside = insideGroups(data);
   const outside = outsideGroups(data);
   return (
@@ -1188,6 +1230,21 @@ export const batteryText = (k: number) => (k < -0.005 ? "Batteriet laddar" : k >
 export function EnergyPage({ data }: { data: Dashboard }) {
   const e = data.energy;
   const kw = (n?: number) => `${fmtNum(n ?? 0)} kW`;
+  const hasAnything = Boolean(
+    (e && (e.solarKw !== undefined || e.gridKw !== undefined || e.houseKw !== undefined || e.batteryPct !== undefined || e.batteryKw !== undefined || e.today || e.source)) || data.prices,
+  );
+  if (!hasAnything)
+    return (
+      <main className="page-grid">
+        <section className="card">
+          <h2>Ingen energidata ännu</h2>
+          <p className="muted">
+            Här visas solel, köp och sälj mot nätet, husets effekt, hembatteri och elpris när det finns något att visa. Koppla en växelriktare via Home Assistant eller SolisCloud, eller slå på elpris, i guiden eller under
+            Inställningar.
+          </p>
+        </section>
+      </main>
+    );
   return (
     <main className="page-grid">
       {e && (e.solarKw !== undefined || e.gridKw !== undefined) && <PowerFlow e={e} price={data.prices?.now} spot={data.prices?.kind === "spot"} />}
@@ -1282,6 +1339,12 @@ export function EnergyPage({ data }: { data: Dashboard }) {
           </div>
         </section>
       )}
+      {e?.source && (
+        <p className="muted" style={{ textAlign: "center", margin: 0 }}>
+          Från {e.source}
+          {e.updated ? ` · uppdaterat ${new Date(e.updated).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" })}` : ""}
+        </p>
+      )}
       {data.prices && <PriceCard prices={data.prices} />}
     </main>
   );
@@ -1315,9 +1378,13 @@ function PowerFlow({ e, price, spot }: { e: NonNullable<Dashboard["energy"]>; pr
         <span className="muted" style={{ fontWeight: 600 }}>
           Just nu
         </span>
-        <span className="pf-live">
-          <i /> Live
-        </span>
+        {e.source ? (
+          <span className="muted">{e.source}</span>
+        ) : (
+          <span className="pf-live">
+            <i /> Live
+          </span>
+        )}
       </div>
       <svg viewBox="0 0 400 262" role="img" aria-label={`Sol ${kw(solar)}, ${grid >= 0 ? "köper" : "säljer"} ${kw(Math.abs(grid))}, huset ${kw(house)}`}>
         <defs>
@@ -1533,15 +1600,27 @@ function HourChart({ data }: { data: GraphData }) {
   );
 }
 
-function GraphCard({ index }: { index: number }) {
-  const [data, setData] = useState<GraphData | null>(null);
+function GraphCard({ index, stamp }: { index: number; stamp: string }) {
+  // Refetched whenever the board data refreshes (stamp), not just on mount, so the graph
+  // does not sit on its first copy while the rest of the board moves on. The old graph
+  // stays until the new one lands; a different index never shows the previous graph.
+  const [loaded, setLoaded] = useState<{ index: number; data: GraphData } | null>(null);
   const [error, setError] = useState("");
+  const data = loaded?.index === index ? loaded.data : null;
   useEffect(() => {
+    let alive = true;
     api
       .graph(index)
-      .then(setData)
-      .catch((e: Error) => setError(e.message));
-  }, [index]);
+      .then((d) => {
+        if (!alive) return;
+        setLoaded({ index, data: d });
+        setError("");
+      })
+      .catch((e: Error) => alive && setError(e.message));
+    return () => {
+      alive = false;
+    };
+  }, [index, stamp]);
   // A graph without any series has nothing to show: no empty card.
   if (data && !data.series.some((s) => s.points.some((p) => p !== null))) return null;
   return (
@@ -1564,7 +1643,7 @@ function GraphCard({ index }: { index: number }) {
           })}
         </div>
       )}
-      {error && <p className="error-text">{error}</p>}
+      {error && !data && <p className="error-text">{error}</p>}
       {data && <HourChart data={data} />}
     </section>
   );
@@ -1577,7 +1656,7 @@ export function GraphsPage({ data, actions }: { data: Dashboard; actions: Action
     <main className="page-grid">
       {data.graphs.map((g) => (
         <Hide key={g.index} k={`graph:${g.title}`} label={g.title} data={data} actions={actions} block>
-          <GraphCard index={g.index} />
+          <GraphCard index={g.index} stamp={data.generatedAt} />
         </Hide>
       ))}
       {data.prices && !(flat && data.energy) && <PriceCard prices={data.prices} />}

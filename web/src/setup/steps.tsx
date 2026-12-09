@@ -24,6 +24,8 @@ import { MusicCard } from "./music";
 import { SecurityCard } from "./security";
 import { EntityPicker, MultiEntityPicker, PALETTE, ProviderForm, ProviderTiles, Result, Select, Text, Toggle, Words, uid } from "./parts";
 import type { StepProps } from "./Wizard";
+import { decimalKey, formatDecimalKey, parseDecimal, useSyncedText } from "./syncedText";
+import { useDesign } from "../uiscale";
 
 const WEEKDAYS = ["måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag", "söndag"];
 
@@ -113,7 +115,7 @@ function WeekPreview({ custody }: { custody: Custody }) {
     return out;
   }, [custody.mode, custody.anchorDate, custody.handoverDay]);
   return (
-    <div className="weeks" aria-label="Kommande veckor">
+    <div className="weeks" role="group" aria-label="Kommande veckor">
       {weeks.map((w, i) => (
         <div key={i} className={w.home ? "home" : ""} title={w.home ? "Hemma" : "I andra hemmet"}>
           {w.label}
@@ -535,7 +537,7 @@ export function HaStep({ cfg, set, secrets, setSecrets, resp, setHaOk, saveNow }
             type="password"
             value={secrets["ha.token"] ?? ""}
             placeholder={tokenSet ? "•••••• sparad – skriv för att byta" : "eyJ…"}
-            help="I Home Assistant: klicka på ditt namn nere till vänster → Säkerhet → Långlivade åtkomsttoken → Skapa. Använd en administratör så att automatisk hämtning fungerar."
+            help="I Home Assistant: klicka på ditt namn nere till vänster → Säkerhet → Långlivade åtkomsttoken → Skapa. Använd en administratör så att automatisk hämtning fungerar. Byter du adress måste token skrivas igen – den sparade skickas aldrig till en annan adress."
             onChange={(v) => setSecrets({ ...secrets, "ha.token": v })}
           />
           <button className="btn" onClick={test} disabled={!cfg.ha.url}>
@@ -613,7 +615,13 @@ export function DiscoverStep({ cfg, set }: StepProps) {
         covers: sec.covers.filter((_, i) => on(`cover${i}`)).slice(0, 8),
         openings: on("openings") ? sec.openings.slice(0, 40) : [],
       };
-      if (Object.values(picked).some((x) => x.length)) next.entities.security = { ...picked, allowUnlock: cfg.entities.security?.allowUnlock ?? false };
+      if (Object.values(picked).some((x) => x.length)) next.entities.security = {
+          ...picked,
+          allowUnlock: cfg.entities.security?.allowUnlock ?? false,
+          allowDisarm: cfg.entities.security?.allowDisarm ?? false,
+          allowCoverOpen: cfg.entities.security?.allowCoverOpen ?? false,
+          allowCarUnlock: cfg.entities.security?.allowCarUnlock ?? false,
+        };
     }
     const robots = (d.robots ?? []).filter((_, i) => on(`rob${i}`)).slice(0, 8);
     if (robots.length) next.entities.robots = robots;
@@ -1117,7 +1125,7 @@ export function CalendarsStep({ cfg, set, secrets, setSecrets, resp, haOk }: Ste
             value={cfg.household.custodyCalendarId ?? ""}
             onChange={(v) => set({ ...cfg, household: { ...cfg.household, custodyCalendarId: v || undefined } })}
             options={[{ value: "", label: "Ingen – använd bara barnens schema" }, ...cfg.calendars.map((c) => ({ value: c.id, label: c.name || "(namnlös)" }))]}
-            help='En delad kalender där en heldagshändelse med barnets namn betyder "hemma" och namnet + "borta" betyder i andra hemmet. Går före schemat. Visas inte i veckovyn.'
+            help='En delad kalender där en heldagshändelse med bara barnets namn (eller namnet + "hemma") betyder "hemma" och namnet + "borta" eller "hos mamma"/"hos pappa" betyder i andra hemmet. Händelser som bara nämner barnet, som "Emil fyller år", räknas inte. Går före schemat. Visas inte i veckovyn.'
           />
         </section>
       )}
@@ -1482,20 +1490,24 @@ export function ShoppingStep({ cfg, set, secrets, setSecrets, resp, haOk, saveNo
   );
 }
 
-/** Number field that accepts "12,5" from a Swedish keyboard and keeps what is typed while typing. */
+/** Number field that accepts "12,5" from a Swedish keyboard and keeps what is typed while typing; follows the value if it changes elsewhere. */
 function DecimalField({ label, value, help, onChange }: { label: string; value: number; help: string; onChange: (n: number) => void }) {
-  const [text, setText] = useState(String(value).replace(".", ","));
+  const field = useSyncedText(decimalKey(value), formatDecimalKey, (t) => {
+    const n = parseDecimal(t);
+    return n === null ? null : decimalKey(n);
+  });
   return (
     <Text
       label={label}
       inputMode="decimal"
-      value={text}
+      value={field.text}
       help={help}
+      onFocus={field.onFocus}
+      onBlur={field.onBlur}
       onChange={(v) => {
-        setText(v);
-        const n = Number(v.replace(/\s/g, "").replace(",", "."));
-        if (Number.isFinite(n) && n >= 0) onChange(n);
-        else if (v.trim() === "") onChange(0);
+        const n = parseDecimal(v);
+        field.change(v, n === null ? null : decimalKey(n));
+        if (n !== null) onChange(n);
       }}
     />
   );
@@ -1504,6 +1516,8 @@ function DecimalField({ label, value, help, onChange }: { label: string; value: 
 export function ElectricityStep({ cfg, set, secrets, setSecrets, resp, haOk, postcode, saveNow }: StepProps) {
   const [integ, put] = useIntegration(cfg, set, "price");
   const meta = integ && resp.providers.find((p) => p.id === integ.provider && p.category === "price");
+  const [solar, putSolar] = useIntegration(cfg, set, "solar");
+  const solarMeta = solar && resp.providers.find((p) => p.id === solar.provider && p.category === "solar");
   const e = cfg.electricity;
   const setE = (patch: Partial<Config["electricity"]>) => set({ ...cfg, electricity: { ...e, ...patch } });
   const ore = (label: string, k: "markupOre" | "gridOre" | "taxOre", help: string) => (
@@ -1552,6 +1566,24 @@ export function ElectricityStep({ cfg, set, secrets, setSecrets, resp, haOk, pos
             ]}
             help="Elmarknaden prissätter varje kvart. Per kvart visas kvartspriset, om din prisleverantör har det."
           />
+        </section>
+      )}
+      <section className="card">
+        <h2>Solceller och hembatteri</h2>
+        <p className="muted">Har du Home Assistant hittas växelriktaren där. Annars kan tavlan hämta direkt från tillverkarens molntjänst.</p>
+        <ProviderTiles
+          providers={resp.providers}
+          category="solar"
+          selected={solar?.provider}
+          allowNone="Ingen molntjänst"
+          haAvailable={haOk}
+          onSelect={(id) => putSolar(id ? { id: "solar", category: "solar", provider: id, settings: solar?.provider === id ? solar.settings : {} } : null)}
+        />
+      </section>
+      {solar && solarMeta && (
+        <section className="card">
+          <h2>{solarMeta.name}</h2>
+          <ProviderForm key={`${solar.id}-${solar.provider}`} meta={solarMeta} integ={solar} onChange={putSolar} secrets={secrets} setSecrets={setSecrets} secretsSet={resp.secretsSet} saveNow={saveNow} verified={resp.verified.includes(solar.id)} />
         </section>
       )}
     </div>
@@ -1963,6 +1995,7 @@ function OrderList<T extends { id: string; on: boolean; size?: string }>({
 
 export function DisplayStep({ cfg, set }: StepProps) {
   const d = cfg.dashboard;
+  const flat = useDesign(d.design ?? "glass") === "flat";
   const setD = (patch: Partial<Config["dashboard"]>) => set({ ...cfg, dashboard: { ...d, ...patch } });
   const [scaleOpen, setScaleOpen] = useState(false);
   return (
@@ -1973,7 +2006,7 @@ export function DisplayStep({ cfg, set }: StepProps) {
         <button className="btn" onClick={() => setScaleOpen(true)}>
           Ändra storlek och skärmsläckare
         </button>
-        {scaleOpen && <ScaleSheet onClose={() => setScaleOpen(false)} />}
+        {scaleOpen && <ScaleSheet flat={flat} onClose={() => setScaleOpen(false)} />}
       </section>
       <section className="card">
         <h2>Utseende</h2>
@@ -2059,7 +2092,7 @@ function PinCard({ secrets, setSecrets, resp }: Pick<StepProps, "secrets" | "set
           <p className="muted">
             {resp.runtime.supervisor
               ? "Behövs bara om du öppnat port 8099 för surfplattan. Via Home Assistant är tavlan redan skyddad av din inloggning."
-              : "Rekommenderas. Med en PIN kommer bara skärmar som låsts upp en gång åt tavlan – inte gäster eller andra enheter på wifi:t. Den här skärmen låses upp direkt. Inställningarna kräver alltid PIN."}
+              : "Rekommenderas. Med en PIN kommer bara skärmar som låsts upp en gång åt tavlan – inte gäster eller andra enheter på wifi:t. Den här skärmen låses upp direkt. Inställningarna kräver alltid PIN. Byter du PIN måste alla andra skärmar låsas upp igen med den nya koden."}
           </p>
           <Text
             label="PIN-kod"
@@ -2355,7 +2388,7 @@ export function DoneStep({ cfg, secrets, setSecrets, resp, haOk, addSteps }: Ste
     { title: "Hemmet", desc: "Bil, ljus, värme, energi och musik från Home Assistant.", ids: ha(["hamta", "huset"]), done: e.cars.length + e.lights.length + e.climates.length + (e.speakers ?? []).length > 0 },
     { title: "Sophämtning", desc: "Påminnelse kvällen innan kärlen töms.", ids: ["sopor"], done: cfg.integrations.some((i) => i.category === "waste") },
     { title: "Inköpslista", desc: "Lista på tavlan, och skicka till butikens varukorg.", ids: ["inkop"], done: cfg.shopping.source === "ha" || cfg.integrations.some((i) => i.category === "grocery") },
-    { title: "Elpris", desc: "Timpris och billigaste timmarna.", ids: ["el"], done: cfg.integrations.some((i) => i.category === "price") },
+    { title: "Elpris och solceller", desc: "Timpris, billigaste timmarna och solceller via molntjänst.", ids: ["el"], done: cfg.integrations.some((i) => i.category === "price" || i.category === "solar") },
     { title: "Startskärm och utseende", desc: "Vad som visas, tema, nattläge och fotoram.", ids: ["visning"], done: false },
   ];
   const kids = cfg.people.filter((p) => p.kind === "child").length;

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type GroceryLine } from "../api";
 import { Icon } from "../Icon";
+import { useDialog } from "../dialog";
 
 /**
  * Send the shopping list to the store's cart. First time per item the user picks the product;
@@ -12,6 +13,7 @@ export function GroceryModal({ storeId, onClose, onDone }: { storeId?: string; o
   const [choice, setChoice] = useState<Record<string, { code: string; name: string; qty: number } | null>>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const dialogRef = useDialog(onClose);
 
   useEffect(() => {
     api
@@ -46,7 +48,7 @@ export function GroceryModal({ storeId, onClose, onDone }: { storeId?: string; o
 
   return (
     <div className="overlay" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label="Skicka till butik" onClick={(e) => e.stopPropagation()}>
+      <div ref={dialogRef} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label="Skicka till butik" onClick={(e) => e.stopPropagation()}>
         <div className="card-head">
           <h2 style={{ fontSize: 24 }}>Skicka till {store || "butiken"}</h2>
           <button className="btn icon" aria-label="Stäng" onClick={onClose}>
