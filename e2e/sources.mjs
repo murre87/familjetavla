@@ -118,7 +118,10 @@ for (const [key, p] of [...Object.entries(EDP_PROVIDERS), ...Object.entries(EDP_
     // Some municipalities only answer Swedish addresses: from GitHub's servers they time out though they work for
     // families in Sweden. Not reaching them from here is no fault; an answer that is wrong still is.
     // Nacka (2026-11-15) svarar i stället med brandväggens sida "Request Rejected" (HTML i stället för JSON) – samma sak.
-    const unreachable = tried.every((t) => /Kunde inte nå|fetch failed|nås inte|TIMEOUT|aborted|Request Rejected|svarade 40[13]|startsidan svarar 40[13]|Unexpected token '<'|not valid JSON|startsidan svarar 200/i.test(t));
+    // En brandvägg som släpper paketen tyst ger "Tidsgräns nådd mot …" (fetchWithTimeout i server/src/http.ts) i
+    // stället för ett snabbt 403 – det är samma spärr utifrån och ska inte larma. Startsidan provas bara som
+    // diagnostik, så dess svarskod (200, 403, 404 …) får inte vetoa klassningen av sökförsöken.
+    const unreachable = tried.every((t) => /Kunde inte nå|fetch failed|nås inte|Tidsgräns nådd|TIMEOUT|aborted|Request Rejected|svarade 40[13]|startsidan svarar \d{3}|Unexpected token '<'|not valid JSON/i.test(t));
     if (cfg.edp?.[key]?.swedenOnly && unreachable) {
       parkedNotes.push(`${p.title}: provas inte härifrån (svarar bara svenska adresser)`);
       edpRows.push(`| ${p.title} | ${addresses[0]} | ⚪ provas inte härifrån (bara svenska adresser) |`);

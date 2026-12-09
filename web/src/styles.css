@@ -3577,11 +3577,15 @@ marker.pf-buy path {
 
 /* Tablets: the line under the date never wraps – the version badge must not make the header taller.
    The weather gives way (…) and the badge drops the word "senaste" on narrower screens.
-   Portrait below 900px wide is exempt: there the row (week, weather, jul chip, badge) is wider
+   Portrait 800–899px wide is exempt: there the row (week, weather, jul chip, badge) is wider
    than the space left of the people avatars, so nowrap slides the badge in under an avatar
-   (seen on iPad portrait in e-ink/mirror, where the hidden theme button lets the date fit on
-   one line and the header gets shorter). Wrapping there costs a line but covers nothing. */
-@media (min-width: 1000px) and (min-height: 600px), (min-width: 900px) and (min-height: 900px) {
+   (seen on iPad portrait, 834px, in e-ink/mirror, where the hidden theme button lets the date
+   fit on one line and the header gets shorter). Wrapping there costs a line but covers nothing,
+   and a screen that tall can afford it. Narrower portrait tablets (700–799px, e.g. iPad mini
+   768×1024) keep nowrap: the date itself wraps to two lines there, so the row already sits
+   below the avatars, and wrapping it instead stacks three lines and steals so much height
+   that Skolan/Bil no longer fit even shrunk to 70 % (screens 3/5). */
+@media (min-width: 1000px) and (min-height: 600px), (min-width: 900px) and (min-height: 900px), (min-width: 700px) and (max-width: 799px) and (min-height: 900px) {
   .board-header .sub {
     flex-wrap: nowrap;
     min-width: 0;
