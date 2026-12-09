@@ -347,12 +347,27 @@ export async function axfoodLoginHttp(site: AxfoodSite, username: string, passwo
   return cookies;
 }
 
+/**
+ * A cart line's quantity as text. Weight lines come back in grams with the unit
+ * "kg" (2 kg of mince is quantity 2000, unit kg), so a whole number of ten or
+ * more in kg is grams and is shown as g or kg. Piece lines pass through as-is.
+ */
+export function axfoodQty(quantity: number | undefined, unit: string | undefined): string {
+  const qty = quantity ?? 1;
+  const name = unit ?? "st";
+  if (name.toLowerCase() === "kg" && Number.isInteger(qty) && qty >= 10) {
+    if (qty < 1000) return `${qty} g`;
+    return `${(qty / 1000).toLocaleString("sv-SE", { maximumFractionDigits: 3 })} kg`;
+  }
+  return `${qty} ${name}`.trim();
+}
+
 /** What is already in the shop's cart (the same cart you see on the shop's own site). */
 export async function axfoodCart(site: AxfoodSite, cookies: string): Promise<{ items: { name: string; qty: string; price?: string }[]; total?: string }> {
   type P = { name?: string; quantity?: number; unit?: { name?: string }; totalPrice?: string };
   const c = await api<{ products?: P[]; totalPrice?: string }>(site, "/axfood/rest/cart", cookies);
   return {
-    items: (c?.products ?? []).filter((p) => p.name).map((p) => ({ name: p.name!, qty: `${p.quantity ?? 1} ${p.unit?.name ?? "st"}`.trim(), price: p.totalPrice })),
+    items: (c?.products ?? []).filter((p) => p.name).map((p) => ({ name: p.name!, qty: axfoodQty(p.quantity, p.unit?.name), price: p.totalPrice })),
     total: c?.totalPrice,
   };
 }
