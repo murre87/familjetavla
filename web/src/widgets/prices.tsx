@@ -49,7 +49,7 @@ export function PriceCard({ prices }: { prices: NonNullable<Dashboard["prices"]>
         ))}
       </div>
       {prices.cheapest && (
-        <b style={{ color: "var(--accent)", fontSize: 15 }}>
+        <b style={{ color: "var(--accent)", fontSize: "var(--t-body)" }}>
           Billigast {prices.cheapest.from}–{prices.cheapest.to} · {fmt(prices.cheapest.avg)} kr
         </b>
       )}

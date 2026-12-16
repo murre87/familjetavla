@@ -303,7 +303,7 @@ export function ScheduleRows({ value, onChange }: { value: string; onChange: (v:
             />
           </div>
           <div className="row gap wrap">
-            <span className="faint" style={{ fontSize: 14 }}>
+            <span className="faint" style={{ fontSize: "var(--t-md)" }}>
               Bara månader (inget valt = hela året):
             </span>
             {MONTHS.map((m, k) => {

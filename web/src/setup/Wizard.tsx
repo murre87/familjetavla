@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Config, ConfigResponse } from "../../../server/src/types";
 import { api, setPin, type PostcodeInfo } from "../api";
 import { Icon } from "../Icon";
-import { useDesign } from "../uiscale";
 import { useDialog } from "../dialog";
 import { navigate } from "../route";
 import { hasUnsavedChanges } from "./dirty";
@@ -75,9 +74,8 @@ export function Wizard({ initial, startStep, onDone }: { initial: ConfigResponse
   // "Till tavlan" with edits that were never saved asks first instead of dropping them.
   const [leaving, setLeaving] = useState(false);
   const leavingRef = useDialog(() => setLeaving(false), leaving);
-  // The guide looks like the board: its own design and light/dark, also when it is opened directly (first start,
-  // or a link to #/setup) and not from the board. Before, it then fell back to the classic purple glass.
-  const design = useDesign(cfg.dashboard.design ?? "glass");
+  // The guide looks like the board: light or dark, also when it is opened directly (first start,
+  // or a link to #/setup) and not from the board.
   useEffect(() => {
     const root = document.documentElement;
     let theme: "dark" | "light" = window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark";
@@ -87,9 +85,9 @@ export function Wizard({ initial, startStep, onDone }: { initial: ConfigResponse
     } catch {
       /* private mode */
     }
-    root.dataset.design = design;
+    delete root.dataset.design;
     if (root.dataset.theme !== "dark" && root.dataset.theme !== "light") root.dataset.theme = theme;
-  }, [design]);
+  }, []);
   const visible = STEPS.filter((s) => (!firstRun || s.core || extras.includes(s.id)) && (!s.needsHa || haOk));
   const startIdx = Math.max(0, visible.findIndex((s) => s.id === startStep));
   const [idx, setIdx] = useState(initial.config.setupComplete && !startStep ? visible.length - 1 : startIdx);
@@ -189,11 +187,6 @@ export function Wizard({ initial, startStep, onDone }: { initial: ConfigResponse
 
   return (
     <div className="app-bg">
-      <div className="sky" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </div>
       <div className="wizard">
         <div className="row gap">
           <nav className="steps grow" aria-label="Steg" ref={navRef}>
@@ -260,8 +253,8 @@ export function Wizard({ initial, startStep, onDone }: { initial: ConfigResponse
       </div>
       {leaving && (
         <div className="overlay" onClick={() => setLeaving(false)}>
-          <div ref={leavingRef} tabIndex={-1} className="sheet" role="alertdialog" aria-modal="true" aria-label="Spara ändringarna först?" aria-describedby="wizard-leaving-text" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 460 }}>
-            <h2 style={{ fontSize: 22 }}>Spara ändringarna först?</h2>
+          <div ref={leavingRef} tabIndex={-1} className="sheet sheet-sm" role="alertdialog" aria-modal="true" aria-label="Spara ändringarna först?" aria-describedby="wizard-leaving-text" onClick={(e) => e.stopPropagation()}>
+            <h2 style={{ fontSize: "var(--t-title)" }}>Spara ändringarna först?</h2>
             <p className="muted" id="wizard-leaving-text">
               Du har ändringar som inte är sparade. Går du till tavlan utan att spara försvinner de.
             </p>

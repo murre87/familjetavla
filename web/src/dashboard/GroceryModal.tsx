@@ -50,7 +50,7 @@ export function GroceryModal({ storeId, onClose, onDone }: { storeId?: string; o
     <div className="overlay" onClick={onClose}>
       <div ref={dialogRef} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label="Skicka till butik" onClick={(e) => e.stopPropagation()}>
         <div className="card-head">
-          <h2 style={{ fontSize: 24 }}>Skicka till {store || "butiken"}</h2>
+          <h2 style={{ fontSize: "var(--t-3xl)" }}>Skicka till {store || "butiken"}</h2>
           <button className="btn icon" aria-label="Stäng" onClick={onClose}>
             <Icon name="x" />
           </button>
@@ -113,7 +113,7 @@ export function GroceryModal({ storeId, onClose, onDone }: { storeId?: string; o
             </button>
           </div>
         )}
-        <p className="faint" style={{ fontSize: 13 }}>
+        <p className="faint" style={{ fontSize: "var(--t-meta)" }}>
           Varorna läggs i din varukorg. Leveranstid och betalning väljer du själv i butikens app.
         </p>
       </div>

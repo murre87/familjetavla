@@ -1,5 +1,14 @@
 # Ändringar
 
+## Kommande
+
+**Ett utseende för alla: det klassiska glasutseendet är borttaget.** Tavlan har nu samma lugna, platta design i ljust och mörkt tema, på e-ink och i spegel – det går inte längre att välja "Klassisk" under Inställningar eller Aa-knappen. Hade du valt klassiskt landar tavlan automatiskt i det platta utseendet; dina val av vilka kort som visas på startsidan följer med (Nu, Maten och Veckan följer sina kort, Idag och raden längst ner sina delar). Temperaturer i raden längst ner följer nu valet under **Inställningar → Startskärm** – slå på **Temperaturer** där om de saknas. Rutorna ordnas som förut genom att hålla inne en ruta.
+
+- **Tomma sidor säger varför.** Bil, Ljus, Hus och Grafer utan data visar nu vad som saknas och var det ställs in, i stället för en tom sida. Samma sak för rutor på startsidan.
+- **Texten krymper inte längre till oläsbar.** Rutor och sidor rullar i stället för att krympa under läsbar storlek.
+- **PDF:er går att läsa på riktigt.** I helskärmsvyn finns zoomknappar (100–400 %) och texten går att markera och kopiera.
+- **Mörkt tema:** avdelare och staplar syns tydligare; text och personfärger klarar kontrastkraven i alla teman.
+
 ## 0.36.0
 
 En stor omgång med ny koppling, säkerhet, tillgänglighet och många småfixar.

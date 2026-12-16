@@ -11,7 +11,7 @@ import { Attachments, isBoardFile } from "./Attachments";
 import { RichText } from "./RichText";
 import { goBack, goHome, navigate } from "../route";
 import type { Actions } from "./Dashboard";
-import { Week, renderWidget } from "./Home";
+import { Week, renderWidget } from "./Week";
 import { Custody } from "../widgets/custody";
 import { Reminders } from "../widgets/reminders";
 import { Shopping } from "../widgets/shopping";
@@ -52,25 +52,30 @@ export function PageBar({ title, gearId }: { title: string; gearId?: string }) {
   );
 }
 
-/** `flat`: the new design is on (flat, and a light or dark theme – e-ink and mirror keep the old fitting). */
-export function DetailPage({ page, data, actions, flat = false }: { page: PageId; data: Dashboard; actions: Actions; flat?: boolean }) {
-  // The new design never shrinks a page to make it fit (the text got too small to read): it scrolls, at the size the page's cog says.
+export function DetailPage({ page, data, actions }: { page: PageId; data: Dashboard; actions: Actions }) {
+  // A page never shrinks to make it fit (the text got too small to read): it scrolls, at the size the page's cog says.
   const { prefs } = usePagePrefs();
   return (
     <main className="detail-page">
       <PageBar title={PAGE_TITLES[page]} gearId={`page:${page}`} />
-      <Fit className="detail-body" deps={[data, page]} noShrink={flat} base={prefs[`page:${page}`]?.size ?? 1}>
+      <Fit className="detail-body" deps={[data, page]} noShrink base={prefs[`page:${page}`]?.size ?? 1}>
         {page === "maten" && <MealsPage data={data} actions={actions} />}
         {page === "skolan" && <SchoolPage data={data} actions={actions} />}
         {page === "komihag" && <Reminders items={data.reminders} food={data.schoolFood} data={data} actions={actions} showEmpty />}
         {page === "inkop" && <Shopping data={data} actions={actions} />}
         {page === "hososs" && <CustodyPage data={data} />}
         {page === "veckan" && <CalendarPage data={data} actions={actions} />}
-        {page === "kort" && (
-          <div className="cards-grid">
-            {data.home.filter((w) => w.on && w.id !== "now" && w.id !== "week").map((w) => renderWidget(w.id, data, actions, true))}
-          </div>
-        )}
+        {page === "kort" &&
+          (data.home.some((w) => w.on && w.id !== "now" && w.id !== "week") ? (
+            <div className="cards-grid">
+              {data.home.filter((w) => w.on && w.id !== "now" && w.id !== "week").map((w) => renderWidget(w.id, data, actions, true))}
+            </div>
+          ) : (
+            <section className="card empty-state">
+              <h2>Inga kort valda ännu</h2>
+              <p>Här samlas korten ni slagit på under Inställningar → Startskärm. Slå på ett kort där, så dyker det upp här och på startsidan.</p>
+            </section>
+          ))}
       </Fit>
     </main>
   );
@@ -79,6 +84,12 @@ export function DetailPage({ page, data, actions, flat = false }: { page: PageId
 export function MealsPage({ data, actions }: { data: Dashboard; actions: Actions }) {
   return (
     <div className="stack">
+      {data.meals.length === 0 && (
+        <section className="card empty-state">
+          <h2>Ingen mat att visa ännu</h2>
+          <p>Skollunch och middagar dyker upp här när skolan är kopplad eller middagarna är planerade. Planera veckans middagar med knappen nedan.</p>
+        </section>
+      )}
       <div className="meals-grid">
       {data.meals.map((m) => (
         <section className="card meal-day-card" key={m.dayKey}>
@@ -123,17 +134,17 @@ export function TaskSheet({ task, child, onClose }: { task: Task; child: string;
   return (
     <OnTop>
     <div className="overlay" onClick={onClose}>
-      <div ref={dialogRef} tabIndex={-1} className="sheet task-sheet" role="dialog" aria-modal="true" aria-label={task.title} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 680 }}>
+      <div ref={dialogRef} tabIndex={-1} className="sheet sheet-lg task-sheet" role="dialog" aria-modal="true" aria-label={task.title} onClick={(e) => e.stopPropagation()}>
         <div className="row gap">
           <span className={`task-kind kind-${task.kind}`}>{KIND_LABEL[task.kind]}</span>
-          <h2 className="grow" style={{ fontSize: 24 }}>
+          <h2 className="grow" style={{ fontSize: "var(--t-3xl)" }}>
             {task.title}
           </h2>
           <button className="btn icon" aria-label="Stäng" onClick={onClose}>
             <Icon name="x" />
           </button>
         </div>
-        <div className="row gap" style={{ fontSize: 17 }}>
+        <div className="row gap" style={{ fontSize: "var(--t-strong)" }}>
           <Icon name="event" size={20} />
           <span>
             {child} · {task.label[0].toUpperCase() + task.label.slice(1)}
@@ -186,16 +197,16 @@ export function NewsSheet({ n, data, actions, onClose }: { n: News; data: Dashbo
   return (
     <OnTop>
     <div className="overlay" onClick={onClose}>
-      <div ref={dialogRef} tabIndex={-1} className="sheet news-sheet" role="dialog" aria-modal="true" aria-label={n.title} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 720 }}>
+      <div ref={dialogRef} tabIndex={-1} className="sheet sheet-lg news-sheet" role="dialog" aria-modal="true" aria-label={n.title} onClick={(e) => e.stopPropagation()}>
         <div className="row gap" style={{ alignItems: "flex-start" }}>
-          <h2 className="grow" style={{ fontSize: 24 }}>
+          <h2 className="grow" style={{ fontSize: "var(--t-3xl)" }}>
             {n.title}
           </h2>
           <button className="btn icon" aria-label="Stäng" onClick={onClose}>
             <Icon name="x" />
           </button>
         </div>
-        <div className="row gap wrap muted" style={{ fontSize: 16 }}>
+        <div className="row gap wrap muted" style={{ fontSize: "var(--t-lg)" }}>
           {n.who && (
             <span className="row gap" style={{ gap: 6 }}>
               <span className="dot" style={{ background: n.color }} /> {n.who}
@@ -299,9 +310,9 @@ function SchoolNewsCard({ data, actions }: { data: Dashboard; actions: Actions }
       {list && (
         <OnTop>
           <div className="overlay" onClick={() => setList(false)}>
-            <div ref={listRef} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label="Nyheter från skolan" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 720 }}>
+            <div ref={listRef} tabIndex={-1} className="sheet sheet-lg" role="dialog" aria-modal="true" aria-label="Nyheter från skolan" onClick={(e) => e.stopPropagation()}>
               <div className="row gap">
-                <h2 className="grow" style={{ fontSize: 24 }}>
+                <h2 className="grow" style={{ fontSize: "var(--t-3xl)" }}>
                   Från skolan
                 </h2>
                 <button className="btn icon" aria-label="Stäng" onClick={() => setList(false)}>

@@ -1,126 +1,10 @@
 /*
- * Familjetavla – design 2026 (see docs/DESIGN.md)
- * Layout: a living sky behind glass. Bento grid on the wall: a big "Nu" zone, the week,
- * and a side column – read at 3 m. Dark at dusk/night, light at dawn/day ("dygnsfärger").
+ * Familjetavla – designsystem A (issue #118): ett enda, platt system.
+ * Tokens (färg/text/hörn/luft per tema) ligger i tokens.css; här är bas och
+ * komponenter, i layout.css startsidans och sidornas layout. Samma layout i
+ * ljust, mörkt, e-ink och spegel – tema väljs med data-theme, och regler som
+ * bara gäller ett tema skopas med [data-theme="…"].
  */
-
-/* ---------- Tokens ---------- */
-:root,
-[data-theme="dark"] {
-  --font-display: "Bricolage Grotesque", "Manrope", system-ui, sans-serif;
-  --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
-
-  --bg-solid: #0f1330;
-  --text: #f3f4fb;
-  --muted: #bcc0da;
-  --faint: #9196b6;
-
-  /* Liquid glass */
-  --glass: rgba(255, 255, 255, 0.075);
-  --glass-strong: rgba(255, 255, 255, 0.12);
-  --glass-edge: rgba(255, 255, 255, 0.16);
-  --glass-hi: rgba(255, 255, 255, 0.28);
-  --glass-shine: rgba(255, 255, 255, 0.14);
-  --shadow: rgba(4, 6, 24, 0.35);
-  --blur: 28px;
-
-  --control: rgba(255, 255, 255, 0.09);
-  --control-border: rgba(255, 255, 255, 0.15);
-  --row: rgba(255, 255, 255, 0.045);
-  --chip: rgba(255, 255, 255, 0.09);
-  --bar: rgba(255, 255, 255, 0.22);
-
-  --accent: #3be6a7;
-  --on-accent: #062a1d;
-  --accent-soft: rgba(59, 230, 167, 0.14);
-  --blue: #93d0ff;
-  --blue-soft: rgba(90, 184, 255, 0.18);
-  --amber: #ffd166;
-  --amber-soft: rgba(255, 196, 70, 0.18);
-  --danger: #ff9db0;
-  --jul: #ff7a88; /* Christmas red, bright enough on dark cards (AA) */
-  --card-border: rgba(255, 255, 255, 0.15);
-
-  /* Sky (overridden per phase below) */
-  --sky-0: #0d1030;
-  --sky-1: #3d2449;
-  --sky-2: #1b2a6b;
-  --sky-3: #4a2a7a;
-
-  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  color-scheme: dark;
-}
-
-[data-theme="light"] {
-  --bg-solid: #eef4fb;
-  --text: #0f1729;
-  --muted: #475570;
-  --faint: #5b6882; /* kontrast minst 4,5:1 mot bakgrunden (WCAG AA) */
-
-  --glass: rgba(255, 255, 255, 0.55);
-  --glass-strong: rgba(255, 255, 255, 0.72);
-  --glass-edge: rgba(255, 255, 255, 0.85);
-  --glass-hi: rgba(255, 255, 255, 1);
-  --glass-shine: rgba(255, 255, 255, 0.7);
-  --shadow: rgba(40, 70, 110, 0.14);
-
-  --control: rgba(255, 255, 255, 0.82);
-  --control-border: rgba(15, 23, 41, 0.1);
-  --row: rgba(255, 255, 255, 0.5);
-  --chip: rgba(15, 23, 41, 0.06);
-  --bar: rgba(15, 23, 41, 0.16);
-
-  --accent: #077a55; /* mörkare grön i ljust tema: text i accentfärg når 4,5:1 */
-  --on-accent: #ffffff;
-  --accent-soft: rgba(7, 122, 85, 0.12);
-  --blue: #1d6aac;
-  --blue-soft: rgba(29, 106, 172, 0.12);
-  --amber: #8a5600; /* dark enough for AA even on an amber tint */
-  --amber-soft: rgba(245, 170, 30, 0.2);
-  --danger: #c22e49;
-  --jul: #c02a3c; /* Christmas red, dark enough on light cards (AA) */
-  --card-border: rgba(15, 23, 41, 0.1);
-
-  --sky-0: #cfe9f7;
-  --sky-1: #a8d8f2;
-  --sky-2: #e6f3ff;
-  --sky-3: #ffe2c7;
-  color-scheme: light;
-}
-
-/* Living sky per time of day */
-[data-theme="light"][data-phase="dawn"] {
-  --sky-0: #f9e1d6;
-  --sky-1: #ffc9a8;
-  --sky-2: #d9d2f5;
-  --sky-3: #fff1d6;
-}
-[data-theme="light"][data-phase="day"] {
-  --sky-0: #cfe8f7;
-  --sky-1: #9fd3f1;
-  --sky-2: #eaf5ff;
-  --sky-3: #d7f0e6;
-}
-[data-theme="dark"][data-phase="dusk"] {
-  --sky-0: #1a1438;
-  --sky-1: #7a3b5c;
-  --sky-2: #2c2a72;
-  --sky-3: #b0603e;
-}
-[data-theme="dark"][data-phase="night"] {
-  --sky-0: #090c26;
-  --sky-1: #2b1f52;
-  --sky-2: #12235e;
-  --sky-3: #3b2366;
-}
-/* Weather tints the sky */
-[data-sky="cloudy"],
-[data-sky="rain"],
-[data-sky="snow"],
-[data-sky="fog"] {
-  --sky-3: color-mix(in srgb, var(--sky-0) 70%, #8890a8);
-}
 
 /* ---------- Base ---------- */
 * {
@@ -209,7 +93,7 @@ a {
 }
 .error-text {
   color: var(--danger);
-  font-size: 15px;
+  font-size: var(--t-body);
 }
 .sr-only {
   position: absolute;
@@ -229,123 +113,28 @@ a {
   outline: none;
 }
 
-/* ---------- Living sky ---------- */
-.app-bg {
-  position: relative;
-  min-height: calc(100 * var(--vh1));
-  isolation: isolate;
-}
-.sky {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  background: var(--sky-0);
-  transition: background 2s var(--ease);
-}
-.sky i {
-  position: absolute;
-  width: 70vmax;
-  height: 70vmax;
-  border-radius: 50%;
-  filter: blur(80px);
-  opacity: 0.85;
-  transition: background 2s var(--ease);
-  animation: drift 38s ease-in-out infinite alternate;
-}
-.sky i:nth-child(1) {
-  background: var(--sky-1);
-  top: -30vmax;
-  left: -20vmax;
-}
-.sky i:nth-child(2) {
-  background: var(--sky-2);
-  bottom: -35vmax;
-  right: -25vmax;
-  animation-duration: 46s;
-  animation-direction: alternate-reverse;
-}
-.sky i:nth-child(3) {
-  background: var(--sky-3);
-  top: 20vh;
-  left: 35vw;
-  width: 45vmax;
-  height: 45vmax;
-  opacity: 0.45;
-  animation-duration: 54s;
-}
-@keyframes drift {
-  to {
-    transform: translate(8vw, 6vh) scale(1.12);
-  }
-}
-/* Rain and snow as a soft overlay */
-.sky::after {
-  content: "";
-  position: absolute;
-  inset: -20% 0 0;
-  opacity: 0;
-  transition: opacity 2s;
-}
-[data-sky="rain"] .sky::after {
-  opacity: 0.22;
-  background: repeating-linear-gradient(105deg, transparent 0 22px, rgba(255, 255, 255, 0.55) 22px 23px, transparent 23px 46px);
-  background-size: 120px 120px;
-  animation: rain 0.9s linear infinite;
-}
-[data-sky="snow"] .sky::after {
-  opacity: 0.5;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.9) 1.5px, transparent 2px), radial-gradient(rgba(255, 255, 255, 0.6) 1px, transparent 1.5px);
-  background-size: 90px 90px, 55px 55px;
-  animation: snow 9s linear infinite;
-}
-@keyframes rain {
-  to {
-    background-position: -40px 120px;
-  }
-}
-@keyframes snow {
-  to {
-    background-position: 30px 90px, -20px 55px;
-  }
-}
-
-/* ---------- Glass cards ---------- */
+/* ---------- Kort ---------- */
 .card {
   position: relative;
-  border-radius: 28px;
-  padding: 20px 22px;
-  background: var(--glass);
-  border: 1px solid var(--glass-edge);
-  box-shadow: inset 0 1px 0 var(--glass-hi), 0 12px 32px -12px var(--shadow);
-  backdrop-filter: blur(var(--blur)) saturate(170%);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(170%);
+  border-radius: var(--r-card);
+  padding: var(--pad);
+  background: var(--surface);
+  border: 1px solid var(--line);
   display: flex;
   flex-direction: column;
   gap: 14px;
   min-width: 0;
   overflow: hidden;
-  animation: rise 0.6s var(--ease) both;
-}
-/* Specular highlight – light catching the top-left edge of the glass */
-.card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  background: radial-gradient(120% 60% at 0% 0%, var(--glass-shine), transparent 45%);
-  mix-blend-mode: soft-light;
 }
 .card > * {
   position: relative;
 }
 .card.strong {
-  background: var(--glass-strong);
+  background: var(--surface-strong);
 }
 .card h2 {
   font-family: var(--font-display);
-  font-size: 21px;
+  font-size: var(--t-title);
   font-weight: 650;
   letter-spacing: -0.2px;
 }
@@ -362,21 +151,35 @@ a {
   }
 }
 
-/* ---------- Controls ---------- */
-.btn {
-  min-height: 48px;
-  padding: 0 18px;
-  border-radius: 999px;
-  border: 1px solid var(--control-border);
+/* ---------- Kontroller: en bas för alla knappar ----------
+   .btn är grunden; .seg-btn/.chip-btn är val i en rad, .big-btn/.light-btn
+   stora tryckytor och .hf-pill (layout.css) raden längst ner på startsidan.
+   Alla delar samma kant, yta, hörn, textstorlek och tryckkänsla härifrån –
+   varianterna ändrar bara storlek och inriktning. .chip är en etikett,
+   ingen knapp, och behåller pillerformen. */
+.btn,
+.seg-btn,
+.chip-btn,
+.big-btn,
+.light-btn {
+  border: 1px solid var(--line);
   background: var(--control);
+  color: var(--text);
+  border-radius: var(--r-btn);
+  font: inherit;
+  font-size: var(--t-lg);
   font-weight: 650;
-  font-size: 16px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: inset 0 1px 0 var(--glass-hi);
+  white-space: nowrap;
+  cursor: pointer;
   transition: transform 0.35s var(--spring), background 0.25s, color 0.25s;
+}
+.btn {
+  min-height: 48px;
+  padding: 0 18px;
 }
 a.btn {
   text-decoration: none;
@@ -403,13 +206,13 @@ a.btn {
 .btn.small {
   min-height: 40px;
   padding: 0 14px;
-  font-size: 14px;
+  font-size: var(--t-md);
 }
 .btn.icon {
   width: 56px;
   height: 56px;
   padding: 0;
-  border-radius: 50%;
+  border-radius: var(--r-round);
 }
 .btn.selected {
   color: var(--accent);
@@ -421,9 +224,9 @@ a.btn {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: 1px solid var(--control-border);
-  font-size: 14px;
+  font-size: var(--t-md);
   color: var(--muted);
 }
 .chip.on {
@@ -446,7 +249,7 @@ a.btn {
 .dot {
   width: 10px;
   height: 10px;
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   flex: none;
 }
 
@@ -455,19 +258,19 @@ a.btn {
   width: 30px;
   height: 30px;
   flex: none;
-  border-radius: 50%;
+  border-radius: var(--r-round);
   display: grid;
   place-items: center;
   font-family: var(--font-display);
   font-weight: 750;
-  font-size: 14px;
-  color: #0f1330;
+  font-size: var(--t-md);
+  color: var(--c-avatar-ink);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--bg-solid) 40%, transparent);
 }
 .avatar.lg {
   width: 44px;
   height: 44px;
-  font-size: 19px;
+  font-size: var(--t-xl);
 }
 .avatar.away {
   /* Away is shown by draining the colour, not by fading the whole avatar: opacity took
@@ -494,7 +297,7 @@ a.btn {
   width: 30px;
   height: 30px;
   flex: none;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   display: grid;
   place-items: center;
 }
@@ -507,13 +310,13 @@ a.btn {
   min-width: 0;
 }
 .field > span {
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 650;
   color: var(--muted);
 }
 .field small {
   color: var(--faint);
-  font-size: 14px;
+  font-size: var(--t-md);
   line-height: 1.4;
 }
 .input,
@@ -522,10 +325,10 @@ a.btn {
 .field textarea {
   min-height: 48px;
   padding: 10px 16px;
-  border-radius: 16px;
+  border-radius: var(--r-card);
   border: 1px solid var(--control-border);
   background: var(--control);
-  font-size: 16px;
+  font-size: var(--t-lg);
   width: 100%;
 }
 .field input:focus,
@@ -539,7 +342,7 @@ a.btn {
   align-items: center;
   gap: 12px;
   min-height: 44px;
-  font-size: 16px;
+  font-size: var(--t-lg);
 }
 .check input {
   width: 22px;
@@ -563,7 +366,7 @@ a.btn {
 .switch span {
   position: absolute;
   inset: 5px 0;
-  border-radius: 17px;
+  border-radius: var(--r-lg);
   background: var(--chip);
   border: 1px solid var(--control-border);
   transition: background 0.2s;
@@ -575,7 +378,7 @@ a.btn {
   left: 4px;
   width: 24px;
   height: 24px;
-  border-radius: 12px;
+  border-radius: var(--r-btn);
   background: var(--faint);
   transition: transform 0.4s var(--spring), background 0.2s;
 }
@@ -646,7 +449,7 @@ a.btn {
 }
 .board-header .board-date {
   font-family: var(--font-display);
-  font-size: clamp(26px, 3.2vw, 36px);
+  font-size: var(--t-date);
   font-weight: 700;
   letter-spacing: -0.8px;
   display: flex;
@@ -654,7 +457,7 @@ a.btn {
   gap: 12px;
 }
 .board-header .sub {
-  font-size: 16px;
+  font-size: var(--t-lg);
   color: var(--muted);
   margin-top: 6px;
   display: flex;
@@ -664,7 +467,7 @@ a.btn {
 }
 .clock {
   font-family: var(--font-display);
-  font-size: clamp(56px, 7.5vw, 104px);
+  font-size: var(--t-clock);
   font-weight: 600;
   font-variation-settings: "wdth" 75, "opsz" 96;
   line-height: 0.9;
@@ -679,7 +482,7 @@ a.btn {
 .status-dot {
   width: 12px;
   height: 12px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   background: var(--accent);
   box-shadow: 0 0 0 4px var(--accent-soft);
 }
@@ -695,13 +498,11 @@ a.btn {
   transform: translate(-50%, var(--pull, -80px));
   width: 44px;
   height: 44px;
-  border-radius: 50%;
+  border-radius: var(--r-round);
   display: grid;
   place-items: center;
-  background: var(--glass-strong);
-  border: 1px solid var(--glass-edge);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: var(--surface-strong);
+  border: 1px solid var(--line);
   color: var(--accent);
   transition: transform 0.3s var(--spring);
 }
@@ -714,47 +515,12 @@ a.btn {
   }
 }
 
-/* ---------- Home: bento ---------- */
-.home-grid {
-  display: grid;
-  gap: 18px;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "now" "side" "week" "left";
-}
-.area-now {
-  grid-area: now;
-}
-.area-left {
-  grid-area: left;
-}
-.area-week {
-  grid-area: week;
-}
-.area-side {
-  grid-area: side;
-}
-@media (min-width: 700px) {
-  .home-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "now now" "week week" "side left";
-  }
-}
-@media (min-width: 1000px) and (min-height: 600px) {
-  .home-grid {
-    grid-template-columns: minmax(220px, 0.85fr) minmax(0, 1.3fr) minmax(220px, 0.85fr);
-    grid-template-areas: "now now side" "left week side";
-    grid-template-rows: auto 1fr;
-  }
-}
-.col,
+/* ---------- Startsidan ---------- */
 .fit-inner {
   display: flex;
   flex-direction: column;
   gap: 18px;
   min-width: 0;
-}
-.fit-inner > .wsize > * {
-  flex-shrink: 0;
 }
 
 /* Tablets (iPad, Android, both ways round): no page scrolling anywhere – the board, its pages and
@@ -773,14 +539,11 @@ a.btn {
     display: flex;
     flex-direction: column;
   }
-  .tab-page > .home-grid,
+  .tab-page > .hf,
   .tab-page > .tab-body,
   .detail-page > .detail-body {
     flex: 1;
     min-height: 0;
-  }
-  .tab-page > .home-grid {
-    grid-template-rows: auto minmax(0, 1fr);
   }
   .fit {
     min-height: 0;
@@ -793,13 +556,9 @@ a.btn {
   }
   /* Only when even the smallest readable size doesn't fit: fade the bottom edge as a scroll hint. */
   .fit.fit-overflow {
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to bottom, var(--c-black) calc(100% - 28px), transparent);
   }
-  .home-grid > .col {
-    padding: 2px 2px 8px;
-    margin: -2px -2px 0;
-  }
-  .home-grid > .area-week {
+  .hf > .area-week {
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -809,157 +568,6 @@ a.btn {
     flex: 1;
   }
 }
-@media (min-width: 700px) and (max-width: 999px) and (min-height: 900px) {
-  /* Portrait tablet: Nu across the top, the week down the left half, the cards down the right. */
-  .tab-page > .home-grid {
-    grid-template-areas: "now now" "week side" "week left";
-    grid-template-rows: auto minmax(0, 1.4fr) minmax(0, 1fr);
-  }
-}
-
-/* Nu-zonen */
-.now {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 18px 28px;
-  align-items: start;
-  padding: 24px 28px;
-}
-@media (max-width: 640px) {
-  .now {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.now-headline {
-  font-family: var(--font-display);
-  font-size: clamp(30px, 3.6vw, 44px);
-  font-weight: 700;
-  letter-spacing: -1px;
-  line-height: 1.05;
-}
-.now-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 14px;
-}
-.now-item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 12px;
-  border-radius: 20px;
-  background: var(--row);
-  border: 1px solid transparent;
-  text-align: left;
-  width: 100%;
-  transition: transform 0.35s var(--spring);
-}
-.now-item:active {
-  transform: scale(0.98);
-}
-.now-item .evt-ico {
-  width: 46px;
-  height: 46px;
-  border-radius: 15px;
-}
-.now-item .time {
-  font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 650;
-  font-variation-settings: "wdth" 80;
-  font-variant-numeric: tabular-nums;
-  min-width: 84px;
-}
-.now-item .what {
-  font-size: 19px;
-  font-weight: 650;
-  line-height: 1.2;
-}
-.now-item .when {
-  font-size: 14px;
-  color: var(--muted);
-}
-.now-item.first {
-  background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
-}
-.weather-now {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-  text-align: right;
-}
-@media (max-width: 640px) {
-  .weather-now {
-    align-items: flex-start;
-    text-align: left;
-    flex-direction: row;
-    gap: 14px;
-  }
-}
-.weather-now .temp {
-  font-family: var(--font-display);
-  font-size: clamp(56px, 6vw, 84px);
-  font-weight: 600;
-  font-variation-settings: "wdth" 75;
-  line-height: 0.95;
-  letter-spacing: -2px;
-}
-.weather-now .sky-ico {
-  color: var(--amber);
-}
-/* Sunrise to sunset as a bow under the weather. */
-.sun-arc {
-  width: 112px;
-  margin-top: 4px;
-}
-.sun-arc svg {
-  width: 100%;
-  height: auto;
-  display: block;
-  overflow: visible;
-}
-.sa-horizon {
-  stroke: var(--faint);
-  stroke-opacity: 0.5;
-  stroke-width: 1.5;
-}
-.sa-track {
-  fill: none;
-  stroke: var(--faint);
-  stroke-opacity: 0.5;
-  stroke-width: 2;
-  stroke-dasharray: 3 4;
-}
-.sa-done {
-  fill: none;
-  stroke: var(--amber);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-}
-.sa-sun {
-  fill: var(--amber);
-  filter: drop-shadow(0 0 5px var(--amber));
-}
-.sun-arc.night .sa-track {
-  stroke-opacity: 0.3;
-}
-.sa-times {
-  display: flex;
-  justify-content: space-between;
-  font-size: 14px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-@media (max-width: 640px) {
-  .sun-arc {
-    margin-top: 0;
-    align-self: center;
-  }
-}
-
 .reminder {
   display: flex;
   align-items: center;
@@ -969,7 +577,7 @@ a.btn {
   width: 44px;
   height: 44px;
   flex: none;
-  border-radius: 14px;
+  border-radius: var(--r-card);
   display: grid;
   place-items: center;
 }
@@ -990,12 +598,12 @@ a.btn {
   color: var(--muted);
 }
 .reminder b {
-  font-size: 17px;
+  font-size: var(--t-strong);
   font-weight: 650;
   display: block;
 }
 .reminder small {
-  font-size: 14px;
+  font-size: var(--t-md);
   color: var(--muted);
 }
 
@@ -1005,7 +613,7 @@ a.btn {
   gap: 18px;
 }
 .eyebrow {
-  font-size: 13px;
+  font-size: var(--t-meta);
   font-weight: 750;
   color: var(--muted);
   text-transform: uppercase;
@@ -1033,7 +641,7 @@ a.btn {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  font-size: 14px;
+  font-size: var(--t-md);
   color: var(--muted);
 }
 .legend span {
@@ -1051,7 +659,7 @@ a.btn {
   align-items: center;
   gap: 16px;
   padding: 10px 14px;
-  border-radius: 20px;
+  border-radius: var(--r-lg);
   border: 1px solid transparent;
   background: var(--row);
   min-height: 60px;
@@ -1066,10 +674,10 @@ a.btn {
 }
 .day.big .day-name b {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--t-title);
 }
 .day.big .event {
-  font-size: 17px;
+  font-size: var(--t-strong);
   padding: 8px 14px 8px 8px;
 }
 .day-name {
@@ -1078,11 +686,11 @@ a.btn {
 }
 .day-name b {
   display: block;
-  font-size: 17px;
+  font-size: var(--t-strong);
   font-weight: 700;
 }
 .day-name small {
-  font-size: 14px;
+  font-size: var(--t-md);
   color: var(--muted);
 }
 .events {
@@ -1097,10 +705,10 @@ a.btn {
   gap: 8px;
   min-height: 44px;
   padding: 6px 12px 6px 6px;
-  border-radius: 22px; /* inte 999: en rad som bryts i två ska inte bli en kapsel som klipper texten */
+  border-radius: var(--r-xl); /* inte 999: en rad som bryts i två ska inte bli en kapsel som klipper texten */
   background: var(--chip);
   border: 1px solid transparent;
-  font-size: 15px;
+  font-size: var(--t-body);
   max-width: 100%;
   text-align: left;
   transition: transform 0.35s var(--spring), background 0.2s;
@@ -1111,7 +719,7 @@ a.btn {
 .event .evt-ico {
   width: 28px;
   height: 28px;
-  border-radius: 50%;
+  border-radius: var(--r-round);
 }
 .event .t {
   font-weight: 750;
@@ -1156,7 +764,7 @@ a.btn {
   }
   .event {
     flex-wrap: wrap;
-    border-radius: 20px;
+    border-radius: var(--r-lg);
   }
   .event .title {
     /* Wide enough to read a long name ("Match: IF Hallby HK Blå – IK Sävehof 1 …"): the extras wrap to their own line instead of squeezing it. */
@@ -1173,11 +781,11 @@ a.btn {
 .event .avatar {
   width: 22px;
   height: 22px;
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 .empty-day {
   color: var(--faint);
-  font-size: 14px;
+  font-size: var(--t-md);
 }
 
 .shop-item {
@@ -1185,7 +793,7 @@ a.btn {
   align-items: center;
   gap: 12px;
   min-height: 46px;
-  font-size: 17px;
+  font-size: var(--t-strong);
 }
 .shop-item input {
   width: 24px;
@@ -1218,7 +826,7 @@ a.btn {
   left: 0;
   right: 0;
   display: block;
-  border-radius: 4px;
+  border-radius: var(--r-bar);
   background: var(--bar);
   min-height: 4px;
   transform-origin: bottom;
@@ -1229,7 +837,7 @@ a.btn {
   gap: 1px;
 }
 .bars.quarter i {
-  border-radius: 2px;
+  border-radius: var(--r-bar);
 }
 /* A negative price: striped accent below the zero line. The stripes (not just
    the colour) say "below zero", so it also reads on e-ink and in mirror. */
@@ -1274,50 +882,41 @@ a.btn {
 .axis {
   display: flex;
   justify-content: space-between;
-  font-size: 13px;
+  font-size: var(--t-meta);
   color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
 .big-num {
   font-family: var(--font-display);
-  font-size: 34px;
+  font-size: var(--t-5xl);
   font-weight: 650;
   font-variation-settings: "wdth" 85;
   font-variant-numeric: tabular-nums;
 }
 .big-num small {
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 650;
   color: var(--muted);
   margin-left: 4px;
 }
 .meter {
   height: 10px;
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   background: var(--chip);
   overflow: hidden;
 }
 .meter div {
   height: 10px;
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   background: linear-gradient(90deg, var(--accent), var(--blue));
   transition: width 1s var(--ease);
 }
 .light-btn {
   min-height: 58px;
-  border-radius: 20px;
-  border: 1px solid var(--control-border);
-  background: var(--control);
-  font-weight: 650;
-  font-size: 16px;
+  border-radius: var(--r-lg);
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
   padding: 0 10px;
-  box-shadow: inset 0 1px 0 var(--glass-hi);
-  transition: transform 0.35s var(--spring), background 0.3s, color 0.3s, box-shadow 0.4s;
 }
 /* A room's lamps: one row each – switch on the left, dimmer on the right when it can dim. */
 .lamp-list {
@@ -1380,12 +979,12 @@ a.btn {
   background: var(--amber-soft);
   border-color: color-mix(in srgb, var(--amber) 50%, transparent);
   color: var(--amber);
-  box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 28px -6px color-mix(in srgb, var(--amber) 70%, transparent);
+  box-shadow: 0 0 28px -6px color-mix(in srgb, var(--amber) 70%, transparent);
   animation: glow 0.6s var(--ease);
 }
 @keyframes glow {
   from {
-    box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0 color-mix(in srgb, var(--amber) 80%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--amber) 80%, transparent);
   }
 }
 .light-btn.offline {
@@ -1446,7 +1045,7 @@ a.btn {
 }
 .station-btn img {
   flex: none;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   object-fit: contain;
 }
 .station-btn:disabled {
@@ -1459,12 +1058,12 @@ a.btn {
 }
 .stats small {
   display: block;
-  font-size: 14px;
+  font-size: var(--t-md);
   color: var(--muted);
 }
 .stats b {
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: var(--t-3xl);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
@@ -1476,13 +1075,11 @@ a.btn {
   transform: translateX(-50%);
   bottom: max(14px, env(safe-area-inset-bottom));
   width: min(820px, calc(100% - 24px));
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   padding: 8px;
-  background: var(--glass-strong);
-  border: 1px solid var(--glass-edge);
-  box-shadow: inset 0 1px 0 var(--glass-hi), 0 18px 40px -14px var(--shadow);
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  background: var(--surface-strong);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 40px -14px var(--shadow);
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -1491,7 +1088,7 @@ a.btn {
 }
 .tabbar button {
   min-height: 58px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: none;
   background: transparent;
   color: var(--muted);
@@ -1500,7 +1097,7 @@ a.btn {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 650;
   transition: transform 0.35s var(--spring), background 0.3s, color 0.3s;
 }
@@ -1579,26 +1176,22 @@ a.btn {
 }
 .big-btn {
   min-height: 72px;
-  border-radius: 22px;
-  border: 1px solid var(--control-border);
-  background: var(--control);
-  font-family: var(--font-display);
-  font-size: 21px;
+  border-radius: var(--r-lg);
+  font-size: var(--t-title);
   font-weight: 700;
-  box-shadow: inset 0 1px 0 var(--glass-hi);
-  transition: transform 0.35s var(--spring);
+  padding: 0 18px;
 }
 .big-btn:active {
   transform: scale(0.96);
 }
 .big-btn.amber {
-  background: linear-gradient(160deg, #fcc93a, #f59e0b);
-  color: #1b1405;
+  background: linear-gradient(160deg, var(--c-amber-grad-a), var(--c-amber-grad-b));
+  color: var(--c-amber-ink);
   border: none;
 }
 .big-btn.blue {
-  background: linear-gradient(120deg, #4338ca, #0369a1); /* dark enough for white text (AA) */
-  color: #fff;
+  background: linear-gradient(120deg, var(--c-blue-grad-a), var(--c-blue-grad-b)); /* dark enough for white text (AA) */
+  color: var(--c-white);
   border: none;
 }
 .big-btn.accent {
@@ -1612,7 +1205,7 @@ a.btn {
 }
 .pf-cost {
   margin: 4px 0 0;
-  font-size: 17px;
+  font-size: var(--t-strong);
 }
 /* Energy "Just nu": power moving between sun, grid and house. */
 .power-flow svg {
@@ -1630,14 +1223,14 @@ a.btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 700;
   color: var(--accent);
 }
 .pf-live i {
   width: 9px;
   height: 9px;
-  border-radius: 50%;
+  border-radius: var(--r-round);
   background: currentColor;
   animation: pf-pulse 1.6s ease-in-out infinite;
 }
@@ -1699,13 +1292,13 @@ a.btn {
 .pf-label {
   fill: var(--text);
   stroke: none;
-  font-size: 19px;
+  font-size: var(--t-xl);
   font-weight: 700;
 }
 .pf-value {
   fill: var(--text);
   stroke: none;
-  font-size: 22px;
+  font-size: var(--t-title);
   font-weight: 800;
 }
 marker.pf-sun path,
@@ -1728,8 +1321,6 @@ marker.pf-buy path {
   inset: 0;
   z-index: 50;
   background: rgba(5, 8, 20, 0.45);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -1741,25 +1332,26 @@ marker.pf-buy path {
   }
 }
 .sheet {
-  width: min(720px, 100%);
+  width: min(var(--dialog-lg), 100%);
   max-height: calc(90 * var(--vh1));
   overflow: auto;
-  border-radius: 32px 32px 0 0;
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
   padding: 24px;
   padding-bottom: max(24px, env(safe-area-inset-bottom));
-  background: color-mix(in srgb, var(--bg-solid) 88%, transparent);
-  border: 1px solid var(--glass-edge);
-  box-shadow: inset 0 1px 0 var(--glass-hi), 0 30px 60px -20px var(--shadow);
-  backdrop-filter: blur(30px) saturate(170%);
-  -webkit-backdrop-filter: blur(30px) saturate(170%);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 30px 60px -20px var(--shadow);
   display: flex;
   flex-direction: column;
   gap: 16px;
   animation: sheet 0.45s var(--spring) both;
 }
+.sheet-sm { width: min(var(--dialog-sm), 100%); }
+.sheet-md { width: min(var(--dialog-md), 100%); }
+.sheet-lg { width: min(var(--dialog-lg), 100%); }
 @media (min-width: 760px) {
   .sheet {
-    border-radius: 32px;
+    border-radius: var(--r-xl);
   }
 }
 @keyframes fade {
@@ -1777,18 +1369,18 @@ marker.pf-buy path {
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: #000;
+  background: var(--c-black);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #cfd2e6;
+  color: var(--c-night-text);
   border: none;
   width: 100%;
 }
 .night-veil .clock {
   display: block;
-  font-size: 120px;
+  font-size: var(--t-night);
   opacity: 0.75;
   transition: transform 3s ease;
 }
@@ -1801,8 +1393,8 @@ marker.pf-buy path {
   border: none;
   padding: 0;
   width: 100%;
-  background: #05070f;
-  color: #fff;
+  background: var(--c-idle-bg);
+  color: var(--c-white);
   overflow: hidden;
   animation: fade 1.2s ease both;
 }
@@ -1821,6 +1413,7 @@ marker.pf-buy path {
 .idle .ambient {
   position: absolute;
   inset: 0;
+  background: radial-gradient(120% 90% at 50% 0%, var(--accent-soft), transparent 60%), var(--c-idle-bg);
 }
 @keyframes kenburns {
   to {
@@ -1841,17 +1434,17 @@ marker.pf-buy path {
 }
 .idle .clock {
   display: block;
-  font-size: clamp(90px, 12vw, 170px);
-  color: #fff;
+  font-size: var(--t-idle-clock);
+  color: var(--c-white);
 }
 .idle .next {
-  font-size: 22px;
+  font-size: var(--t-title);
   font-weight: 650;
   max-width: 40ch;
 }
 .idle .next small {
   display: block;
-  font-size: 16px;
+  font-size: var(--t-lg);
   font-weight: 500;
   opacity: 0.85;
 }
@@ -1862,9 +1455,9 @@ marker.pf-buy path {
   transform: translateX(-50%);
   z-index: 60;
   padding: 12px 20px;
-  border-radius: 999px;
-  background: #121731;
-  color: #f1f2fa;
+  border-radius: var(--r-pill);
+  background: var(--c-toast-bg);
+  color: var(--c-toast-text);
   border: 1px solid rgba(255, 255, 255, 0.15);
   font-weight: 650;
   max-width: calc(100% - 32px);
@@ -1895,11 +1488,11 @@ marker.pf-buy path {
   flex: none;
   min-height: 40px;
   padding: 0 14px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: 1px solid var(--control-border);
   background: var(--control);
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 650;
   display: flex;
   align-items: center;
@@ -1911,7 +1504,7 @@ marker.pf-buy path {
 .wizard-progress {
   display: grid;
   gap: 8px;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 650;
   color: var(--muted);
   margin-bottom: -8px;
@@ -1925,14 +1518,14 @@ marker.pf-buy path {
   content: "";
   grid-area: 2 / 1;
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--control);
 }
 .wizard-progress i {
   grid-area: 2 / 1;
   z-index: 1;
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--accent);
   transition: width 0.5s var(--spring);
 }
@@ -1951,7 +1544,7 @@ marker.pf-buy path {
   letter-spacing: -1px;
 }
 .wizard .lead {
-  font-size: 17px;
+  font-size: var(--t-strong);
   color: var(--muted);
   line-height: 1.5;
   max-width: 65ch;
@@ -1964,10 +1557,9 @@ marker.pf-buy path {
 .tile {
   text-align: left;
   padding: 16px 18px;
-  border-radius: 22px;
+  border-radius: var(--r-xl);
   border: 1px solid var(--control-border);
   background: var(--control);
-  box-shadow: inset 0 1px 0 var(--glass-hi);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1978,11 +1570,11 @@ marker.pf-buy path {
   transform: scale(0.97);
 }
 .tile b {
-  font-size: 17px;
+  font-size: var(--t-strong);
 }
 .tile small {
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--t-md);
   line-height: 1.4;
 }
 .tile.selected {
@@ -1991,10 +1583,10 @@ marker.pf-buy path {
 }
 .badge {
   align-self: flex-start;
-  font-size: 13px;
+  font-size: var(--t-meta);
   font-weight: 750;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--chip);
   color: var(--muted);
 }
@@ -2010,14 +1602,14 @@ marker.pf-buy path {
   padding-left: 22px;
   color: var(--muted);
   line-height: 1.55;
-  font-size: 15px;
+  font-size: var(--t-body);
 }
 .result {
-  border-radius: 18px;
+  border-radius: var(--r-lg);
   padding: 14px 16px;
   background: var(--accent-soft);
   border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-  font-size: 15px;
+  font-size: var(--t-body);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -2037,9 +1629,9 @@ marker.pf-buy path {
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 18px;
+  border-radius: var(--r-lg);
   background: var(--row);
-  border: 1px solid var(--glass-edge);
+  border: 1px solid var(--line);
 }
 .wizard-body {
   flex: 1;
@@ -2061,7 +1653,7 @@ marker.pf-buy path {
 .wizard-nav {
   flex: none;
   padding: 12px 0 max(14px, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--glass-edge);
+  border-top: 1px solid var(--line);
   display: flex;
   justify-content: space-between;
   gap: 12px;
@@ -2072,10 +1664,10 @@ marker.pf-buy path {
   gap: 6px;
 }
 .weeks div {
-  border-radius: 12px;
+  border-radius: var(--r-btn);
   padding: 8px 4px;
   text-align: center;
-  font-size: 14px;
+  font-size: var(--t-md);
   background: var(--chip);
   color: var(--faint);
 }
@@ -2093,12 +1685,12 @@ marker.pf-buy path {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 18px;
+  font-size: var(--t-xl);
 }
 .custody-row .dot {
   width: 12px;
   height: 12px;
-  border-radius: 50%;
+  border-radius: var(--r-round);
   flex: none;
 }
 .custody-row.away .dot {
@@ -2108,7 +1700,7 @@ marker.pf-buy path {
   color: var(--muted);
 }
 .custody-row .muted {
-  font-size: 15px;
+  font-size: var(--t-body);
   text-align: right;
 }
 
@@ -2122,11 +1714,11 @@ marker.pf-buy path {
   grid-template-columns: 70px repeat(7, minmax(0, 1fr));
   gap: 6px;
   align-items: center;
-  font-size: 14px;
+  font-size: var(--t-md);
 }
 .pattern-week button {
   min-height: 44px;
-  border-radius: 12px;
+  border-radius: var(--r-btn);
   border: 1px solid var(--control-border);
   background: var(--chip);
   color: var(--faint);
@@ -2160,7 +1752,7 @@ marker.pf-buy path {
 }
 .care-day input[type="time"] {
   min-height: 44px;
-  border-radius: 12px;
+  border-radius: var(--r-btn);
   border: 1px solid var(--control-border);
   background: var(--control);
   color: var(--text);
@@ -2177,7 +1769,7 @@ marker.pf-buy path {
 .color-input {
   width: 48px;
   height: 48px;
-  border-radius: 14px;
+  border-radius: var(--r-card);
   border: 1px solid var(--control-border);
   padding: 4px;
   background: var(--control);
@@ -2191,7 +1783,7 @@ marker.pf-buy path {
   margin: 0;
   position: relative;
   aspect-ratio: 4 / 3;
-  border-radius: 16px;
+  border-radius: var(--r-card);
   overflow: hidden;
   background: var(--chip);
 }
@@ -2226,30 +1818,7 @@ marker.pf-buy path {
     min-width: 62px;
   }
   .day.big .day-name b {
-    font-size: 18px;
-  }
-  .now {
-    padding: 20px;
-  }
-  .now-item {
-    gap: 10px;
-    padding: 10px;
-  }
-  /* On a phone the time and avatar say enough – drop the activity icon so the title gets room. */
-  .now-item .evt-ico {
-    display: none;
-  }
-  .now-item .time {
-    font-size: 22px;
-    min-width: 58px;
-  }
-  .now-item .what {
-    font-size: 17px;
-  }
-  .now-item .avatar {
-    width: 38px;
-    height: 38px;
-    font-size: 15px;
+    font-size: var(--t-xl);
   }
 }
 
@@ -2272,25 +1841,25 @@ marker.pf-buy path {
   justify-content: center;
   gap: 8px;
   padding: 12px;
-  background: #07080d;
-  color: #c9cbd6;
+  background: var(--c-ipad-bg);
+  color: var(--c-ipad-text);
   overflow: hidden;
 }
-.ipad-bar { display: flex; align-items: center; gap: 10px; font-size: 13px; flex-wrap: wrap; justify-content: center; }
-.ipad-bar .btn { color: #c9cbd6; min-height: 32px; }
-.ipad-hint { color: #f5c84b; }
-.ipad-device { background: #1b1c22; box-shadow: 0 0 0 1px #33343c, 0 20px 60px rgba(0, 0, 0, 0.6); box-sizing: border-box; overflow: hidden; }
-.ipad-device iframe { border: 0; display: block; transform-origin: 0 0; background: #000; }
+.ipad-bar { display: flex; align-items: center; gap: 10px; font-size: var(--t-meta); flex-wrap: wrap; justify-content: center; }
+.ipad-bar .btn { color: var(--c-ipad-text); min-height: 32px; }
+.ipad-hint { color: var(--c-ipad-hint); }
+.ipad-device { background: var(--c-ipad-device); box-shadow: 0 0 0 1px var(--c-ipad-edge), 0 20px 60px rgba(0, 0, 0, 0.6); box-sizing: border-box; overflow: hidden; }
+.ipad-device iframe { border: 0; display: block; transform-origin: 0 0; background: var(--c-black); }
 
 /* Phone: header wraps – date and info get the full width, avatars and buttons go below. */
 @media (max-width: 700px) {
   .board-header { flex-wrap: wrap; gap: 12px; }
   .board-header .grow { flex: 1 1 100%; min-width: 0; }
   .board-header .people { margin-right: auto; gap: 4px; }
-  .board-header .avatar.lg { width: 38px; height: 38px; font-size: 16px; }
+  .board-header .avatar.lg { width: 38px; height: 38px; font-size: var(--t-lg); }
   .board-header .btn.icon { width: 44px; height: 44px; }
   .board-header .row.gap { gap: 8px; }
-  .board-header .sub { font-size: 14px; gap: 6px 8px; }
+  .board-header .sub { font-size: var(--t-md); gap: 6px 8px; }
 }
 
 /* ---------- Dit/hem (skjuts) ---------- */
@@ -2299,14 +1868,14 @@ marker.pf-buy path {
   align-items: center;
   gap: 3px;
   padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--glass-strong);
+  border-radius: var(--r-pill);
+  background: var(--surface-strong);
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--t-meta);
   line-height: 1;
   white-space: nowrap;
 }
-.travel-badge i { font-style: normal; opacity: 0.55; font-size: 12px; white-space: nowrap; }
+.travel-badge i { font-style: normal; opacity: 0.55; font-size: var(--t-sm); white-space: nowrap; }
 .travel-badge svg { flex-shrink: 0; }
 .travel-badge b { font-weight: 650; }
 .travel-badge.unset { color: var(--muted); opacity: 0.7; }
@@ -2314,35 +1883,24 @@ marker.pf-buy path {
   display: grid;
   gap: 14px;
   padding: 16px;
-  border-radius: 20px;
-  background: var(--glass);
-  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
   transition: opacity 0.2s;
 }
 .travel-box.busy { opacity: 0.6; pointer-events: none; }
-.travel-box h3 { font-size: 18px; font-weight: 700; }
+.travel-box h3 { font-size: var(--t-xl); font-weight: 700; }
 .travel-pick { display: grid; gap: 8px; }
-.travel-pick-label { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.travel-pick-label { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: var(--t-body); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
 .seg { display: flex; flex-wrap: wrap; gap: 8px; }
 .seg-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
   min-height: 48px;
   padding: 0 16px;
-  border-radius: 999px;
-  border: 1px solid var(--glass-edge);
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 16px;
   font-weight: 600;
-  cursor: pointer;
-  transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s;
 }
 .seg-btn:active { transform: scale(0.96); }
 .seg-btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.travel-foot { font-size: 14px; }
+.travel-foot { font-size: var(--t-md); }
 
 /* ---------- Planera veckan ---------- */
 .plan-btn {
@@ -2366,7 +1924,7 @@ marker.pf-buy path {
   display: grid;
   gap: 10px;
   padding: 14px;
-  border-radius: 20px;
+  border-radius: var(--r-lg);
   background: var(--row);
   border: 1px solid transparent;
   transition: opacity 0.2s;
@@ -2387,12 +1945,12 @@ marker.pf-buy path {
 }
 .busy-note {
   grid-column: 2;
-  font-size: 14px;
+  font-size: var(--t-md);
 }
 .plan-item .time {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
-  font-size: 20px;
+  font-size: var(--t-2xl);
   min-width: 52px;
 }
 .mini-pick {
@@ -2402,7 +1960,7 @@ marker.pf-buy path {
   align-items: center;
 }
 .mini-label {
-  font-size: 13px;
+  font-size: var(--t-meta);
   font-weight: 750;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -2417,7 +1975,7 @@ marker.pf-buy path {
 .seg.small .seg-btn {
   min-height: 38px;
   padding: 0 12px;
-  font-size: 14px;
+  font-size: var(--t-md);
 }
 
 /* ---------- Veckans mat ---------- */
@@ -2425,14 +1983,14 @@ marker.pf-buy path {
   display: grid;
   gap: 8px;
   padding: 14px;
-  border-radius: 20px;
+  border-radius: var(--r-lg);
   background: var(--row);
 }
 .meal-lunch {
   display: flex;
   gap: 8px;
   align-items: baseline;
-  font-size: 15px;
+  font-size: var(--t-body);
   color: var(--muted);
 }
 .meal-lunch b {
@@ -2451,18 +2009,9 @@ marker.pf-buy path {
 .chip-btn {
   min-height: 36px;
   padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid var(--glass-edge);
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 600;
-  display: inline-flex;
-  align-items: center;
   gap: 4px;
-  cursor: pointer;
-  transition: transform 0.3s var(--spring), background 0.2s;
 }
 .chip-btn:active {
   transform: scale(0.95);
@@ -2476,11 +2025,11 @@ marker.pf-buy path {
   display: grid;
   gap: 10px;
   padding: 16px;
-  border-radius: 20px;
+  border-radius: var(--r-lg);
   background: var(--row);
 }
 .shelf-box h3 {
-  font-size: 18px;
+  font-size: var(--t-xl);
   font-weight: 700;
 }
 
@@ -2495,7 +2044,7 @@ marker.pf-buy path {
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  font-size: 19px;
+  font-size: var(--t-xl);
   line-height: 1.3;
 }
 .meals-card .meal-line svg {
@@ -2510,43 +2059,25 @@ marker.pf-buy path {
   align-items: center;
   gap: 10px;
   padding: 8px 0;
-  font-size: 18px;
+  font-size: var(--t-xl);
 }
 .schoolday-card .school-row + .school-row {
   border-top: 1px solid var(--control-border);
 }
 .schoolday-card .school-times b {
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: var(--t-3xl);
   font-variant-numeric: tabular-nums;
 }
 .schoolday-card .gym {
-  font-size: 13px;
+  font-size: var(--t-meta);
   font-weight: 600;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--accent-soft);
 }
 
-/* ---------- Startskärmens storlekar (Inställningar → Startskärm) ---------- */
-.wsize {
-  /* A real box (not display: contents) so the card-open button below can stretch over
-     exactly this card; the card inside keeps its natural height. */
-  position: relative;
-  flex-shrink: 0;
-  min-width: 0;
-}
-.wsize-s > .card,
-.wsize-l > .card {
-  /* zoom scales text, icons and spacing together; supported in Safari and Chromium */
-  zoom: var(--wzoom);
-}
-.wsize-s {
-  --wzoom: 0.94;
-}
-.wsize-l {
-  --wzoom: 1.18;
-}
+/* ---------- Startskärmens kortval (Inställningar → Startskärm) ---------- */
 /* On a phone the name gets its own line rather than being squeezed under the controls. */
 .order-row {
   flex-wrap: wrap;
@@ -2561,7 +2092,7 @@ marker.pf-buy path {
   width: auto;
   min-width: 92px;
   padding: 6px 8px;
-  font-size: 14px;
+  font-size: var(--t-md);
 }
 
 /* ---------- Kort som öppnar sin egen sida ---------- */
@@ -2580,7 +2111,7 @@ marker.pf-buy path {
   z-index: 2;
   padding: 0;
   border: 0;
-  border-radius: 28px;
+  border-radius: var(--r-xl);
   background: transparent;
   pointer-events: none;
 }
@@ -2597,7 +2128,7 @@ marker.pf-buy path {
   margin-bottom: 16px;
 }
 .page-bar h1 {
-  font-size: 28px;
+  font-size: var(--t-4xl);
   margin: 0;
   text-align: center;
   min-width: 0;
@@ -2608,7 +2139,7 @@ marker.pf-buy path {
 /* Phones: room for "Säkerhet" and "Veckans mat" between Tillbaka and Hem. */
 @media (max-width: 480px) {
   .page-bar h1 {
-    font-size: 22px;
+    font-size: var(--t-title);
   }
   .page-bar .btn {
     padding-left: 12px;
@@ -2629,7 +2160,7 @@ marker.pf-buy path {
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  font-size: 18px;
+  font-size: var(--t-xl);
   margin-top: 8px;
 }
 .meal-day-card .meal-line svg {
@@ -2642,9 +2173,9 @@ marker.pf-buy path {
   border: 1px solid var(--accent);
 }
 .update-banner code {
-  font-size: 14px;
+  font-size: var(--t-md);
   padding: 2px 6px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   background: var(--row);
 }
 
@@ -2670,7 +2201,7 @@ marker.pf-buy path {
   gap: 12px;
   align-items: baseline;
   padding: 8px 0;
-  font-size: 18px;
+  font-size: var(--t-xl);
 }
 .lesson + .lesson {
   border-top: 1px solid var(--control-border);
@@ -2681,7 +2212,7 @@ marker.pf-buy path {
   min-width: 108px;
 }
 .lessons.compact .lesson {
-  font-size: 14px;
+  font-size: var(--t-md);
   padding: 3px 0;
 }
 .lessons.compact .lesson-time {
@@ -2690,10 +2221,10 @@ marker.pf-buy path {
 }
 .lesson .gym,
 .task-kind {
-  font-size: 13px;
+  font-size: var(--t-meta);
   font-weight: 600;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--accent-soft);
 }
 .task-row {
@@ -2707,7 +2238,7 @@ marker.pf-buy path {
   background: none;
   color: inherit;
   font: inherit;
-  font-size: 17px;
+  font-size: var(--t-strong);
   text-align: left;
   cursor: pointer;
 }
@@ -2717,12 +2248,12 @@ marker.pf-buy path {
 }
 .task-detail {
   white-space: pre-line;
-  font-size: 17px;
+  font-size: var(--t-strong);
   line-height: 1.45;
   max-height: calc(55 * var(--vh1));
   overflow-y: auto;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: var(--r-card);
   background: var(--row);
 }
 .task-row + .task-row {
@@ -2744,7 +2275,7 @@ marker.pf-buy path {
   flex-direction: column;
   gap: 4px;
   padding: 12px;
-  border-radius: 16px;
+  border-radius: var(--r-card);
   background: var(--row);
 }
 .school-day.today {
@@ -2763,7 +2294,7 @@ marker.pf-buy path {
   flex-direction: column;
   align-items: center;
   padding: 6px 0;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   background: var(--row);
   opacity: 0.55;
 }
@@ -2772,7 +2303,7 @@ marker.pf-buy path {
   opacity: 1;
 }
 .cday b {
-  font-size: 17px;
+  font-size: var(--t-strong);
 }
 
 .steps-list {
@@ -2781,11 +2312,11 @@ marker.pf-buy path {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 17px;
+  font-size: var(--t-strong);
 }
 .cday-head {
   text-align: center;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 600;
   opacity: 0.6;
 }
@@ -2799,7 +2330,7 @@ marker.pf-buy path {
     bottom: auto;
     transform: translateY(-50%);
     width: 84px;
-    border-radius: 28px;
+    border-radius: var(--r-xl);
     grid-auto-flow: row;
     grid-auto-rows: minmax(0, 1fr);
     grid-auto-columns: auto;
@@ -2814,19 +2345,19 @@ marker.pf-buy path {
 }
 .more-hint {
   margin-top: 6px;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 600;
   color: var(--accent);
 }
 .more-chip {
   align-self: center;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 700;
   min-height: 32px;
   padding: 4px 12px;
-  border: 1px solid var(--glass-edge);
-  border-radius: 999px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
   background: var(--row);
   color: inherit;
   cursor: pointer;
@@ -2848,29 +2379,10 @@ marker.pf-buy path {
   padding: 3px 0;
 }
 .custody-cals .cday b {
-  font-size: 15px;
-}
-@media (min-width: 1000px) and (min-height: 600px), (min-width: 700px) and (min-height: 900px) {
-  /* Tablet: Nu shows the two nearest things; the week and the cards carry the rest. */
-  .now-list > .now-item:nth-child(n + 3) {
-    display: none;
-  }
+  font-size: var(--t-body);
 }
 .fit {
   position: relative;
-}
-.fit-more {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 4px;
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-}
-.fit-more .more-btn {
-  pointer-events: auto;
-  box-shadow: 0 8px 20px -10px var(--shadow);
 }
 .cards-grid {
   display: grid;
@@ -2888,53 +2400,6 @@ marker.pf-buy path {
   padding-block: 6px;
   min-height: 52px;
 }
-@media (min-width: 1000px) and (min-height: 600px), (min-width: 700px) and (min-height: 900px) {
-  /* The week's heading on one line on a tablet: title and Planera; the colour key is on the events themselves. */
-  .home-grid .area-week > .card-head {
-    flex-wrap: nowrap !important;
-    gap: 10px;
-  }
-  .home-grid .area-week > .card-head h2 {
-    white-space: nowrap;
-  }
-  .home-grid .area-week > .card-head .legend {
-    display: none;
-  }
-  .home-grid .area-week > .card-head .plan-btn {
-    margin-left: auto;
-    white-space: nowrap;
-  }
-  /* Only today is extra big; the rest are regular rows so more days fit. */
-  .home-grid .day.big:not(.today) {
-    min-height: 60px;
-    padding: 10px 14px;
-  }
-  .home-grid .day.big:not(.today) .day-name b {
-    font-size: 18px;
-  }
-}
-@media (min-width: 1000px) and (min-height: 600px) and (orientation: landscape) {
-  /* Landscape tablet: a tighter Nu zone so the week below gets more height. */
-  .home-grid .now {
-    padding-top: 16px;
-    padding-bottom: 16px;
-  }
-  .home-grid .now-headline {
-    font-size: 36px;
-  }
-  .home-grid .now-list {
-    gap: 6px;
-  }
-  .home-grid .now-item {
-    padding: 6px 10px;
-  }
-  .home-grid .area-week > .card-head .plan-btn {
-    font-size: 14px;
-    padding-left: 10px;
-    padding-right: 10px;
-  }
-}
-
 /* "Planera veckan · 3 att lösa" becomes "Planera · 3" when the week card is narrow. */
 .area-week {
   container-type: inline-size;
@@ -2955,7 +2420,7 @@ marker.pf-buy path {
 .plan-count {
   min-width: 22px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   font-weight: 700;
   text-align: center;
   background: color-mix(in srgb, currentColor 18%, transparent);
@@ -2994,10 +2459,10 @@ marker.pf-buy path {
 .event-text {
   white-space: pre-line;
   overflow-wrap: anywhere;
-  font-size: 16px;
+  font-size: var(--t-lg);
   line-height: 1.45;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: var(--r-card);
   background: var(--row);
   max-height: calc(40 * var(--vh1));
   overflow-y: auto;
@@ -3012,62 +2477,26 @@ marker.pf-buy path {
 
 /* ---------- E-ink: black on white, lines instead of fills, nothing that moves ---------- */
 [data-theme="eink"] {
-  --bg-solid: #ffffff;
-  --text: #000000;
-  --muted: #222222;
-  --faint: #444444;
-  --glass: #ffffff;
-  --glass-strong: #ffffff;
-  --glass-edge: #000000;
-  --glass-hi: transparent;
-  --glass-shine: transparent;
-  --shadow: transparent;
-  --blur: 0px;
-  --control: #ffffff;
-  --control-border: #000000;
-  --row: #ffffff;
-  --chip: #ffffff;
-  --bar: #000000;
-  --accent: #000000;
-  --on-accent: #ffffff;
-  --accent-soft: #ffffff;
-  --blue: #000000;
-  --blue-soft: #ffffff;
-  --amber: #000000;
-  --amber-soft: #ffffff;
-  --danger: #000000;
-  --jul: #000000;
-  --card-border: #000000;
-  --sky-0: #ffffff;
-  --sky-1: #ffffff;
-  --sky-2: #ffffff;
-  --sky-3: #ffffff;
-  color-scheme: light;
   /* Calendar and person colours become greys that e-ink can show. */
   filter: grayscale(1) contrast(1.15);
 }
 [data-theme="eink"] body {
-  background: #ffffff;
+  background: var(--c-white);
 }
 [data-theme="eink"] *,
 [data-theme="eink"] *::before,
 [data-theme="eink"] *::after {
   animation: none !important;
   transition: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
   box-shadow: none !important;
   text-shadow: none !important;
-}
-[data-theme="eink"] .sky {
-  display: none;
 }
 [data-theme="eink"] .card,
 [data-theme="eink"] .tabbar,
 [data-theme="eink"] .sheet {
-  background: #ffffff;
+  background: var(--c-white);
   border-color: transparent;
-  outline: 2px solid #000000;
+  outline: 2px solid var(--c-black);
   outline-offset: -2px;
 }
 [data-theme="eink"] .day,
@@ -3080,24 +2509,24 @@ marker.pf-buy path {
 [data-theme="eink"] .travel-badge,
 [data-theme="eink"] .event-text,
 [data-theme="eink"] .light-btn {
-  background: #ffffff;
-  color: #000000;
+  background: var(--c-white);
+  color: var(--c-black);
   /* A line drawn inside the element: same size as in the other themes, so nothing gets pushed out. */
   border-color: transparent;
-  outline: 1.5px solid #000000;
+  outline: 1.5px solid var(--c-black);
   outline-offset: -1.5px;
 }
 /* People and event icons: white with a black ring and black letters (pale colours vanish in grey). */
 [data-theme="eink"] .avatar,
 [data-theme="eink"] .evt-ico {
-  background: #ffffff !important;
-  color: #000000 !important;
-  outline: 1.5px solid #000000;
+  background: var(--c-white) !important;
+  color: var(--c-black) !important;
+  outline: 1.5px solid var(--c-black);
   outline-offset: -1.5px;
 }
 [data-theme="eink"] .avatar *,
 [data-theme="eink"] .evt-ico * {
-  color: #000000 !important;
+  color: var(--c-black) !important;
 }
 [data-theme="eink"] .day.today {
   outline-width: 3px;
@@ -3110,28 +2539,28 @@ marker.pf-buy path {
 [data-theme="eink"] .light-btn.on,
 [data-theme="eink"] .big-btn.amber,
 [data-theme="eink"] .big-btn.accent {
-  background: #000000;
-  color: #ffffff;
-  border-color: #000000;
+  background: var(--c-black);
+  color: var(--c-white);
+  border-color: var(--c-black);
 }
 
 /* ---------- Från skolan ---------- */
 .news-row .news-new {
   width: 10px;
   height: 10px;
-  border-radius: 50%;
+  border-radius: var(--r-round);
   background: var(--blue);
   flex: none;
 }
 .news-text {
   white-space: pre-line;
   overflow-wrap: anywhere;
-  font-size: 17px;
+  font-size: var(--t-strong);
   line-height: 1.5;
 }
 .news-add {
   padding: 14px;
-  border-radius: 18px;
+  border-radius: var(--r-lg);
   background: var(--row);
 }
 .news-card {
@@ -3157,7 +2586,7 @@ marker.pf-buy path {
 .news-strip .news-new {
   width: 10px;
   height: 10px;
-  border-radius: 50%;
+  border-radius: var(--r-round);
   background: var(--blue);
   flex: none;
 }
@@ -3196,12 +2625,12 @@ marker.pf-buy path {
   gap: 12px;
 }
 .quick-add h1 {
-  font-size: 26px;
+  font-size: var(--t-4xl);
   margin: 0;
 }
 .quick-add .btn.big {
   min-height: 52px;
-  font-size: 18px;
+  font-size: var(--t-xl);
 }
 .quick-add .seg-btn {
   min-height: 44px;
@@ -3277,7 +2706,7 @@ marker.pf-buy path {
   min-height: 52px;
 }
 .star {
-  font-size: 22px;
+  font-size: var(--t-title);
   min-width: 44px;
   color: var(--muted);
 }
@@ -3285,7 +2714,7 @@ marker.pf-buy path {
   color: var(--amber);
 }
 .music-hint {
-  font-size: 14px;
+  font-size: var(--t-md);
 }
 .music-pager {
   display: flex;
@@ -3377,7 +2806,7 @@ marker.pf-buy path {
   display: grid;
   place-items: center;
   aspect-ratio: 1;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   overflow: hidden;
   background: var(--row);
   color: var(--muted);
@@ -3398,15 +2827,15 @@ marker.pf-buy path {
 }
 .cover-title {
   font-weight: 600;
-  font-size: 15px;
+  font-size: var(--t-body);
 }
 .cover-sub {
-  font-size: 14px;
+  font-size: var(--t-md);
   color: var(--muted);
 }
 .lib-h {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--t-xl);
 }
 .lib-home {
   display: grid;
@@ -3432,7 +2861,7 @@ marker.pf-buy path {
   min-height: 56px;
   padding: 0 10px 0 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   background: var(--row);
   color: inherit;
   font: inherit;
@@ -3484,12 +2913,12 @@ marker.pf-buy path {
   display: inline-flex;
   align-items: center;
   padding: 2px 9px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: 1px solid var(--control-border);
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--t-meta);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -3502,77 +2931,6 @@ marker.pf-buy path {
   border-color: color-mix(in srgb, var(--amber) 55%, transparent);
   background: var(--amber-soft);
   cursor: pointer;
-}
-
-/* ---------- Ordna startsidan (hold a card) ---------- */
-.home-grid .wsize,
-.home-grid > .now,
-.home-grid > .area-week {
-  -webkit-touch-callout: none;
-  -webkit-user-select: none;
-  user-select: none;
-}
-.arrange-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  margin-bottom: 14px;
-  border-radius: 20px;
-  background: var(--bg-solid);
-  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
-  box-shadow: 0 8px 30px -12px rgba(0, 0, 0, 0.35);
-  flex-shrink: 0;
-}
-.edit-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  justify-content: flex-end;
-  margin-bottom: 8px;
-}
-.home-grid > .now > .edit-bar,
-.home-grid > .area-week > .edit-bar {
-  grid-column: 1 / -1;
-}
-.arranging > .card,
-.home-grid > .card.arranging {
-  outline: 2px dashed color-mix(in srgb, var(--accent) 60%, transparent);
-  outline-offset: 2px;
-}
-.wsize.arranging > .card {
-  animation: arrange-wiggle 1.4s ease-in-out infinite;
-}
-@keyframes arrange-wiggle {
-  0%, 100% { transform: rotate(0deg); }
-  25% { transform: rotate(-0.35deg); }
-  75% { transform: rotate(0.35deg); }
-}
-.wsize.dragging > .card {
-  opacity: 0.5;
-}
-.wsize.drop-here > .card {
-  outline: 3px solid var(--accent);
-}
-.drag-handle {
-  touch-action: none;
-  cursor: grab;
-  font-size: 18px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .wsize.arranging > .card {
-    animation: none;
-  }
-}
-/* While arranging, a card and its toolbar stay together as one block. */
-.wsize.arranging {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.wsize.arranging > .edit-bar {
-  margin-bottom: 0;
 }
 
 /* Tablets: the line under the date never wraps – the version badge must not make the header taller.
@@ -3610,69 +2968,18 @@ marker.pf-buy path {
   min-width: 0;
 }
 
-.arrange-box {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 96px;
-}
-.arrange-box h2 {
-  margin: 0;
-}
-.home-grid > .arrange-box > .edit-bar {
-  margin-bottom: 4px;
-}
-
 /* ---------- Spegel (Magic Mirror): white on pure black, no boxes, nothing that moves ----------
    Behind two-way glass only bright pixels show, so cards lose their fill and borders and the
-   black background stays black. Set under Startskärm, or per screen with ?tema=spegel. */
-[data-theme="mirror"] {
-  --bg-solid: #000000;
-  --text: #ffffff;
-  --muted: #c8c8c8;
-  --faint: #9a9a9a;
-  --glass: transparent;
-  --glass-strong: transparent;
-  --glass-edge: rgba(255, 255, 255, 0.14);
-  --glass-hi: transparent;
-  --glass-shine: transparent;
-  --shadow: transparent;
-  --blur: 0px;
-  --control: transparent;
-  --control-border: rgba(255, 255, 255, 0.28);
-  --row: rgba(255, 255, 255, 0.06);
-  --chip: rgba(255, 255, 255, 0.1);
-  --bar: rgba(255, 255, 255, 0.3);
-  --accent: #ffffff;
-  --on-accent: #000000;
-  --accent-soft: rgba(255, 255, 255, 0.12);
-  --blue: #ffffff;
-  --blue-soft: rgba(255, 255, 255, 0.1);
-  --amber: #ffe08a;
-  --amber-soft: rgba(255, 224, 138, 0.12);
-  --danger: #ffb3c1;
-  --jul: #ff7a88;
-  --card-border: transparent;
-  --sky-0: #000000;
-  --sky-1: #000000;
-  --sky-2: #000000;
-  --sky-3: #000000;
-  color-scheme: dark;
-}
+   black background stays black. Set under Startskärm, or per screen with ?tema=spegel. The layout is the same flat one as everywhere else. */
 [data-theme="mirror"] body {
-  background: #000000;
+  background: var(--c-black);
 }
 [data-theme="mirror"] *,
 [data-theme="mirror"] *::before,
 [data-theme="mirror"] *::after {
   animation: none !important;
   transition: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
   box-shadow: none !important;
-}
-[data-theme="mirror"] .sky {
-  display: none;
 }
 [data-theme="mirror"] .card,
 [data-theme="mirror"] .tabbar {
@@ -3680,16 +2987,16 @@ marker.pf-buy path {
   border-color: transparent;
 }
 [data-theme="mirror"] .sheet {
-  background: #000000;
+  background: var(--c-black);
   border-color: rgba(255, 255, 255, 0.3);
 }
 /* A short snippet to copy, e.g. docker-compose lines. Wraps instead of scrolling sideways. */
 .code-box {
   margin: 0;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   background: rgba(127, 127, 127, 0.15);
-  font-size: 14px;
+  font-size: var(--t-md);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   user-select: all;
@@ -3727,7 +3034,7 @@ marker.pf-buy path {
   display: grid;
   place-items: center;
   aspect-ratio: 16 / 9;
-  border-radius: 12px;
+  border-radius: var(--r-btn);
   overflow: hidden;
   background: rgba(0, 0, 0, 0.35);
 }
@@ -3780,7 +3087,7 @@ marker.pf-buy path {
 }
 .machine-bar {
   height: 8px;
-  border-radius: 4px;
+  border-radius: var(--r-bar);
   background: var(--control);
   overflow: hidden;
   margin-top: 4px;
@@ -3834,7 +3141,7 @@ marker.pf-buy path {
   flex-direction: column;
 }
 .day-span b {
-  font-size: 32px;
+  font-size: var(--t-5xl);
   font-variant-numeric: tabular-nums;
 }
 /* A reminder you can open (school news): the whole row is the button. */
@@ -3870,7 +3177,7 @@ marker.pf-buy path {
   min-width: 0;
 }
 .track-meta b {
-  font-size: 20px;
+  font-size: var(--t-2xl);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3892,7 +3199,7 @@ marker.pf-buy path {
   min-height: 52px;
   padding: 4px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   background: none;
   color: inherit;
   font: inherit;
@@ -3908,7 +3215,7 @@ marker.pf-buy path {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   overflow: hidden;
   background: var(--control);
 }
@@ -3966,11 +3273,9 @@ marker.pf-buy path {
   gap: 16px;
   width: 96px;
   padding: 22px 0 18px;
-  border-radius: 36px;
+  border-radius: var(--r-xl);
   color: var(--text);
   background: color-mix(in srgb, var(--bg-solid) 58%, transparent);
-  -webkit-backdrop-filter: blur(26px) saturate(1.5);
-  backdrop-filter: blur(26px) saturate(1.5);
   border: 1px solid rgba(255, 255, 255, 0.2);
   box-shadow: 0 26px 70px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
   animation: vol-pop 0.22s var(--spring);
@@ -3979,7 +3284,7 @@ marker.pf-buy path {
   position: relative;
   width: 48px;
   height: 200px;
-  border-radius: 24px;
+  border-radius: var(--r-xl);
   background: rgba(127, 135, 160, 0.28);
   overflow: hidden;
 }
@@ -3988,20 +3293,20 @@ marker.pf-buy path {
   left: 0;
   right: 0;
   bottom: 0;
-  border-radius: 0 0 24px 24px;
-  background: linear-gradient(to top, var(--accent), color-mix(in srgb, var(--accent) 50%, #fff));
+  border-radius: 0 0 var(--r-xl) var(--r-xl);
+  background: linear-gradient(to top, var(--accent), color-mix(in srgb, var(--accent) 50%, var(--c-white)));
   box-shadow: 0 -6px 18px color-mix(in srgb, var(--accent) 55%, transparent);
   transition: height 60ms linear;
 }
 .vol-pct {
   font-family: var(--font-display);
-  font-size: 30px;
+  font-size: var(--t-4xl);
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 .vol-pct small {
-  font-size: 15px;
+  font-size: var(--t-body);
   font-weight: 700;
   margin-left: 1px;
   opacity: 0.7;
@@ -4031,13 +3336,8 @@ marker.pf-buy path {
   display: grid;
   gap: 8px;
   padding: 12px;
-  border-radius: 12px;
+  border-radius: var(--r-btn);
   background: var(--amber-soft);
-}
-
-.edit-bar .btn.remove {
-  color: var(--danger);
-  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
 }
 
 /* Volymreglage (skjutreglage) */
@@ -4056,7 +3356,7 @@ marker.pf-buy path {
   height: 36px;
   flex: none;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--r-round);
   background: transparent;
   color: var(--muted);
   cursor: pointer;
@@ -4065,7 +3365,7 @@ marker.pf-buy path {
   width: 2.2ch;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  font-size: 15px;
+  font-size: var(--t-body);
 }
 .vol-slider input[type="range"] {
   -webkit-appearance: none;
@@ -4080,17 +3380,17 @@ marker.pf-buy path {
 }
 .vol-slider input[type="range"]::-webkit-slider-runnable-track {
   height: 10px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   background: linear-gradient(to right, var(--accent) var(--v), rgba(127, 135, 160, 0.3) var(--v));
 }
 .vol-slider input[type="range"]::-moz-range-track {
   height: 10px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   background: rgba(127, 135, 160, 0.3);
 }
 .vol-slider input[type="range"]::-moz-range-progress {
   height: 10px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   background: var(--accent);
 }
 .vol-slider input[type="range"]::-webkit-slider-thumb {
@@ -4100,8 +3400,8 @@ marker.pf-buy path {
   height: 26px;
   margin-top: -8px;
   border: 0;
-  border-radius: 50%;
-  background: #fff;
+  border-radius: var(--r-round);
+  background: var(--c-white);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.06);
   transition: transform 0.12s var(--spring);
 }
@@ -4109,8 +3409,8 @@ marker.pf-buy path {
   width: 26px;
   height: 26px;
   border: 0;
-  border-radius: 50%;
-  background: #fff;
+  border-radius: var(--r-round);
+  background: var(--c-white);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
 }
 .vol-slider input[type="range"]:active::-webkit-slider-thumb {
@@ -4119,7 +3419,7 @@ marker.pf-buy path {
 .vol-slider input[type="range"]:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
   outline-offset: 2px;
-  border-radius: 12px;
+  border-radius: var(--r-btn);
 }
 
 /* Nu spelas: omslag, titel, kontroller och volym */
@@ -4131,7 +3431,7 @@ marker.pf-buy path {
   gap: 8px 12px;
   padding: 10px 12px;
   margin-bottom: 8px;
-  border-radius: 24px;
+  border-radius: var(--r-xl);
   color: var(--text);
   background: color-mix(in srgb, var(--accent) 9%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
@@ -4142,7 +3442,7 @@ marker.pf-buy path {
   place-items: center;
   width: 56px;
   height: 56px;
-  border-radius: 14px;
+  border-radius: var(--r-card);
   overflow: hidden;
   color: var(--accent);
   background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, transparent), color-mix(in srgb, var(--accent) 10%, transparent));
@@ -4163,7 +3463,7 @@ marker.pf-buy path {
 }
 .now-title {
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--t-2xl);
   line-height: 1.15;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4172,7 +3472,7 @@ marker.pf-buy path {
   -webkit-box-orient: vertical;
 }
 .now-sub {
-  font-size: 14px;
+  font-size: var(--t-md);
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4183,21 +3483,21 @@ marker.pf-buy path {
   align-items: center;
   gap: 8px;
   margin-top: 6px;
-  font-size: 13.5px;
+  font-size: var(--t-md);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 .now-prog i {
   flex: 1;
   height: 5px;
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   background: rgba(127, 135, 160, 0.3);
   overflow: hidden;
 }
 .now-prog i b {
   display: block;
   height: 100%;
-  border-radius: 5px;
+  border-radius: var(--r-xs);
   background: var(--accent);
   transition: width 1s linear;
 }
@@ -4221,7 +3521,7 @@ marker.pf-buy path {
   width: 44px;
   height: 44px;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--r-round);
   color: var(--text);
   background: rgba(127, 135, 160, 0.16);
   cursor: pointer;
@@ -4275,18 +3575,18 @@ marker.pf-buy path {
   flex-direction: column;
   gap: 4px;
   padding: 12px 14px;
-  border-radius: 18px;
+  border-radius: var(--r-lg);
   background: rgba(127, 135, 160, 0.12);
   border: 1px solid rgba(127, 135, 160, 0.16);
 }
 .temp-tile small {
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: var(--t-md);
   line-height: 1.2;
 }
 .temp-tile b {
   font-family: var(--font-display);
-  font-size: 30px;
+  font-size: var(--t-4xl);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -4313,7 +3613,7 @@ marker.pf-buy path {
   width: min(1100px, 92vw);
 }
 .skel {
-  border-radius: 24px;
+  border-radius: var(--r-xl);
   background: linear-gradient(100deg, rgba(127, 135, 160, 0.14) 30%, rgba(127, 135, 160, 0.26) 50%, rgba(127, 135, 160, 0.14) 70%);
   background-size: 220% 100%;
   animation: skel 1.4s linear infinite;
@@ -4362,14 +3662,14 @@ marker.pf-buy path {
 button.chip,
 a.sent-chip,
 .ride-by .input {
-  min-height: calc(44px / var(--wzoom, 1) / var(--ui, 1));
+  min-height: calc(44px / var(--ui, 1));
 }
 .btn.small,
 .vol-ico,
 .chip-btn,
 .more-chip,
 button.chip {
-  min-width: calc(44px / var(--wzoom, 1) / var(--ui, 1));
+  min-width: calc(44px / var(--ui, 1));
 }
 button.chip {
   justify-content: center;
@@ -4382,7 +3682,7 @@ a.sent-chip {
 /* Inputs and selects outside .field (schedule rows, editors) were as short as their text. */
 select,
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]) {
-  min-height: calc(44px / var(--wzoom, 1) / var(--ui, 1));
+  min-height: calc(44px / var(--ui, 1));
 }
 details > summary {
   min-height: 44px;
@@ -4406,17 +3706,17 @@ details > summary {
   align-items: center;
   gap: 8px;
   padding: 6px 12px;
-  border-radius: 999px;
-  font-size: 14px;
+  border-radius: var(--r-pill);
+  font-size: var(--t-md);
   background: rgba(127, 135, 160, 0.14);
 }
 .graph-chip .dot {
   width: 10px;
   height: 10px;
-  border-radius: 50%;
+  border-radius: var(--r-round);
 }
 .graph-chip b {
-  font-size: 15px;
+  font-size: var(--t-body);
 }
 .chart-tip {
   position: absolute;
@@ -4425,12 +3725,10 @@ details > summary {
   display: grid;
   gap: 2px;
   padding: 8px 10px;
-  border-radius: 12px;
-  font-size: 13.5px;
+  border-radius: var(--r-btn);
+  font-size: var(--t-md);
   white-space: nowrap;
   background: color-mix(in srgb, var(--bg-solid) 78%, transparent);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.22);
   pointer-events: none;
 }
@@ -4443,7 +3741,7 @@ details > summary {
 .chart-tip i {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: var(--r-round);
 }
 
 /* ---------- Säkerhet ---------- */
@@ -4451,11 +3749,11 @@ details > summary {
   min-height: 48px;
   width: 150px;
   padding: 8px 16px;
-  border-radius: 16px;
+  border-radius: var(--r-card);
   border: 1px solid var(--control-border);
   background: var(--control);
   color: inherit;
-  font-size: 18px;
+  font-size: var(--t-xl);
   letter-spacing: 0.3em;
   text-align: center;
 }
@@ -4468,17 +3766,17 @@ details > summary {
   box-shadow: inset 4px 0 0 var(--accent);
 }
 .security .alarm.triggered {
-  box-shadow: inset 4px 0 0 #e5484d, 0 0 0 2px rgba(229, 72, 77, 0.35);
+  box-shadow: inset 4px 0 0 var(--c-alarm), 0 0 0 2px rgba(229, 72, 77, 0.35);
 }
 .security .big-btn {
   min-height: 64px;
   height: auto;
   padding: 12px 18px;
-  border-radius: 20px;
-  font-size: 18px;
+  border-radius: var(--r-lg);
+  font-size: var(--t-xl);
 }
 .security .camera-img {
-  border-radius: 20px;
+  border-radius: var(--r-lg);
 }
 .open-chips {
   display: flex;
@@ -4490,8 +3788,8 @@ details > summary {
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
-  border-radius: 999px;
-  font-size: 14.5px;
+  border-radius: var(--r-pill);
+  font-size: var(--t-body);
   background: rgba(127, 135, 160, 0.13);
 }
 .open-chip.open {
@@ -4514,7 +3812,7 @@ details > summary {
   flex: none;
   width: 48px;
   height: 48px;
-  border-radius: 16px;
+  border-radius: var(--r-card);
   color: var(--accent);
   background: var(--accent-soft);
 }
@@ -4533,7 +3831,7 @@ details > summary {
   min-width: 0;
 }
 .machine-label {
-  font-size: 14.5px;
+  font-size: var(--t-body);
   color: var(--muted);
 }
 .machine-label.ph-running {
@@ -4555,26 +3853,26 @@ details > summary {
   line-height: 1.1;
 }
 .machine-end small {
-  font-size: 12.5px;
+  font-size: var(--t-sm);
   color: var(--muted);
 }
 .machine-end b {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: var(--t-title);
   font-variant-numeric: tabular-nums;
 }
 .machine-bar {
   height: 8px;
   margin-top: 10px;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   background: rgba(127, 135, 160, 0.25);
   overflow: hidden;
 }
 .machine-bar > span {
   display: block;
   height: 100%;
-  border-radius: 8px;
-  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #5ab8ff));
+  border-radius: var(--r-sm);
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, var(--c-sky-blue)));
   transition: width 0.6s var(--ease, ease-out);
 }
 .household .robot .big-buttons {
@@ -4583,14 +3881,14 @@ details > summary {
 .household .robot .big-btn {
   min-height: 60px;
   height: auto;
-  border-radius: 20px;
-  font-size: 18px;
+  border-radius: var(--r-lg);
+  font-size: var(--t-xl);
 }
 
 /* Mat */
 .fd-h {
   margin: 4px 2px 0;
-  font-size: 22px;
+  font-size: var(--t-title);
 }
 .fd-grid {
   display: grid;
@@ -4610,12 +3908,12 @@ details > summary {
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  border-radius: 14px;
+  border-radius: var(--r-card);
   background: rgba(127, 135, 160, 0.12);
 }
 .fd-offer img {
   object-fit: contain;
-  background: #fff;
+  background: var(--c-white);
 }
 .fd-offer-foot {
   justify-content: space-between;
@@ -4624,13 +3922,8 @@ details > summary {
 }
 .fd-price {
   font-family: var(--font-display);
-  font-size: 19px;
+  font-size: var(--t-xl);
   color: var(--accent);
-}
-
-/* När ett kort inte ryms ens ensamt i sin yta får det släppa det som går att vara utan. */
-.fit-tight .tight-hide {
-  display: none;
 }
 
 /* Butik/koppling som klarat testet: kortet blir grönt och säger att man är inloggad. */
@@ -4675,8 +3968,8 @@ details > summary {
 .sent-chip {
   flex: none;
   padding: 2px 9px;
-  border-radius: 999px;
-  font-size: 12.5px;
+  border-radius: var(--r-pill);
+  font-size: var(--t-sm);
   font-weight: 650;
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
@@ -4697,9 +3990,9 @@ details > summary {
 .plan-row { display: grid; grid-template-columns: minmax(96px, auto) 1fr auto; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--card-border); }
 .plan-time, .plan-num { display: flex; flex-direction: column; line-height: 1.15; }
 .plan-num { text-align: right; white-space: nowrap; }
-.plan-time small, .plan-num small { font-size: 12px; }
-.plan-bar { height: 8px; border-radius: 99px; background: rgba(120, 130, 150, 0.22); overflow: hidden; }
-.plan-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--amber), var(--accent)); }
+.plan-time small, .plan-num small { font-size: var(--t-sm); }
+.plan-bar { height: 8px; border-radius: var(--r-pill); background: rgba(120, 130, 150, 0.22); overflow: hidden; }
+.plan-bar i { display: block; height: 100%; border-radius: var(--r-pill); background: linear-gradient(90deg, var(--amber), var(--accent)); }
 .plan-floor { margin: 8px 0 0; font-weight: 700; }
 .plan-floor.ok { color: var(--accent); }
 .plan-floor.warn { color: var(--amber); }
@@ -4708,7 +4001,7 @@ details > summary {
 .avatar-btn {
   all: unset;
   cursor: pointer;
-  border-radius: 50%;
+  border-radius: var(--r-round);
   display: grid;
   place-items: center;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--text) 35%, transparent);
@@ -4726,7 +4019,7 @@ details > summary {
 .person-day.today { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent); }
 .p-line { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; }
 .p-line.task.prov { color: var(--amber); }
-.p-badge.gym { display: inline-flex; gap: 4px; align-items: center; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 25%, transparent); font-size: 13px; }
+.p-badge.gym { display: inline-flex; gap: 4px; align-items: center; margin-left: 6px; padding: 1px 8px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--accent) 25%, transparent); font-size: var(--t-meta); }
 .person-later { margin-top: 12px; }
 
 /* Kalenderns "Gäller": flera personer att välja (chips). */
@@ -4754,7 +4047,7 @@ button.chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2p
 .pc-grid i {
   display: block;
   width: 100%;
-  border-radius: 4px;
+  border-radius: var(--r-bar);
   background: var(--bar);
   min-height: 4px;
   transform-origin: bottom;
@@ -4788,7 +4081,7 @@ button.chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2p
   grid-template-columns: 52px 1fr auto;
   gap: 10px;
   align-items: center;
-  font-size: 14px;
+  font-size: var(--t-md);
 }
 .pc-lane:not(.sel) b {
   opacity: 0.8;
@@ -4796,7 +4089,7 @@ button.chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2p
 .pc-track {
   position: relative;
   height: 14px;
-  border-radius: 7px;
+  border-radius: var(--r-xs);
   background: rgba(120, 130, 150, 0.22);
   overflow: hidden;
 }
@@ -4805,13 +4098,13 @@ button.chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2p
   top: 0;
   bottom: 0;
   min-width: 5px;
-  border-radius: 7px;
+  border-radius: var(--r-xs);
 }
 .pc-axis {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  font-size: 13px;
+  font-size: var(--t-meta);
   color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
@@ -4829,33 +4122,27 @@ button.chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2p
 }
 .pc-sun i {
   background: rgba(251, 191, 36, 0.28);
-  border-radius: 6px 6px 0 0;
+  border-radius: var(--r-xs) var(--r-xs) 0 0;
   animation: none;
 }
 .pc-wrap > .pc-grid:not(.pc-sun) {
   position: relative;
 }
 
-/* iPad 11" liggande (≈1194×834): tätare Nu-ruta och mindre luft, så att fler kort och veckodagar får plats utan "+N kort till". */
+/* iPad 11" liggande (≈1194×834): en vecka med en kolumn lägger dagarna i två
+   kolumner i rutan, så att fler dagar får plats. */
 @media (min-width: 1000px) and (max-width: 1679px) and (min-height: 600px) and (max-height: 900px) {
-  .home-grid > .now {
-    padding: 12px 20px;
-    gap: 6px 20px;
-  }
-  .home-grid {
-    gap: 12px;
-  }
-  .home-grid .area-week .day.big:not(.today) {
+  .hf .area-week .day.big:not(.today) {
     padding-top: 6px;
     padding-bottom: 6px;
   }
-  .home-grid .area-week .week-body > .fit-inner {
+  .hf .area-week .week-body:not(.wk-matrix) > .fit-inner {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 8px;
     align-content: start;
   }
-  .home-grid .area-week .week-body .day.big {
+  .hf .area-week .week-body .day.big {
     grid-column: 1 / -1;
   }
 }
@@ -4873,7 +4160,7 @@ button.chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2p
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 14px;
+  font-size: var(--t-md);
 }
 .wk-who b {
   overflow: hidden;
@@ -4884,10 +4171,10 @@ button.chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2p
   flex: none;
   width: 12px;
   height: 12px;
-  border-radius: 50%;
+  border-radius: var(--r-round);
 }
 .wk-who {
-  font-size: 15px;
+  font-size: var(--t-body);
 }
 /* Vilka det gäller: prickarna ligger i hörnet och tar ingen plats i raden (annars växer rutan och krockar med knappen under). */
 .wk-evt {
@@ -4903,7 +4190,7 @@ button.chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2p
 .wk-with i {
   width: 9px;
   height: 9px;
-  border-radius: 50%;
+  border-radius: var(--r-round);
 }
 .wk-row {
   align-items: flex-start;
@@ -4927,11 +4214,11 @@ button.chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2p
   align-items: baseline;
   min-height: 32px;
   padding: 5px 8px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   border: 0;
   border-left: 4px solid var(--accent);
   background: var(--chip);
-  font-size: 14px;
+  font-size: var(--t-md);
   line-height: 1.25;
   text-align: left;
   min-width: 0;
@@ -4948,7 +4235,7 @@ button.chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2p
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 13px;
+  font-size: var(--t-meta);
   font-weight: 700;
   color: var(--accent);
 }
@@ -4968,13 +4255,13 @@ button.chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2p
   }
   .wk-cell:not(:empty)::before {
     content: attr(data-who);
-    font-size: 12px;
+    font-size: var(--t-sm);
     font-weight: 700;
     color: var(--muted);
   }
 }
 /* Matrisen behöver hela radens bredd: inte det tvåkolumnsläge som dagarna har på laptop och iPad. */
-.home-grid .area-week .week-body.wk-matrix > .fit-inner {
+.hf .area-week .week-body.wk-matrix > .fit-inner {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -4993,7 +4280,7 @@ button.chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2p
   align-items: flex-start;
 }
 .week-body.wk-matrix .wk-evt .t {
-  font-size: 12px;
+  font-size: var(--t-sm);
 }
 /* Smalt veckokort: dagens namn ligger då ovanför cellerna, så kolumnrubrikerna ska inte dras in. */
 @container (max-width: 480px) {
@@ -5011,7 +4298,7 @@ button.p-line {
   align-items: flex-start;
   width: 100%;
   padding: 8px 6px;
-  border-radius: 12px;
+  border-radius: var(--r-btn);
   cursor: pointer;
 }
 button.p-line > span {
@@ -5020,7 +4307,7 @@ button.p-line > span {
 }
 .p-click {
   min-height: 44px;
-  border-radius: 12px;
+  border-radius: var(--r-btn);
   cursor: pointer;
 }
 .p-click:active {
@@ -5051,12 +4338,12 @@ button.p-line > span {
 .scale-pct {
   min-width: 56px;
   text-align: right;
-  font-size: 20px;
+  font-size: var(--t-2xl);
 }
 /* Veckokortets knapp lika dämpad som resten av kortet. */
-.home-grid .area-week .plan-btn {
+.hf .area-week .plan-btn {
   min-height: 40px;
-  font-size: 16px;
+  font-size: var(--t-lg);
   padding-top: 0;
   padding-bottom: 0;
 }
@@ -5094,11 +4381,11 @@ button.p-line > span {
   flex: none;
   width: 24px;
   height: 24px;
-  border-radius: 50%;
+  border-radius: var(--r-round);
   display: grid;
   place-items: center;
   font-style: normal;
-  font-size: 12px;
+  font-size: var(--t-sm);
   font-weight: 800;
   background: var(--chip);
   color: var(--muted);
@@ -5106,11 +4393,6 @@ button.p-line > span {
 .day-dots i.on {
   background: var(--accent);
   color: var(--on-accent);
-}
-
-/* Läxetiketten i veckokolumnerna hör till den nya designen: i den klassiska veckan får den inte göra raderna högre. */
-html:not([data-design="flat"]) .wk-kind {
-  display: none;
 }
 
 /* "Lägg till på tavlan" på en surfplatta: formuläret krymper till skärmen i stället för att scrolla (på telefon scrollar sidan som vanligt). */
@@ -5171,15 +4453,15 @@ html:not([data-design="flat"]) .wk-kind {
   height: calc(32 * var(--vh1));
   min-height: 130px;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--r-btn);
   border: 1px solid var(--card-border);
-  background: #e9ecf1;
+  background: var(--c-pdf-bg);
   cursor: zoom-in;
 }
 .pdf-box canvas {
   display: block;
   max-width: none;
-  background: #fff;
+  background: var(--c-white);
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
 }
 .pdf-box.wide {
@@ -5219,15 +4501,15 @@ html:not([data-design="flat"]) .wk-kind {
   height: calc(46 * var(--vh1));
   min-height: 200px;
   border: 1px solid var(--card-border);
-  border-radius: 12px;
-  background: #fff;
+  border-radius: var(--r-btn);
+  background: var(--c-white);
 }
 .file-img {
   max-width: 100%;
   max-height: calc(46 * var(--vh1));
   object-fit: contain;
   align-self: flex-start;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
 }
 
 /* Inget nypa-zoom på surfplatta: en inzoomad tavla skärs av i kanten och går att dra i sidled. */
@@ -5263,7 +4545,7 @@ html:not([data-design="flat"]) .wk-kind {
   height: auto;
   overflow: auto;
   cursor: auto;
-  background: #11161f;
+  background: var(--c-camera-bg);
 }
 .pic-box img {
   max-width: 100%;
@@ -5295,7 +4577,7 @@ html.board-lock body {
   width: 44px;
   height: 44px;
   border: 1px solid var(--control-border);
-  border-radius: 12px;
+  border-radius: var(--r-btn);
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -5312,7 +4594,7 @@ html.board-lock body {
   place-items: center;
   width: 20px;
   height: 20px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
   border: 1.5px solid currentColor;
   opacity: 0.7;
 }
@@ -5350,7 +4632,7 @@ html.board-lock body {
   position: absolute;
   right: 0;
   transform: translateY(-50%);
-  font-size: 12.5px;
+  font-size: var(--t-sm);
   color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
@@ -5371,12 +4653,12 @@ html.board-lock body {
   position: absolute;
   top: -2px;
   transform: translateX(-110%);
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--faint);
   pointer-events: none;
 }
 .hc-name {
-  font-size: 13px;
+  font-size: var(--t-meta);
   font-weight: 600;
   text-align: right;
   overflow: hidden;
@@ -5390,7 +4672,7 @@ html.board-lock body {
 }
 .hc-cells i {
   height: 18px;
-  border-radius: 4px;
+  border-radius: var(--r-bar);
   background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 .hc-cells i.on {
@@ -5398,7 +4680,7 @@ html.board-lock body {
   outline-offset: -1px;
 }
 .hc-hours span {
-  font-size: 12px;
+  font-size: var(--t-sm);
   color: var(--faint);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -5445,10 +4727,10 @@ html.board-lock body {
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 50%;
+  border-radius: var(--r-round);
   border: 2px solid var(--bg-solid);
-  background: #dc2626;
-  color: #fff;
+  background: var(--c-live);
+  color: var(--c-white);
   cursor: pointer;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 }
@@ -5470,10 +4752,10 @@ html.board-lock body {
   gap: 12px;
   margin-bottom: 12px;
   padding: 12px 16px;
-  border-radius: 14px;
+  border-radius: var(--r-card);
   background: var(--bg-solid);
   box-shadow: 0 0 0 2px var(--accent);
-  font-size: 15px;
+  font-size: var(--t-body);
 }
 .hideable > .hideable-inner > * {
   flex: 1 1 auto;
@@ -5512,7 +4794,7 @@ html.board-lock body {
   width: 10px;
   height: 10px;
   flex: none;
-  border-radius: 50%;
+  border-radius: var(--r-round);
 }
 
 /* Laddschema: raden "Finns i Home Assistant" får luft till höger, som övriga rader i kortet */
@@ -5523,9 +4805,9 @@ html.board-lock body {
 
 /* ---------- Julkortet (Nordpol), 2026-11-21 ---------- */
 .jul-tile { display: flex; align-items: center; gap: 14px; }
-.jul-tile .jul-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; flex: none; background: color-mix(in srgb, var(--jul) 18%, transparent); color: var(--jul); }
+.jul-tile .jul-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-card); flex: none; background: color-mix(in srgb, var(--jul) 18%, transparent); color: var(--jul); }
 .jul-page { display: block; }
-.jul-page .jul-host { display: block; min-height: min(78dvh, 760px); border-radius: 18px; overflow: hidden; }
+.jul-page .jul-host { display: block; min-height: min(78dvh, 760px); border-radius: var(--r-lg); overflow: hidden; }
 .jul-page .jul-host > * { display: block; min-height: inherit; }
 .jul-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 10px; color: var(--jul); font-weight: 600; }
 /* Kamerorna i fullskärm (Nordpol Card lägger en svart yta direkt på body och stänger vid tryck var som helst): en stor, tydlig "Stäng"-knapp
@@ -5539,13 +4821,86 @@ body > div[style*="z-index: 10000"]::after {
   align-items: center;
   min-height: 56px;
   padding: 0 26px;
-  border: 2px solid #fff;
-  border-radius: 999px;
-  background: #d63b4a;
-  color: #fff;
+  border: 2px solid var(--c-white);
+  border-radius: var(--r-pill);
+  background: var(--c-rec);
+  color: var(--c-white);
   font: 700 22px/1 system-ui, sans-serif;
   letter-spacing: 0.02em;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
   pointer-events: none;
 }
 body > div[style*="z-index: 10000"] div[style*="font:600 13px system-ui"] { display: none !important; }
+
+/* Tomläge: en vy eller ruta utan data säger det rakt ut i stället för att
+   försvinna eller stå tom. */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.empty-state p {
+  color: var(--muted);
+  max-width: 65ch;
+}
+
+/* PDF-textlager (pdf.js TextLayer): osynlig text exakt över canvasen, så att
+   orden går att markera/kopiera och läsas av skärmläsare. Minimal version av
+   pdf.js egen textLayer-CSS – bara det lagret behöver. */
+.pdf-page-wrap {
+  position: relative;
+  flex: none;
+  margin: auto;
+}
+.pdf-box.wide .pdf-page-wrap {
+  margin: 0 auto;
+}
+.textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-size-adjust: none;
+  transform-origin: 0 0;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor, 1) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.textLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+}
+.textLayer > :not(.markedContent),
+.textLayer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1;
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.textLayer .markedContent {
+  display: contents;
+}
+.textLayer ::selection {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  color: transparent;
+}
+.textLayer .endOfContent {
+  display: block;
+  position: absolute;
+  inset: 100% 0 0;
+  z-index: 0;
+  cursor: default;
+  user-select: none;
+}
+.pdf-text-off {
+  pointer-events: none;
+}

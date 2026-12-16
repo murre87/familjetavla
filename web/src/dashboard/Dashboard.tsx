@@ -7,14 +7,14 @@ import { Icon, type IconName } from "../Icon";
 import { INNER_NAME } from "../IpadFrame";
 import { Avatar, EventIcon } from "./bits";
 import { PersonPage } from "./Person";
-import { HomeFlat } from "./HomeFlat";
+import { Home } from "./Home";
 import { Attachments } from "./Attachments";
 import { RichText } from "./RichText";
 import { ScaleSheet } from "./ScaleSheet";
 import { usePagePrefs } from "../pageprefs";
-import { applyScale, readScale, scaleChosen, screensaverOff, useDesign } from "../uiscale";
+import { applyScale, scaleChosen, screensaverOff } from "../uiscale";
 import { GroceryModal } from "./GroceryModal";
-import { Home, weekColumns } from "./Home";
+import { weekColumns } from "./Week";
 import { Fit } from "./Fit";
 import { JulPage } from "../jul/JulPage";
 import { JulChip } from "../jul/JulChip";
@@ -139,7 +139,7 @@ export interface Verify {
 
 const SKY_ICON: Record<string, IconName> = { clear: "sun", partly: "partly", cloudy: "cloud", rain: "rain", snow: "snow", fog: "cloud" };
 
-/** Photo frame shown after a while without touch: family photos (or the sky) with clock and what's next. */
+/** Photo frame shown after a while without touch: family photos (or a calm background) with clock and what's next. */
 function IdleFrame({ data, clock, onWake }: { data: Dash; clock: string; onWake: () => void }) {
   const photos = data.idle.photos;
   const [i, setI] = useState(0);
@@ -154,11 +154,7 @@ function IdleFrame({ data, clock, onWake }: { data: Dash; clock: string; onWake:
       {photos.length ? (
         photos.map((p, k) => <span key={p} className={`photo ${k === i ? "show" : ""}`} style={{ backgroundImage: `url("api/photos/${encodeURIComponent(p)}")` }} />)
       ) : (
-        <span className="ambient sky">
-          <i />
-          <i />
-          <i />
-        </span>
+        <span className="ambient" aria-hidden="true" />
       )}
       <span className="overlay-info">
         <span>
@@ -499,7 +495,7 @@ function PlanSheet({ data, onClose, onChanged, toast, startTab = "who" }: { data
     <div className="overlay" onClick={onClose}>
       <div ref={dialogRef} tabIndex={-1} className="sheet plan-sheet" role="dialog" aria-modal="true" aria-label="Planera veckan" onClick={(x) => x.stopPropagation()}>
         <div className="row gap">
-          <h2 className="grow" style={{ fontSize: 26 }}>
+          <h2 className="grow" style={{ fontSize: "var(--t-4xl)" }}>
             Planera veckan
           </h2>
           <button className="btn icon" aria-label="Stäng" onClick={onClose}>
@@ -603,17 +599,17 @@ function EventSheet({
   const dialogRef = useDialog(onClose);
   return (
     <div className="overlay" onClick={onClose}>
-      <div ref={dialogRef} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label={e.title} onClick={(x) => x.stopPropagation()} style={{ maxWidth: 620 }}>
+      <div ref={dialogRef} tabIndex={-1} className="sheet sheet-lg" role="dialog" aria-modal="true" aria-label={e.title} onClick={(x) => x.stopPropagation()}>
         <div className="row gap">
           <EventIcon icon={e.icon} color={e.color} size={26} />
-          <h2 className="grow" style={{ fontSize: 24 }}>
+          <h2 className="grow" style={{ fontSize: "var(--t-3xl)" }}>
             {e.title}
           </h2>
           <button className="btn icon" aria-label="Stäng" onClick={onClose}>
             <Icon name="x" />
           </button>
         </div>
-        <div className="stack" style={{ gap: 10, fontSize: 17 }}>
+        <div className="stack" style={{ gap: 10, fontSize: "var(--t-strong)" }}>
           <div className="row gap">
             <Icon name="event" size={20} />
             <span>
@@ -1043,10 +1039,8 @@ export function Dashboard() {
   const screenTheme = ({ spegel: "mirror", mirror: "mirror", eink: "eink" } as const)[new URLSearchParams(location.search).get("tema") ?? ""] as "mirror" | "eink" | undefined;
   const fixed = screenTheme ?? (data?.theme === "eink" || data?.theme === "mirror" ? data.theme : undefined);
   const theme = fixed ?? themeOverride ?? (data?.theme === "auto" || !data ? (phase === "dawn" || phase === "day" ? "light" : "dark") : data.theme);
-  // The new flat design has a light and a dark look; e-ink and mirror keep their own.
-  const design = useDesign(data?.design ?? "glass");
+  // One flat design in every theme (light, dark, e-ink, mirror): only the colours change.
   const { prefs: pagePrefs } = usePagePrefs();
-  const flat = design === "flat" && (theme === "light" || theme === "dark");
   // On a tablet the board never scrolls: lock the page so it cannot be dragged around (a home-screen app on an iPad can otherwise be pulled in any direction).
   useEffect(() => {
     // A real tablet only (both sides at least 600 px): a phone on its side still scrolls above the tab bar.
@@ -1080,17 +1074,15 @@ export function Dashboard() {
     const t = window.setInterval(() => tryReload() && window.clearInterval(t), 30_000);
     return () => window.clearInterval(t);
   }, [serverVersion]);
-  // The new design is made to fit at 100 %: the tablet default of 85 % only applies to the classic one.
+  // The design is made to fit at 100 % unless this screen has chosen a size.
   useEffect(() => {
-    if (!scaleChosen()) applyScale(flat ? 1 : readScale());
-  }, [flat]);
+    if (!scaleChosen()) applyScale(1);
+  }, []);
   useEffect(() => {
     const root = document.documentElement;
-    root.dataset.design = flat ? "flat" : "glass";
     root.dataset.theme = theme;
-    root.dataset.phase = theme === "light" || theme === "eink" ? (phase === "dawn" ? "dawn" : "day") : theme === "mirror" ? "night" : phase === "dusk" ? "dusk" : "night";
-    root.dataset.sky = data?.header.sky ?? "partly";
-  }, [theme, phase, data?.header.sky, flat]);
+    delete root.dataset.design;
+  }, [theme]);
 
   // Photo frame after N minutes without touch.
   useEffect(() => {
@@ -1286,11 +1278,6 @@ export function Dashboard() {
         setPull(0);
       }}
     >
-      <div className="sky" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </div>
       <div className={`pull ${refreshing ? "spin" : ""}`} style={{ ["--pull" as string]: `${refreshing ? 30 : pull - 80}px` }} aria-hidden="true">
         <Icon name="refresh" size={22} />
       </div>
@@ -1309,7 +1296,7 @@ export function Dashboard() {
                   <button className="btn small ghost" style={{ minHeight: 30, color: "var(--blue)" }} onClick={() => setIdle(true)}>
                     Visa viloläge
                   </button>
-                  <span className="chip warn" style={{ padding: "2px 10px", fontSize: 12 }}>Demo · låtsasdata</span>
+                  <span className="chip warn" style={{ padding: "2px 10px", fontSize: "var(--t-sm)" }}>Demo · låtsasdata</span>
                   <button
                     className="btn small ghost"
                     style={{ minHeight: 30, color: "var(--blue)" }}
@@ -1387,7 +1374,7 @@ export function Dashboard() {
           </div>
         </header>
 
-        {scaleOpen && <ScaleSheet flat={flat} onClose={() => setScaleOpen(false)} onInstall={!isInstalled() && !isDemo ? () => setInstallOpen(true) : undefined} names={data ? weekColumns(data).filter((c) => !c.family).map((c) => c.name) : []} all={data?.people.map((p) => p.name) ?? []} />}
+        {scaleOpen && <ScaleSheet onClose={() => setScaleOpen(false)} onInstall={!isInstalled() && !isDemo ? () => setInstallOpen(true) : undefined} names={data ? weekColumns(data).filter((c) => !c.family).map((c) => c.name) : []} all={data?.people.map((p) => p.name) ?? []} />}
 
         {error && (
           <div className="card result bad" role="status" style={{ padding: "12px 18px" }}>
@@ -1415,14 +1402,14 @@ export function Dashboard() {
         {personId ? (
           <PersonPage data={data} personId={personId} onOpenEvent={actions.openEvent} />
         ) : page ? (
-          <DetailPage page={page} data={data} actions={actions} flat={flat} />
+          <DetailPage page={page} data={data} actions={actions} />
         ) : (
         <div className="tab-page">
           {tab !== "home" && <PageBar title={TABS.find((t) => t.id === tab)?.label ?? ""} gearId={`tab:${tab}`} />}
-          {tab === "home" && (flat ? <HomeFlat data={data} actions={actions} /> : <Home data={data} actions={actions} />)}
+          {tab === "home" && <Home data={data} actions={actions} />}
           {tab !== "home" && (
-            // The new design never shrinks a tab to make it fit (Mat's text got too small to read): it scrolls, at the size the tab's cog says.
-            <Fit className="tab-body view-in" key={tab} deps={[data, tab]} noShrink={flat} base={pagePrefs[`tab:${tab}`]?.size ?? 1}>
+            // A tab never shrinks to make it fit (Mat's text got too small to read): it scrolls, at the size the tab's cog says.
+            <Fit className="tab-body view-in" key={tab} deps={[data, tab]} noShrink base={pagePrefs[`tab:${tab}`]?.size ?? 1}>
               {!tabs.some((t) => t.id === tab) ? (
                 // Reached by address (an old link, a bookmark) although the tab has nothing to show or is switched off: say so instead of a blank page.
                 <section className="card">
@@ -1470,8 +1457,8 @@ export function Dashboard() {
 
       {asking && (
         <div className="overlay" onClick={() => setAsking(null)}>
-          <div ref={askingRef} tabIndex={-1} className="sheet" role="alertdialog" aria-modal="true" aria-label={asking.question} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 460 }}>
-            <h2 style={{ fontSize: 22 }}>{asking.question}</h2>
+          <div ref={askingRef} tabIndex={-1} className="sheet sheet-sm" role="alertdialog" aria-modal="true" aria-label={asking.question} onClick={(e) => e.stopPropagation()}>
+            <h2 style={{ fontSize: "var(--t-title)" }}>{asking.question}</h2>
             <div className="row gap" style={{ justifyContent: "flex-end" }}>
               <button className="btn" autoFocus onClick={() => setAsking(null)}>
                 Avbryt
@@ -1493,9 +1480,9 @@ export function Dashboard() {
 
       {installOpen && (
         <div className="overlay" onClick={() => setInstallOpen(false)}>
-          <div ref={installRef} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label="Lägg tavlan på hemskärmen" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
+          <div ref={installRef} tabIndex={-1} className="sheet sheet-md" role="dialog" aria-modal="true" aria-label="Lägg tavlan på hemskärmen" onClick={(e) => e.stopPropagation()}>
             <div className="row gap" style={{ alignItems: "center" }}>
-              <h2 className="grow" style={{ fontSize: 24 }}>
+              <h2 className="grow" style={{ fontSize: "var(--t-3xl)" }}>
                 Lägg tavlan på hemskärmen
               </h2>
               <button className="btn icon" aria-label="Stäng" onClick={() => setInstallOpen(false)}>

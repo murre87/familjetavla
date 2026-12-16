@@ -56,7 +56,7 @@ export interface BoxProps {
   gear?: ReactNode;
   /**
    * The keyboard way out of the box: an invisible button stretched over it (`.card-open`,
-   * pointer-events: none), like the classic cards got. Only boxes with one natural
+   * pointer-events: none), like the other boxes. Only boxes with one natural
    * destination page carry one; the rows inside stay buttons of their own.
    */
   open?: ReactNode;
@@ -67,10 +67,28 @@ export function boxClass(p: BoxPref | undefined): string {
 }
 
 /**
- * Which boxes' settings do anything in the design that is showing: the start
- * page boxes belong to the flat design, while the person's week is the same
- * page in both. In the classic design the rest would be dead options.
+ * Which start-page boxes the family's card choice (Inställningar → Startskärm)
+ * switches off. The choice is the user's and survives the move from the
+ * classic design: Nu/Maten/Veckan follow their cards, Idag (weather, waste,
+ * school end, one reminder) goes away only when both its cards are off, and
+ * the bottom row (Teknik) when all of temperatures/lights/buttons/music are
+ * off. "Att göra" is governed by the chosen todo list instead, as before.
+ * A box hidden here can still be hidden per screen too (prefs.hidden); it
+ * comes back when the card is switched on again in the settings.
  */
-export function boxIdsForDesign(flat: boolean): BoxId[] {
-  return flat ? BOX_IDS : ["person"];
+export function boxesOffByHomeChoice(home: { id: string; on: boolean }[]): BoxId[] {
+  const on = (id: string) => home.find((w) => w.id === id)?.on !== false;
+  const off: BoxId[] = [];
+  if (!on("now")) off.push("nu");
+  if (!on("reminders") && !on("schoolday")) off.push("idag");
+  if (!on("meals")) off.push("mat");
+  if (!on("week")) off.push("vecka");
+  if (!on("temps") && !on("lights") && !on("buttons") && !on("music")) off.push("teknik");
+  return off;
+}
+
+/** The parts of the bottom row the card choice switches on (see above). */
+export function teknikParts(home: { id: string; on: boolean }[]): { temps: boolean; lights: boolean; buttons: boolean; music: boolean } {
+  const on = (id: string) => home.find((w) => w.id === id)?.on !== false;
+  return { temps: on("temps"), lights: on("lights"), buttons: on("buttons"), music: on("music") };
 }

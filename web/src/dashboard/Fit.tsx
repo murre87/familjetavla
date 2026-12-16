@@ -1,27 +1,24 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 
-/** Smallest scale we accept – below this text gets too small to read across the room. */
-const MIN = 0.7;
-/** Room kept free at the bottom for the "+N till" button when items are hidden. */
-const HINT = 52;
-/** Last resort when a single remaining card still collides with the "+N" button. */
-const FLOOR = 0.55;
-/** The new design never hides or scrolls: an area shrinks as far as it takes (whatever the page zoom). */
-const FLAT_MIN = 0.2;
+/**
+ * Smallest scale we accept – below this text gets too small to read across the
+ * room, so the area scrolls instead (designsystem A, #118: the old 20 % floor
+ * could shrink a box to unreadable). 60 % of 15 px body text is 9 px at the
+ * very worst, and only in the bottom row / quick-add form; the top boxes and
+ * the week stop at 85 % / 100 % (floor/noShrink below).
+ */
+const MIN = 0.6;
 
 /**
  * An area that fits its content on a tablet. When CSS puts it in fit mode (fixed height, see `.fit`
- * in styles.css) and the content is taller, the content is scaled down until it fits. If even the
- * smallest readable scale is too big:
- *  - with `more`, the last items are hidden and `more(n)` renders a button for them (no scrolling);
- *  - without, the area scrolls as a last resort.
+ * in styles.css) and the content is taller, the content is scaled down until it fits, but never
+ * below the readable floor: then the area scrolls as a last resort.
  * On phones the area is a normal block and the page scrolls as usual.
  */
 export function Fit({
   className = "",
   children,
   deps = [],
-  more,
   min = MIN,
   base = 1,
   noShrink = false,
@@ -30,8 +27,7 @@ export function Fit({
   className?: string;
   children: React.ReactNode;
   deps?: unknown[];
-  more?: (hidden: number) => React.ReactNode;
-  /** Smallest scale for this area; where items can be hidden behind "+N", keep text bigger. */
+  /** Smallest scale for this area (never below the readable floor). */
   min?: number;
   /** Wanted text size (0.7–1.6): starts here and shrinks only if the box is too small, so it never overflows. */
   base?: number;
@@ -42,19 +38,15 @@ export function Fit({
 }) {
   const outer = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
-  const [hidden, setHidden] = useState(0);
   useLayoutEffect(() => {
     const o = outer.current;
     const i = inner.current;
     if (!o || !i) return;
     const fit = () => {
-      const lo = noShrink ? base : floor !== undefined ? floor * base : document.documentElement.dataset.design === "flat" ? FLAT_MIN : min;
-      const kids = [...i.children] as HTMLElement[];
-      kids.forEach((k) => (k.style.display = ""));
+      const lo = noShrink ? base : floor !== undefined ? floor * base : Math.max(MIN, min);
       i.style.transform = "";
       i.style.width = "";
-      o.classList.remove("fit-overflow", "fit-tight");
-      let cut = 0;
+      o.classList.remove("fit-overflow");
       if (getComputedStyle(o).overflowY === "auto") {
         const avail = o.clientHeight;
         // Shrinking is done with transform + a wider box (not CSS zoom): Safari and Chrome measure a zoomed box differently,
@@ -89,31 +81,9 @@ export function Fit({
             apply(good);
             h = height();
           }
-          if (h > avail + 1 && more) {
-            // Still too tall: hide whole items that don't fit – never half an item – and offer the rest behind a button.
-            // First fit: keep the order, but a card that doesn't fit is skipped so a smaller one after it can use the room.
-            kids.forEach((k) => (k.style.display = "none"));
-            let shown = 0;
-            for (const k of kids) {
-              k.style.display = "";
-              if (shown > 0 && height() > avail - HINT) k.style.display = "none";
-              else shown++;
-            }
-            cut = kids.length - shown;
-            // The last card is still too tall to leave room for the button: let it drop its extras (".fit-tight").
-            if (height() > avail - HINT) {
-              o.classList.add("fit-tight");
-              h = height();
-              // Still in the way of the button (one big card): shrink it a little more rather than let the button cover it.
-              for (let pass = 0; pass < 4 && h > avail - HINT && scale > FLOOR; pass++) {
-                apply(Math.max(FLOOR, scale * ((avail - HINT) / h) * 0.99));
-                h = height();
-              }
-            }
-          } else if (h > avail + 1) o.classList.add("fit-overflow");
+          if (h > avail + 1) o.classList.add("fit-overflow");
         }
       }
-      setHidden(cut);
     };
     fit();
     const ro = new ResizeObserver(() => fit());
@@ -134,7 +104,6 @@ export function Fit({
       <div ref={inner} className="fit-inner">
         {children}
       </div>
-      {hidden > 0 && more && <div className="fit-more">{more(hidden)}</div>}
     </div>
   );
 }

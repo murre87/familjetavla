@@ -42,10 +42,14 @@ const pageZoom = () => parseFloat(getComputedStyle(document.documentElement).zoo
 function Pane({ url, name, onDownload, extra, onError, big, onZoom, onClose }: { url: string; name: string; onDownload?: () => Promise<boolean>; extra?: React.ReactNode; onError?: () => void; big?: boolean; onZoom?: () => void; onClose?: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const textLayer = useRef<HTMLDivElement>(null);
+  const wrap = useRef<HTMLDivElement>(null);
   const [doc, setDoc] = useState<PdfDoc | null>(null);
   const [error, setError] = useState(false);
   const [page, setPage] = useState(1);
-  const [wide, setWide] = useState(false);
+  // Zoom in the full-screen view: 1 = the whole page, up to 4x (the box scrolls).
+  const [zoom, setZoom] = useState(1);
+  const [widthZoom, setWidthZoom] = useState(1);
   const [size, setSize] = useState({ w: 0, h: 0 });
   // The canvas is shown only once the page is drawn (an empty white sheet looks like a broken file).
   const [ready, setReady] = useState(false);
@@ -86,15 +90,17 @@ function Pane({ url, name, onDownload, extra, onError, big, onZoom, onClose }: {
     const cv = canvas.current;
     if (!doc || !cv || !size.w || !size.h) return;
     let task: { cancel: () => void; promise: Promise<unknown> } | undefined;
+    let layer: { cancel: () => void } | undefined;
     let alive = true;
     setReady(false);
-    doc
-      .getPage(page)
-      .then((pg) => {
+    Promise.all([doc.getPage(page), loadPdf()])
+      .then(async ([pg, pdf]) => {
         if (!alive) return;
         const base = pg.getViewport({ scale: 1 });
-        // The whole page fits the box; in "wide" mode only the width does (the box then scrolls).
-        const s = wide ? size.w / base.width : Math.min(size.w / base.width, size.h / base.height);
+        // The whole page fits the box at zoom 1; zooming in scrolls the box.
+        const fit = Math.min(size.w / base.width, size.h / base.height);
+        setWidthZoom(Math.max(1, size.w / base.width / fit));
+        const s = fit * (big ? zoom : 1);
         // Sharp on a retina screen, but a full-screen page at 2x is millions of pixels: cap it so a tablet draws it quickly (and iOS keeps the canvas).
         const cssW = base.width * s;
         const cssH = base.height * s;
@@ -102,19 +108,39 @@ function Pane({ url, name, onDownload, extra, onError, big, onZoom, onClose }: {
         const vp = pg.getViewport({ scale: s * out });
         cv.width = Math.floor(vp.width);
         cv.height = Math.floor(vp.height);
-        cv.style.width = `${Math.floor(base.width * s)}px`;
-        cv.style.height = `${Math.floor(base.height * s)}px`;
+        cv.style.width = `${Math.floor(cssW)}px`;
+        cv.style.height = `${Math.floor(cssH)}px`;
+        if (wrap.current) {
+          wrap.current.style.width = `${Math.floor(cssW)}px`;
+          wrap.current.style.height = `${Math.floor(cssH)}px`;
+        }
         const ctx = cv.getContext("2d");
         if (!ctx) return;
         task = pg.render({ canvasContext: ctx, viewport: vp, canvas: cv });
+        // The text layer over the canvas: the words can be marked and copied,
+        // and a screen reader gets the page as text, not a picture.
+        const tl = textLayer.current;
+        if (tl) {
+          tl.replaceChildren();
+          tl.style.setProperty("--total-scale-factor", String(s));
+          tl.style.setProperty("--scale-round-x", "1px");
+          tl.style.setProperty("--scale-round-y", "1px");
+          const textContent = await pg.getTextContent().catch(() => null);
+          if (!alive) return;
+          if (textContent) {
+            layer = new pdf.TextLayer({ textContentSource: textContent, container: tl, viewport: pg.getViewport({ scale: s }) });
+            void (layer as unknown as { render: () => Promise<unknown> }).render().catch(() => {});
+          }
+        }
         task.promise.then(() => alive && setReady(true)).catch(() => {});
       })
       .catch(() => alive && setError(true));
     return () => {
       alive = false;
       task?.cancel();
+      layer?.cancel();
     };
-  }, [doc, page, size, wide]);
+  }, [doc, page, size, zoom, big]);
 
   const pages = doc?.numPages ?? 0;
   return (
@@ -135,9 +161,24 @@ function Pane({ url, name, onDownload, extra, onError, big, onZoom, onClose }: {
           </span>
         )}
         {big && (
-          <button className="btn small" onClick={() => setWide((w) => !w)}>
-            <Icon name={wide ? "minus" : "plus"} size={18} /> {wide ? "Hela sidan" : "Förstora"}
-          </button>
+          <span className="pdf-pager" role="group" aria-label="Zoom">
+            <button className="btn icon" aria-label="Zooma ut" disabled={zoom <= 1} onClick={() => setZoom((z) => Math.max(1, Math.round((z / 1.25) * 100) / 100))}>
+              <Icon name="minus" size={18} />
+            </button>
+            <b className="tabular">{Math.round(zoom * 100)} %</b>
+            <button className="btn icon" aria-label="Zooma in" disabled={zoom >= 4} onClick={() => setZoom((z) => Math.min(4, Math.round(z * 1.25 * 100) / 100))}>
+              <Icon name="plus" size={18} />
+            </button>
+            {zoom === 1 ? (
+              <button className="btn small" onClick={() => setZoom(Math.min(4, Math.round(widthZoom * 100) / 100))} disabled={widthZoom <= 1}>
+                Förstora
+              </button>
+            ) : (
+              <button className="btn small" onClick={() => setZoom(1)}>
+                Hela sidan
+              </button>
+            )}
+          </span>
         )}
         {/* "Öppna" is the full-screen view inside the board (a link would leave it, and a home-screen app has no back button). */}
         {!big && (
@@ -172,9 +213,13 @@ function Pane({ url, name, onDownload, extra, onError, big, onZoom, onClose }: {
           </button>
         )}
       </div>
-      <div ref={box} className={`pdf-box ${wide ? "wide" : ""}`} onClick={!big ? onZoom : undefined} role={!big ? "button" : undefined} aria-label={!big ? `Visa ${name} större` : undefined}>
+      <div ref={box} className={`pdf-box ${big && zoom > 1 ? "wide" : ""}`} onClick={!big ? onZoom : undefined} role={!big ? "button" : undefined} aria-label={!big ? `Visa ${name} större` : undefined}>
         {error ? <p className="error-text">Kunde inte visa PDF-filen. Tryck på Öppna.</p> : !doc ? <p className="muted">Hämtar…</p> : !ready ? <p className="muted">Ritar sidan…</p> : null}
-        <canvas ref={canvas} hidden={!doc || error || !ready} />
+        <div ref={wrap} className="pdf-page-wrap" hidden={!doc || error || !ready}>
+          <canvas ref={canvas} />
+          {/* In the small pane a tap opens the full view, so the text layer must not take the tap. */}
+          <div ref={textLayer} className={`textLayer ${big ? "" : "pdf-text-off"}`} />
+        </div>
       </div>
     </div>
   );

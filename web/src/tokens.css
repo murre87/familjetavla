@@ -1,0 +1,235 @@
+/*
+ * Familjetavla – designsystem A (issue #118): ett enda, platt system.
+ *
+ * Alla färger, textstorlekar, hörn och luftmått bor här och ingen annanstans.
+ * styles.css är bas + komponenter, layout.css är startsidans och sidornas
+ * layout. Det finns ingen designväxel längre: samma layout gäller i alla fyra
+ * teman (ljust, mörkt, e-ink, spegel) och temat väljs med data-theme på
+ * <html>. Regler som bara gäller ett tema skopas därför alltid med
+ * [data-theme="…"] – aldrig med något annat.
+ *
+ * Mörkt tema är låst av Emil: bakgrund #0e1622, kort #152131, linje #26364b,
+ * text #eaf0f7, dämpad text #9fb0c4, accent #3cc4a0. Avdelare inuti kort
+ * (--divider) och staplar (--bar) är ljusare än kortlinjen så att de syns:
+ * #3d5470 ger 2,1:1 mot kortet (linjen 1,3:1), #4a617d ger 2,6:1.
+ * Text och accent klarar WCAG AA (4,5:1) på bakgrund, kort och mjuk yta i
+ * både ljust och mörkt tema; personfärger som text räknas fram i color.ts
+ * mot kortfärgerna här.
+ */
+
+/* ---------- Skalor (samma i alla teman) ---------- */
+:root {
+  --font-display: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Text: fem steg i grunden (13/15/17/22/44), plus de storlekar stora
+     siffror och klockor behöver. Inga andra storlekar ska användas. */
+  --t-meta: 13px;
+  --t-body: 15px;
+  --t-strong: 17px;
+  --t-title: 22px;
+  --t-hero: 44px;
+  --t-xs: 11px;
+  --t-sm: 12px;
+  --t-md: 14px;
+  --t-lg: 16px;
+  --t-xl: 18px;
+  --t-2xl: 20px;
+  --t-3xl: 24px;
+  --t-4xl: 28px;
+  --t-5xl: 32px;
+  --t-6xl: 36px;
+  --t-date: clamp(26px, 3.2vw, 36px);
+  --t-clock: clamp(56px, 7.5vw, 104px);
+  --t-idle-clock: clamp(90px, 12vw, 170px);
+  --t-temp: clamp(56px, 6vw, 84px);
+  --t-big: clamp(30px, 3.6vw, 44px);
+  --t-big-wide: clamp(30px, 4.4vw, 44px);
+  --t-night: 120px;
+  --t-7xl: 40px;
+
+  /* Hörn: ett kort-hörn (14), knappar lite mindre, piller helt runda. */
+  --r-bar: 3px;
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-btn: 12px;
+  --r-card: 14px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+  --r-round: 50%;
+
+  /* Luft: 12 mellan korten, 16 inuti. */
+  --gap: 12px;
+  --pad: 16px;
+  --space-xs: 6px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 18px;
+  --space-xl: 24px;
+
+  /* Dialogbredder: tre steg i stället för inline-mått per dialog. */
+  --dialog-sm: 460px;
+  --dialog-md: 560px;
+  --dialog-lg: 720px;
+
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Fasta färger som betyder samma sak i alla teman. */
+  --c-white: #ffffff;
+  --c-black: #000000;
+  --c-idle-bg: #05070f;
+  --c-toast-bg: #121731;
+  --c-toast-text: #f1f2fa;
+  --c-avatar-ink: #0f1b2d;
+  --c-spotify: #1db954;
+  --c-spotify-dark: #148a08;
+  --c-price-neg: #d9892b;
+  --c-amber-grad-a: #fcc93a;
+  --c-amber-grad-b: #f59e0b;
+  --c-amber-ink: #1b1405;
+  --c-blue-grad-a: #4338ca;
+  --c-blue-grad-b: #0369a1;
+  --c-sky-blue: #5ab8ff;
+  --c-alarm: #e5484d;
+  --c-live: #dc2626;
+  --c-rec: #d63b4a;
+  --c-pdf-bg: #e9ecf1;
+  --c-camera-bg: #11161f;
+  --c-ipad-bg: #07080d;
+  --c-ipad-text: #c9cbd6;
+  --c-ipad-hint: #f5c84b;
+  --c-ipad-device: #1b1c22;
+  --c-ipad-edge: #33343c;
+  --c-night-text: #cfd2e6;
+}
+
+/* ---------- Mörkt (standard tills temat är satt) ---------- */
+:root,
+[data-theme="dark"] {
+  --bg-solid: #0e1622;
+  --surface: #152131;
+  --surface-strong: #152131;
+  --soft: #1b2a3d;
+  --line: #26364b;
+  --divider: #3d5470;
+  --text: #eaf0f7;
+  --muted: #9fb0c4;
+  --faint: #9fb0c4;
+
+  --control: #1b2a3d;
+  --control-border: #26364b;
+  --row: #1b2a3d;
+  --chip: #1b2a3d;
+  --bar: #4a617d;
+  --card-border: #26364b;
+
+  --accent: #3cc4a0;
+  --on-accent: #06251c;
+  --accent-soft: #143a31;
+  --blue: #93d0ff;
+  --blue-soft: rgba(90, 184, 255, 0.18);
+  --amber: #ffd166;
+  --amber-soft: rgba(255, 196, 70, 0.18);
+  --danger: #ff9db0;
+  --jul: #ff7a88;
+  --shadow: rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+
+/* ---------- Ljust ---------- */
+[data-theme="light"] {
+  --bg-solid: #eaf0f5;
+  --surface: #ffffff;
+  --surface-strong: #ffffff;
+  --soft: #f3f6f9;
+  --line: #dde5ed;
+  --divider: #c3d0dd;
+  --text: #0f1b2d;
+  --muted: #5d6d80;
+  --faint: #5d6d80;
+
+  --control: #f3f6f9;
+  --control-border: #dde5ed;
+  --row: #f3f6f9;
+  --chip: #f3f6f9;
+  --bar: #cfd8e2;
+  --card-border: #dde5ed;
+
+  --accent: #0b7a5f;
+  --on-accent: #ffffff;
+  --accent-soft: #e3f4ef;
+  --blue: #1d6aac;
+  --blue-soft: rgba(29, 106, 172, 0.12);
+  --amber: #8a5600;
+  --amber-soft: rgba(245, 170, 30, 0.2);
+  --danger: #c22e49;
+  --jul: #c02a3c;
+  --shadow: rgba(15, 27, 45, 0.18);
+  color-scheme: light;
+}
+
+/* ---------- E-ink: svart på vitt, linjer i stället för fyllningar ---------- */
+[data-theme="eink"] {
+  --bg-solid: #ffffff;
+  --surface: #ffffff;
+  --surface-strong: #ffffff;
+  --soft: #ffffff;
+  --line: #000000;
+  --divider: #000000;
+  --text: #000000;
+  --muted: #222222;
+  --faint: #444444;
+
+  --control: #ffffff;
+  --control-border: #000000;
+  --row: #ffffff;
+  --chip: #ffffff;
+  --bar: #000000;
+  --card-border: #000000;
+
+  --accent: #000000;
+  --on-accent: #ffffff;
+  --accent-soft: #ffffff;
+  --blue: #000000;
+  --blue-soft: #ffffff;
+  --amber: #000000;
+  --amber-soft: #ffffff;
+  --danger: #000000;
+  --jul: #000000;
+  --shadow: transparent;
+  color-scheme: light;
+}
+
+/* ---------- Spegel: vitt på rent svart, inga lådor ---------- */
+[data-theme="mirror"] {
+  --bg-solid: #000000;
+  --surface: transparent;
+  --surface-strong: #000000;
+  --soft: rgba(255, 255, 255, 0.06);
+  --line: rgba(255, 255, 255, 0.14);
+  --divider: rgba(255, 255, 255, 0.28);
+  --text: #ffffff;
+  --muted: #c8c8c8;
+  --faint: #9a9a9a;
+
+  --control: transparent;
+  --control-border: rgba(255, 255, 255, 0.28);
+  --row: rgba(255, 255, 255, 0.06);
+  --chip: rgba(255, 255, 255, 0.1);
+  --bar: rgba(255, 255, 255, 0.3);
+  --card-border: transparent;
+
+  --accent: #ffffff;
+  --on-accent: #000000;
+  --accent-soft: rgba(255, 255, 255, 0.12);
+  --blue: #ffffff;
+  --blue-soft: rgba(255, 255, 255, 0.1);
+  --amber: #ffe08a;
+  --amber-soft: rgba(255, 224, 138, 0.12);
+  --danger: #ffb3c1;
+  --jul: #ff7a88;
+  --shadow: transparent;
+  color-scheme: dark;
+}

@@ -34,7 +34,7 @@ export function BoxGear({ title, onOpen, inline = false }: { title: string; onOp
   );
 }
 
-/** The boxes that can be hidden (the week is the main content and stays). */
+/** The boxes that can be hidden on this screen (the week stays here; the family can switch it off under Startskärm). */
 export const HIDEABLE: BoxId[] = ["nu", "idag", "mat", "teknik", "todo"];
 
 function Seg<T extends string | number | undefined>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
@@ -85,9 +85,9 @@ export function BoxSheet({ id, names = [], all = names, onClose, arrange = false
   };
   return createPortal(
     <div className="overlay" onClickCapture={swallow} onClick={onClose}>
-      <div ref={dialogRef} tabIndex={-1} className="sheet box-sheet" role="dialog" aria-modal="true" aria-label={`Inställningar för ${BOX_TITLE[id]}`} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
+      <div ref={dialogRef} tabIndex={-1} className="sheet sheet-md box-sheet" role="dialog" aria-modal="true" aria-label={`Inställningar för ${BOX_TITLE[id]}`} onClick={(e) => e.stopPropagation()}>
         <div className="row gap">
-          <h2 className="grow" style={{ fontSize: 24 }}>
+          <h2 className="grow" style={{ fontSize: "var(--t-3xl)" }}>
             {BOX_TITLE[id]}
           </h2>
           <button className="btn icon" aria-label="Stäng" onClick={onClose}>

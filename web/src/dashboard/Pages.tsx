@@ -8,7 +8,6 @@ import type { Actions } from "./Dashboard";
 import { AnimatedNumber, Ring } from "./bits";
 import { PriceCard } from "../widgets/prices";
 import { pricePlot } from "../widgets/priceBars";
-import { useDesign } from "../uiscale";
 import { insideGroups, outsideGroups, setGroups } from "./lightGroups";
 import { QuickButtons } from "./QuickButtons";
 import { carLevel } from "../widgets/cars";
@@ -124,7 +123,7 @@ function ScheduleEditor({ car, actions }: { car: Dashboard["cars"][number]; acti
             />
             <span />
           </label>
-          <b className="tabular" style={{ fontSize: 22 }}>
+          <b className="tabular" style={{ fontSize: "var(--t-title)" }}>
             {s.time}
           </b>
           <span className="grow day-dots" role="img" aria-label={s.days.length === 7 ? "Alla dagar" : s.days.map((d) => DAYS[d - 1]).join(" ")}>
@@ -209,7 +208,7 @@ function CarDetailsSheet({ index, onClose, actions }: { index: number; onClose: 
     <div className="overlay" onClick={onClose}>
       <div ref={dialogRef} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label="Alla data" onClick={(e) => e.stopPropagation()}>
         <div className="card-head">
-          <h2 style={{ fontSize: 24 }}>{data?.name ?? "Bil"} – alla data</h2>
+          <h2 style={{ fontSize: "var(--t-3xl)" }}>{data?.name ?? "Bil"} – alla data</h2>
           <button className="btn icon" aria-label="Stäng" onClick={onClose}>
             <Icon name="x" />
           </button>
@@ -302,7 +301,7 @@ function PlanBar({ slots }: { slots: Smart["slots"] }) {
           <div key={s.start} title={`${hhmm(s.start)}–${hhmm(s.end)}`} style={{ position: "absolute", top: 0, bottom: 0, left: `${pct(Date.parse(s.start))}%`, width: `${Math.max(1.2, pct(Date.parse(s.end)) - pct(Date.parse(s.start)))}%`, background: "var(--accent)" }} />
         ))}
       </div>
-      <div className="row" style={{ justifyContent: "space-between", fontSize: 12 }}>
+      <div className="row" style={{ justifyContent: "space-between", fontSize: "var(--t-sm)" }}>
         {[0, 0.25, 0.5, 0.75, 1].map((f) => (
           <span key={f} className="muted">{f === 0 ? "nu" : hhmm(new Date(t0 + f * span).toISOString())}</span>
         ))}
@@ -492,7 +491,7 @@ function ChargingCard({ index, charging, actions }: { index: number; charging: b
       {!target && <p className="muted">Bilen går inte att starta härifrån – integrationen saknar laddknapp.</p>}
       {c.schedule.length > 0 && (
         <div className="stack car-sched" style={{ gap: 0 }}>
-          <h3 className="muted" style={{ fontSize: 14, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+          <h3 className="muted" style={{ fontSize: "var(--t-md)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
             Laddschema i bilen
           </h3>
           {c.schedule.map((r) => (
@@ -591,7 +590,7 @@ function PlanPriceChart({ data, selected }: { data: Dashboard; selected: number 
         ))}
       </div>
       {prices.cheapest && (
-        <b style={{ color: "var(--accent)", fontSize: 15 }}>
+        <b style={{ color: "var(--accent)", fontSize: "var(--t-body)" }}>
           Billigast {prices.cheapest.from}–{prices.cheapest.to} · {fmt(prices.cheapest.avg)} kr
         </b>
       )}
@@ -756,7 +755,7 @@ function ChargePlanCard({ index, car, refreshKey, actions }: { index: number; ca
           </div>
           {own.rules.map((r, i) => (
             <div className="item-row" key={i}>
-              <b className="tabular" style={{ fontSize: 20 }}>
+              <b className="tabular" style={{ fontSize: "var(--t-2xl)" }}>
                 {ruleText(r)}
               </b>
               <span className="grow muted">{daysText(r.days)}</span>
@@ -821,7 +820,7 @@ function CarColumn({ data, car, actions }: { data: Dashboard; car: Dashboard["ca
     <div className="car-col">
       <section className="card car-head">
         <Ring progress={(car.battery ?? 0) / 100} size={72} stroke={8}>
-          <b style={{ fontSize: 20, fontWeight: 800, lineHeight: 1 }}>{car.battery ?? "–"}</b>
+          <b style={{ fontSize: "var(--t-2xl)", fontWeight: 800, lineHeight: 1 }}>{car.battery ?? "–"}</b>
         </Ring>
         <div className="car-head-text">
           <b>{car.name}</b>
@@ -848,15 +847,22 @@ const fuelCar = (c: Dashboard["cars"][number]) => c.battery === null && c.fuelPc
 const carLevelText = (c: Dashboard["cars"][number]) => (fuelCar(c) && c.fuelLiters !== null ? `${c.fuelLiters} L` : `${carLevel(c) ?? "–"} %`);
 
 export function CarsPage({ data, actions }: { data: Dashboard; actions: Actions }) {
-  const flat = useDesign(data.design) === "flat";
   const [sel, setSel] = useState(0);
   const [details, setDetails] = useState(false);
   const car = data.cars[Math.min(sel, data.cars.length - 1)];
-  if (!car) return null;
-  if (flat && data.cars.length > 1)
+  if (!car)
     return (
-      <main className="cars-flat">
-        <div className="cars-cols" style={{ gridTemplateColumns: `repeat(${data.cars.length}, minmax(0, 1fr))` }}>
+      <main className="page-grid">
+        <section className="card empty-state">
+          <h2>Ingen bil att visa ännu</h2>
+          <p>Här visas batteri, laddning och schema när en bil är kopplad via Home Assistant. Lägg till bilen under Inställningar → Huset.</p>
+        </section>
+      </main>
+    );
+  if (data.cars.length > 1)
+    return (
+      <main className="cars-page">
+        <div className="cars-cols" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(min(340px, 100%), 1fr))` }}>
           {data.cars.map((c) => (
             <CarColumn key={c.name} data={data} car={c} actions={actions} />
           ))}
@@ -886,9 +892,9 @@ export function CarsPage({ data, actions }: { data: Dashboard; actions: Actions 
           </div>
           <div className="car-ring">
             <Ring progress={(carLevel(car) ?? 0) / 100} size={140} stroke={11}>
-              <b style={{ fontSize: 40, fontWeight: 800, lineHeight: 1 }}>
+              <b style={{ fontSize: "var(--t-7xl)", fontWeight: 800, lineHeight: 1 }}>
                 {fuelCar(car) && car.fuelLiters !== null ? car.fuelLiters : (carLevel(car) ?? "–")}
-                <small style={{ fontSize: 18 }}>{fuelCar(car) && car.fuelLiters !== null ? " L" : "%"}</small>
+                <small style={{ fontSize: "var(--t-xl)" }}>{fuelCar(car) && car.fuelLiters !== null ? " L" : "%"}</small>
               </b>
               <small className="muted">{fuelCar(car) ? "bränsle" : "batteri"}</small>
             </Ring>
@@ -968,18 +974,17 @@ function LampRow({ lamp, actions }: { lamp: Lamp; actions: Actions }) {
 }
 
 export function LightsPage({ data, actions }: { data: Dashboard; actions: Actions }) {
-  const flat = useDesign(data.design) === "flat";
-  // In the new design a lamp that already sits in a group is not listed a second time.
+  // A lamp that already sits in a group is not listed a second time.
   // Offline lamps stay listed (dimmed, with an "offline" note, not tappable): hiding them
   // made a dead lamp indistinguishable from a removed one.
   const grouped = new Set(data.lightGroups.flatMap((g) => g.lamps.map((l) => l.entityId)));
   const groupNames = new Set(data.lightGroups.map((g) => g.name.toLowerCase()));
-  const lights = flat ? data.lights.filter((l) => !grouped.has(l.entityId) && !groupNames.has(l.name.toLowerCase())) : data.lights;
+  const lights = data.lights.filter((l) => !grouped.has(l.entityId) && !groupNames.has(l.name.toLowerCase()));
   const inside = insideGroups(data);
   const outside = outsideGroups(data);
   return (
     <main className="page-grid lights-page">
-      {flat && (inside.length > 0 || outside.length > 0) && (
+      {(inside.length > 0 || outside.length > 0) && (
         <div className="lights-top">
           {inside.length > 0 && (
             <div className="lights-top-group">
@@ -1053,10 +1058,16 @@ export function LightsPage({ data, actions }: { data: Dashboard; actions: Action
         </section>
         </Hide>
       ))}
-      {flat && data.lights.length > 0 && lights.length === 0 && (
+      {data.lights.length > 0 && lights.length === 0 && (
         <button className="btn lights-all" onClick={() => actions.run("Släck allt", () => api.lightsOff(), { done: "Allt släckt", check: (d) => d.lights.every((l) => !l.on || l.offline) })}>
           Släck allt
         </button>
+      )}
+      {!data.lightGroups.length && !data.lights.length && (
+        <section className="card empty-state">
+          <h2>Inga lampor att visa ännu</h2>
+          <p>Här tänds och släcks lampor och grupper när de är kopplade via Home Assistant. Välj lampor under Inställningar → Huset → Ljus.</p>
+        </section>
       )}
       {lights.length > 0 && (
         <section className="card">
@@ -1082,8 +1093,15 @@ export function LightsPage({ data, actions }: { data: Dashboard; actions: Action
 // ---------- House ----------
 
 export function HousePage({ data, actions }: { data: Dashboard; actions: Actions }) {
+  const empty = !(data.smartModes ?? []).length && !data.climates.length && !data.deviceCards.length && !data.temps.length;
   return (
     <main className="page-grid even">
+      {empty && (
+        <section className="card empty-state">
+          <h2>Inget hus att visa ännu</h2>
+          <p>Här visas temperaturer, värmepump och apparater när de är kopplade via Home Assistant. Välj dem under Inställningar → Huset.</p>
+        </section>
+      )}
       {(data.smartModes ?? []).length > 0 && (
         <section className="card strong">
           <span className="muted" style={{ fontWeight: 600 }}>
@@ -1119,7 +1137,7 @@ export function HousePage({ data, actions }: { data: Dashboard; actions: Actions
           <span className="muted" style={{ fontWeight: 600 }}>
             {c.name}
           </span>
-          <span className="big-num" style={{ fontSize: 44 }}>
+          <span className="big-num" style={{ fontSize: "var(--t-hero)" }}>
             {fmtNum(c.current ?? c.target)}
             <small>°C</small>
           </span>
@@ -1174,7 +1192,7 @@ export function HousePage({ data, actions }: { data: Dashboard; actions: Actions
           </span>
           {d.primary && (
             <div>
-              <span className="big-num" style={{ fontSize: 44 }}>
+              <span className="big-num" style={{ fontSize: "var(--t-hero)" }}>
                 {d.primary.value}
               </span>
               <div className="muted">{d.primary.name}</div>
@@ -1621,8 +1639,14 @@ function GraphCard({ index, stamp }: { index: number; stamp: string }) {
       alive = false;
     };
   }, [index, stamp]);
-  // A graph without any series has nothing to show: no empty card.
-  if (data && !data.series.some((s) => s.points.some((p) => p !== null))) return null;
+  // A graph without any series says so instead of vanishing silently.
+  if (data && !data.series.some((s) => s.points.some((p) => p !== null)))
+    return (
+      <section className="card empty-state">
+        <h2>{data.title}</h2>
+        <p>Ingen historik ännu – grafen fylls på när sensorn har mätt ett tag.</p>
+      </section>
+    );
   return (
     <section className="card">
       <div className="card-head">
@@ -1650,16 +1674,22 @@ function GraphCard({ index, stamp }: { index: number; stamp: string }) {
 }
 
 export function GraphsPage({ data, actions }: { data: Dashboard; actions: Actions }) {
-  // The new design shows the electricity price once (on Energi), not on every page that can.
-  const flat = useDesign(data.design) === "flat";
+  // The electricity price shows once (on Energi), not on every page that can.
+  const showPrice = Boolean(data.prices && !data.energy);
   return (
     <main className="page-grid">
+      {!data.graphs.length && !showPrice && (
+        <section className="card empty-state">
+          <h2>Inga grafer att visa ännu</h2>
+          <p>Här visas grafer för de sensorer ni väljer under Inställningar → Huset → Grafer, till exempel temperatur eller elförbrukning över dygnet.</p>
+        </section>
+      )}
       {data.graphs.map((g) => (
         <Hide key={g.index} k={`graph:${g.title}`} label={g.title} data={data} actions={actions} block>
           <GraphCard index={g.index} stamp={data.generatedAt} />
         </Hide>
       ))}
-      {data.prices && !(flat && data.energy) && <PriceCard prices={data.prices} />}
+      {showPrice && data.prices && <PriceCard prices={data.prices} />}
     </main>
   );
 }

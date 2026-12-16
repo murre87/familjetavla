@@ -37,9 +37,9 @@ function AddSheet({ title, actions, onClose }: { title: string; actions: Actions
   };
   return createPortal(
     <div className="overlay" onClick={onClose}>
-      <div ref={dialogRef} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label={`Lägg till i ${title}`} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
+      <div ref={dialogRef} tabIndex={-1} className="sheet sheet-md" role="dialog" aria-modal="true" aria-label={`Lägg till i ${title}`} onClick={(e) => e.stopPropagation()}>
         <div className="row gap">
-          <h2 className="grow" style={{ fontSize: 22 }}>
+          <h2 className="grow" style={{ fontSize: "var(--t-title)" }}>
             Lägg till i {title}
           </h2>
           <button className="btn icon" aria-label="Stäng" onClick={onClose}>
