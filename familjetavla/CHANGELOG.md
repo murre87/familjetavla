@@ -8,6 +8,7 @@
 - **Texten krymper inte längre till oläsbar.** Rutor och sidor rullar i stället för att krympa under läsbar storlek.
 - **PDF:er går att läsa på riktigt.** I helskärmsvyn finns zoomknappar (100–400 %) och texten går att markera och kopiera.
 - **Mörkt tema:** avdelare och staplar syns tydligare; text och personfärger klarar kontrastkraven i alla teman.
+- **Alla kort** nås med knappen längst ner på startsidan; tryck på ett kort där för att öppna dess sida, till exempel Hos oss eller Inköpslista.
 
 ## 0.36.0
 
