@@ -1,0 +1,1654 @@
+/*
+ * Familjetavla – designsystem A (issue #118): startsidans och sidornas layout.
+ * Ett enda platt system för alla teman (ljust, mörkt, e-ink, spegel): reglerna
+ * här är oskopade och gäller alltid; färgerna kommer från tokens.css och byts
+ * med data-theme. Tema-specifika undantag (e-ink-linjer, spegelns svarta
+ * bakgrund, personfärg) ligger i styles.css skopade med [data-theme="…"].
+ *  - Text i fem storlekar (13/15/17/22/44), ett kort-hörn (14), en luft
+ *    (12 mellan korten, 16 inuti), en tunn linje i stället för skuggor.
+ *  - Knappar och etiketter bryter aldrig rad. En rad per sak, "…" när det är för långt.
+ *  - En färg betyder en person.
+ */
+
+.card,
+.sheet {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: none;
+}
+.card {
+  padding: var(--pad);
+}
+.card h2 {
+  font-family: var(--font-body);
+  font-size: var(--t-strong);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.btn,
+.chip,
+.seg-btn {
+  white-space: nowrap;
+}
+/* Rader som är knappar (påminnelser, uppgifter, nyheter) bryter rad: texten ska rymmas i rutan, inte sticka ut. */
+button.reminder,
+button.task-row,
+button.news-strip {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.btn {
+  font-weight: 700;
+}
+.btn.primary,
+.btn.selected {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+/* Sidhuvudet: datum, personer, klocka, knappar */
+.board-header .board-date {
+  font-family: var(--font-body);
+  font-size: var(--t-4xl);
+  font-weight: 600;
+  letter-spacing: -0.4px;
+}
+.clock {
+  font-family: var(--font-body);
+  font-size: var(--t-hero);
+  font-weight: 600;
+  letter-spacing: -1.5px;
+  font-variant-numeric: tabular-nums;
+}
+.board-header .btn.icon {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+.tabbar {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: none;
+  border-radius: var(--r-card);
+}
+
+/* ---------- Startsidan ---------- */
+.hf {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--gap);
+  min-width: 0;
+}
+.tab-page > .hf {
+  flex: 1;
+  min-height: 0;
+}
+.hf > .hf-now {
+  grid-column: span 8;
+}
+.hf > .hf-idag {
+  grid-column: span 4;
+}
+.hf > .area-week {
+  grid-column: span 8;
+  min-height: 0;
+}
+.hf > .hf-tech,
+.hf > .hf-tech-wrap {
+  grid-column: 1 / -1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.hf-label {
+  font-size: var(--t-meta);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.hf-label span {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 700;
+  color: var(--text);
+  font-size: var(--t-body);
+}
+.hf-empty-pill {
+  color: var(--muted);
+  white-space: normal;
+  height: auto;
+  min-height: 48px;
+  cursor: default;
+}
+.hf-empty {
+  color: var(--muted);
+}
+.hf-row {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  border-top: 1px solid var(--divider);
+  cursor: pointer;
+}
+.hf-row:first-of-type {
+  border-top: 0;
+}
+.hf-time {
+  flex: none;
+  width: 92px;
+  font-size: var(--t-strong);
+  font-weight: 600;
+  line-height: 1.15;
+}
+.hf-time small {
+  display: block;
+  font-size: var(--t-meta);
+  font-weight: 600;
+  color: var(--muted);
+}
+.hf-what {
+  flex: 1;
+  min-width: 0;
+}
+.hf-what b {
+  display: block;
+  font-size: var(--t-body);
+  font-weight: 700;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+.hf-what span {
+  display: block;
+  font-size: var(--t-meta);
+  color: var(--muted);
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+.hf-weather {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-weight: 700;
+}
+.hf-temp {
+  font-size: var(--t-4xl);
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  line-height: 1.1;
+}
+.hf-tip {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  font-size: var(--t-body);
+  cursor: pointer;
+}
+.hf-tip svg {
+  flex: none;
+  color: var(--muted);
+}
+.hf-tip span {
+  min-width: 0;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+.hf-idag {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Veckan (matrisen) i det nya utseendet */
+.area-week {
+  padding: 12px var(--pad) var(--pad);
+}
+.area-week .card-head h2,
+.area-week .card-head .sr-only + * {
+  font-size: var(--t-strong);
+}
+.hf .wk-head {
+  margin-left: 80px;
+  margin-right: 0;
+}
+.hf .wk-head.compact {
+  margin-left: 80px;
+}
+.hf .wk-row {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--divider);
+  border-radius: 0;
+  padding: 8px 0;
+  min-height: 0;
+  gap: 10px;
+}
+.hf .wk-row.today {
+  background: var(--accent-soft);
+  border-radius: var(--r-sm);
+  border-top-color: transparent;
+  padding-left: 8px;
+  padding-right: 8px;
+  margin: 0 -8px;
+}
+.hf .wk-row .day-name {
+  width: 62px;
+}
+.hf .wk-row .day-name b {
+  font-family: var(--font-body);
+  font-size: var(--t-body);
+  font-weight: 600;
+}
+.hf .wk-row .day-name small {
+  font-size: var(--t-meta);
+}
+.hf .wk-evt {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 2px 8px;
+  border-radius: var(--r-sm);
+  background: var(--soft);
+  font-size: var(--t-md);
+  white-space: normal;
+  overflow: visible;
+}
+.hf .wk-evt .t {
+  font-size: var(--t-md);
+  flex: none;
+}
+.hf .wk-evt .ti {
+  min-width: 0;
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: block;
+}
+.hf .wk-school {
+  white-space: nowrap;
+  font-size: var(--t-meta);
+}
+/* Maten och skolslut: en rad per sak */
+.hf > .meals-card .meal-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.hf > .meals-card .meal-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  border-top: 1px solid var(--divider);
+  font-size: var(--t-body);
+}
+.hf > .meals-card .meal-line > span {
+  min-width: 0;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+.hf > .meals-card .meal-line svg {
+  flex: none;
+  color: var(--muted);
+}
+.hf > .meals-card .eyebrow {
+  font-size: var(--t-sm);
+}
+
+/* Tekniken i en rad längst ner */
+.hf-tech {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+  min-width: 0;
+}
+.hf-pill {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: var(--r-btn);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: var(--t-body);
+  cursor: pointer;
+  min-width: 0;
+}
+.hf-pill svg {
+  flex: none;
+  color: var(--muted);
+}
+.hf-pill.grow {
+  flex: 1;
+}
+.hf-music {
+  cursor: default;
+  padding-right: 10px;
+}
+.hf-music-text {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+  height: 100%;
+}
+.hf-music-text > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hf-ctl {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+.hf-ctl button {
+  all: unset;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-round);
+  display: grid;
+  place-items: center;
+  background: var(--soft);
+  cursor: pointer;
+}
+.hf-ctl button.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Telefon och smal skärm: staplat, sidan scrollar som vanligt */
+@media (max-width: 899px) {
+  .hf {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .hf > .hf-now,
+  .hf > .hf-idag,
+  .hf > .area-week,
+  .hf > .hf-tech-wrap {
+    grid-column: 1 / -1;
+  }
+  .hf-tech {
+    flex-wrap: wrap;
+  }
+}
+.hf > .area-week {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Placeringen kommer från startsidans pussel (Ordna startsidan): rad, första kolumn och bredd av 12 per ruta.
+   Standard är som förut: Nu, Idag och Maten i översta raden, veckan i full bredd under, tekniken längst ner. */
+.hf > [data-box] {
+  grid-area: auto;
+  grid-row: var(--row, auto);
+  grid-column: var(--col, auto) / span var(--span, 12);
+}
+@media (max-width: 899px) {
+  /* Telefon: en ruta per rad i naturlig höjd och sidan rullar. Surfplattans växande mittrad sträckte annars ut
+     den ruta som råkade hamna i rad 2 (Idag blev över 1 000 pixlar hög). */
+  .hf {
+    grid-template-rows: none;
+    grid-auto-rows: auto;
+  }
+  .hf > [data-box] {
+    grid-row: auto;
+    grid-column: 1 / -1;
+    /* Samma ordning som på surfplattan, uppifrån och ner, vänster till höger. */
+    order: var(--order, 0);
+  }
+}
+.hf .area-week .legend {
+  display: none;
+}
+.hf .area-week .plan-btn {
+  min-height: 36px;
+  font-size: var(--t-md);
+  font-weight: 700;
+  border-radius: var(--r-sm);
+  box-shadow: none;
+  padding: 0 12px;
+}
+.hf .wk-row.today {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.hf .area-week .card-head {
+  margin-bottom: 4px;
+}
+
+/* Installationsbanner i webbläsaren: en smal rad. */
+.install-nudge,
+.update-banner {
+  padding: 8px 12px;
+  min-height: 0;
+}
+.install-nudge .btn,
+.update-banner .btn {
+  min-height: 34px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* Veckans rutor: allt syns, och sakerna flyter på flera rader i stället för att staplas (inget "+N"). */
+.wk-cell {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 4px;
+}
+.wk-cell .wk-school {
+  flex: 0 0 100%;
+}
+.wk-cell .wk-evt {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+.hf-waste b {
+  font-weight: 600;
+}
+.hf-waste .soon {
+  color: var(--accent);
+  font-weight: 600;
+}
+.hf-waste {
+  cursor: default;
+}
+
+/* Bil och andra sidor med några få kort */
+.stack > .grid-2:first-child {
+  display: inline-flex;
+  width: auto;
+  justify-self: end;
+  align-self: flex-end;
+  gap: 2px;
+  padding: 3px;
+  background: var(--soft);
+  border-radius: var(--r-btn);
+}
+.stack > .grid-2:first-child .btn {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.stack > .grid-2:first-child .btn.selected {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(15, 27, 45, 0.15);
+}
+.big-btn {
+  min-height: 48px;
+  border-radius: var(--r-btn);
+  font-family: var(--font-body);
+  font-size: var(--t-strong);
+  font-weight: 600;
+  box-shadow: none;
+}
+.big-btn.amber,
+.big-btn.accent {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 0;
+}
+.card-head {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.item-row {
+  background: transparent;
+  padding-left: 0;
+  padding-right: 0;
+}
+.pc-grid {
+  height: 84px;
+}
+
+/* "Barnvecka" och andra gemensamma saker: prickarna efter texten, inte ovanpå den. */
+.wk-with {
+  position: static;
+  align-self: center;
+  margin-left: 2px;
+  flex: none;
+}
+/* Skolslutet är första "pillret" i barnets ruta, på samma rad som resten när det ryms. */
+.wk-cell .wk-school {
+  flex: none;
+  margin-right: 4px;
+  align-self: center;
+}
+.hf .wk-row {
+  padding: 6px 0;
+}
+.hf-idag .hf-tip {
+  min-height: 28px;
+}
+.hf .meals-card {
+  padding: 12px var(--pad);
+}
+.hf .meals-card .meal-line {
+  min-height: 30px;
+}
+
+/* Veckan på startsidan: ingen egen titelrad. Kolumnrubrikerna är första raden och knappen "Planera veckan" ligger i dess högra hörn. */
+.hf > .area-week {
+  position: relative;
+  padding-top: 14px;
+}
+.hf > .area-week > .card-head {
+  position: absolute;
+  top: 8px;
+  left: var(--pad);
+  right: auto;
+  margin: 0;
+  z-index: 2;
+}
+.hf > .area-week > .card-head h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* Tätare överkant så att alla sju dagar ryms: ingen rubrik på Maten (etiketten räcker), tunnare luft. */
+.hf > .meals-card > h2 {
+  display: none;
+}
+.hf > .meals-card {
+  padding: 10px var(--pad);
+}
+.hf > .meals-card .meal-block + .meal-block {
+  margin-top: 4px;
+}
+.hf > .meals-card .meal-line {
+  min-height: 28px;
+}
+.hf > .hf-now,
+.hf > .hf-idag {
+  padding: 10px var(--pad);
+}
+.hf .wk-row {
+  padding: 4px 0;
+}
+.hf .wk-row.today {
+  padding: 4px 8px;
+}
+.hf .wk-head {
+  margin-bottom: 2px;
+}
+/* ---------- Bil: alla bilar på samma sida ---------- */
+.cars-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+.cars-cols {
+  display: grid;
+  gap: var(--gap);
+  align-items: start;
+}
+.car-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+.car-head {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 10px var(--pad);
+}
+.car-head-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.car-head-text b {
+  font-size: var(--t-strong);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.car-head-text .chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow: hidden;
+}
+.car-head-text .chip {
+  white-space: nowrap;
+  font-size: var(--t-meta);
+  padding: 2px 8px;
+}
+.car-col .card {
+  padding: 12px var(--pad);
+}
+.car-col .card h2 {
+  font-size: var(--t-body);
+}
+.car-col .card-head {
+  margin-bottom: 6px;
+}
+.car-col .big-btn {
+  min-height: 44px;
+  font-size: var(--t-strong);
+}
+.car-col .plan-rows,
+.car-col details {
+  display: none;
+}
+.car-col .item-row {
+  padding: 4px 0;
+  gap: 8px;
+}
+.car-col .item-row b {
+  font-size: var(--t-strong) !important;
+}
+
+/* ---------- Hus och andra sidor: knappar och etiketter får plats ---------- */
+.light-btn,
+.btn.small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.light-btn {
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: var(--t-body);
+  justify-content: center;
+}
+.page-grid.even .big-num {
+  font-size: var(--t-5xl) !important;
+}
+
+/* Läxor, prov och uppgifter från skolan: egen färg (bärnsten) och en liten etikett. */
+.wk-evt.wk-task {
+  border-left-color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 16%, var(--soft, var(--chip)));
+}
+.wk-kind {
+  flex: none;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+.wk-evt.wk-task.kind-prov .wk-kind {
+  color: var(--danger);
+}
+/* Vem som kör: kompakt märke efter titeln, på samma rad. */
+.wk-evt .travel-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 4px;
+  padding: 0 6px;
+  height: 18px;
+  border-radius: var(--r-sm);
+  font-size: var(--t-sm);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+  white-space: nowrap;
+}
+.wk-evt .travel-badge svg {
+  width: 12px;
+  height: 12px;
+}
+.wk-evt .travel-badge b {
+  font-weight: 700;
+}
+.wk-evt .travel-badge.unset {
+  color: var(--danger);
+}
+/* Veckosidan (utanför startsidans täta rutnät): titeln och resebrickan får bryta rad i stället för att ligga över varandra. */
+.week-full .wk-evt,
+.detail-body .wk-evt {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.week-full .wk-evt .ti,
+.detail-body .wk-evt .ti {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Kvällens middag står redan i veckan: Maten visar bara lunchen (men middagen om det inte finns någon lunch). */
+.hf > .meals-card .meal-block:last-child:not(:first-child) {
+  display: none;
+}
+.hf > .area-week .fit-overflow {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* Personvyn: läxor och prov i egen färg, med texten direkt i listan (inget klick behövs för att läsa den). */
+.p-line.task {
+  border-left: 4px solid var(--amber);
+  background: color-mix(in srgb, var(--amber) 14%, transparent);
+  border-radius: var(--r-sm);
+  padding-left: 10px;
+}
+.p-line.task.prov {
+  border-left-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--text);
+}
+.p-line.task .p-more {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--t-meta);
+  line-height: 1.35;
+}
+/* Personvyn som tät radlista: en rad per dag, sakerna som märken efter varandra (som veckan på startsidan). */
+.person-days {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.person-day {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 8px 12px;
+}
+.person-day h2 {
+  flex: 0 0 84px;
+  font-size: var(--t-body);
+  margin: 0;
+}
+.person-day .p-line {
+  flex: 0 1 auto;
+  max-width: 100%;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--r-sm);
+  background: var(--soft);
+  font-size: var(--t-md);
+  min-width: 0;
+}
+.person-day .p-line > span {
+  min-width: 0;
+}
+.person-day .p-line svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.person-day .p-line.fam {
+  opacity: 1;
+  color: var(--muted);
+}
+.person-day .p-line.meal,
+.person-day .p-line.fam {
+  flex: 0 1 auto;
+}
+/* Läxan och dess text får en egen rad under dagen. */
+.person-day .p-line.task {
+  flex: 1 1 100%;
+  border-left: 4px solid var(--c-price-neg);
+}
+.person-day .p-line.task .p-more {
+  -webkit-line-clamp: 2;
+}
+
+/* Personväljaren och sidtiteln lägre , så att dagarna får mer plats. */
+.person-switch {
+  margin: 0 0 8px;
+  gap: 6px;
+}
+.person-switch .seg-btn {
+  min-height: 40px;
+  padding: 0 14px 0 6px;
+  font-size: var(--t-body);
+}
+.person-switch .avatar {
+  width: 28px;
+  height: 28px;
+}
+.person-page .page-bar,
+.detail-page > .page-bar {
+  min-height: 0;
+}
+
+/* ---------- Ljus: hela lampnamnet, reglaget på raden under, grupperna i kolumner ---------- */
+.lights-page {
+  display: block;
+  column-width: 230px;
+  column-gap: var(--gap);
+}
+.lights-page > .card {
+  break-inside: avoid;
+  margin-bottom: var(--gap);
+  padding: 10px var(--pad);
+  gap: 6px;
+}
+.lights-page .card h2 {
+  font-size: var(--t-body);
+}
+.lights-page .big-buttons {
+  gap: 6px;
+}
+.lights-page .big-btn {
+  min-height: 36px;
+  font-size: var(--t-body);
+}
+.lamp-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+.lamp-row .light-btn {
+  flex: none;
+  width: 100%;
+  min-height: 34px;
+  justify-content: flex-start;
+  padding: 0 12px;
+  white-space: normal;
+  line-height: 1.2;
+  text-align: left;
+}
+.lamp-row .lamp-name {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+.lamp-row .lamp-dim {
+  flex: none;
+  min-height: 24px;
+}
+@media (max-width: 899px) {
+  .lights-page {
+    column-count: 1;
+  }
+}
+
+/* Lampor som inte svarar visas dämpade med "offline" på raden (knappen är avstängd),
+   och gruppens offline-notering syns – annars ser en död lampa ut som borttagen. */
+.lamp-row.offline .light-btn {
+  opacity: 0.55;
+}
+
+.lights-all {
+  display: block;
+  width: 100%;
+  break-inside: avoid;
+  margin-bottom: var(--gap);
+  min-height: 40px;
+}
+
+/* Mat: tätare dagkort så att knappen under får plats. */
+.meals-grid {
+  gap: 8px;
+}
+.meals-grid > .card {
+  padding: 10px 14px;
+}
+.meals-grid .meal-line,
+.meals-grid .meal-block,
+.meals-grid p {
+  font-size: var(--t-md);
+  line-height: 1.3;
+}
+
+/* "Planera veckan": alltid den korta formen ("Planera · 3") på startsidan, så att knappen aldrig täcker en kolumnrubrik. */
+.hf > .area-week .plan-btn .plan-long {
+  display: none !important;
+}
+.hf > .area-week .plan-btn .plan-short {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+}
+.hf > .area-week .plan-btn .plan-word {
+  display: inline !important;
+}
+.hf > .area-week .plan-btn {
+  max-width: 150px;
+  padding: 0 10px;
+}
+.hf > .area-week .wk-head .wk-who {
+  min-width: 0;
+}
+.hf > .area-week .wk-head {
+  /* lämna plats åt knappen längst till höger så att sista kolumnens rubrik aldrig hamnar under den */
+  padding-right: 0;
+}
+
+/* Ljus: Inne och Ute överst, med Tänd och Släck på var sin rad av knappar. */
+.lights-top {
+  column-span: all;
+  display: flex;
+  gap: var(--gap);
+  margin-bottom: var(--gap);
+}
+.lights-top-group {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+.lights-top-group b {
+  flex: none;
+  width: 44px;
+  font-size: var(--t-body);
+}
+.lights-top-group .btn {
+  flex: 1;
+  min-height: 44px;
+  font-size: var(--t-body);
+}
+/* Startsidans teknikrad: tänd och släck inne som knappar. */
+.hf-act {
+  justify-content: center;
+  font-weight: 700;
+  background: var(--soft, var(--surface));
+}
+
+/* ---------- Stående platta (iPad 820×1180): Nu överst, idag och maten bredvid varandra, veckan, tekniken ---------- */
+@media (min-width: 700px) and (max-width: 899px) and (min-height: 900px) {
+  .hf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+  .hf > .hf-now {
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+  .hf > .hf-idag {
+    grid-row: 2;
+    grid-column: 1;
+  }
+  .hf > .meals-card {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .hf > .area-week {
+    grid-row: 3;
+    grid-column: 1 / -1;
+  }
+  .hf > .hf-tech-wrap {
+    grid-row: 4;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+  }
+  .lights-page {
+    column-count: 2;
+  }
+}
+
+.p-file {
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* Stående platta: datumet får en rad och lite mindre text, så att personikonerna inte hamnar ovanpå. */
+@media (min-width: 700px) and (max-width: 899px) and (min-height: 900px) {
+  .board-header .board-date {
+    font-size: var(--t-3xl);
+    white-space: nowrap;
+  }
+  .board-header .sub {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .board-header .d,
+  .board-header > div:first-child {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .clock {
+    font-size: var(--t-6xl);
+  }
+}
+/* Ljus på bred skärm: fem kolumner, så att alla grupper ryms utan att något skärs av. */
+@media (min-width: 1100px) {
+  .lights-page {
+    column-width: 210px;
+  }
+}
+
+/* Bil i två kolumner: laddplanens rader ryms inte, stapeln och sammanfattningen visar planen. Bilens eget schema blir kompakt. */
+.car-col .car-sched h3 {
+  font-size: var(--t-sm) !important;
+  margin: 2px 0;
+}
+.car-col .car-sched .row {
+  padding: 3px 0 !important;
+  font-size: var(--t-md);
+}
+
+/* Texter med ellipsis i knappar: radhöjd så att bokstävernas under- och överdelar inte klipps. */
+.station-name,
+.lamp-name,
+.light-btn > span {
+  line-height: 1.35;
+  padding-block: 1px;
+}
+
+/* Ljus: lampknapparna bryter rad i stället för att klippas, vid vilken zoom som helst. */
+.lights-page .light-btn {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  height: auto;
+  line-height: 1.25;
+  padding-block: 6px;
+}
+.now-title {
+  line-height: 1.3;
+}
+
+/* Sidhuvudet vid hög zoom: får aldrig bli bredare än skärmen. Rad­brytning i stället, och datumet kan krympa. */
+.board-header {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  column-gap: 14px;
+  max-width: 100%;
+  min-width: 0;
+}
+.board-header > * {
+  min-width: 0;
+}
+.board-header .board-date {
+  white-space: nowrap;
+}
+.board-header .sub {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+/* Liggande platta: datumblocket räknas från noll bredd, så att väderraden radbryts inom blocket i stället för att
+   knapparna (Aa, tema, inställningar) hamnar på en egen rad och tar höjd från rutorna (Nu, Idag och veckan klipptes). */
+@media (min-width: 900px) {
+  .board-header > .grow {
+    flex: 1 1 0;
+  }
+}
+
+/* Övre raden får högst ~46 % av höjden; korten krymper sitt innehåll (aldrig scroll, aldrig något utanför rutan). */
+@media (min-width: 900px) {
+  .hf {
+    grid-template-rows: var(--hf-rows, fit-content(26%) minmax(46%, 1fr) fit-content(14%));
+  }
+}
+.hf > .hf-now,
+.hf > .hf-idag,
+.hf > .meals-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+/* Rutorna krymper sin text bara i surfplattans fasta rutnät. På telefon (en ruta per rad, sidan rullar) har korten
+   automatisk höjd: där skulle krympningen mäta sig själv i en loop (Idag blev över 1 000 px hög). */
+@media (min-width: 900px) {
+  .hf-fit {
+    flex: 1;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+}
+/* Planera-knappen: egen rad över kolumnrubrikerna när det är trångt, så att den aldrig ligger över en rubrik. */
+.hf > .area-week > .card-head {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.hf > .area-week .plan-btn {
+  position: static;
+  margin-left: auto;
+}
+
+.hf-tech-fit {
+  overflow-x: hidden;
+}
+
+/* Planera-knappen sitter i den tomma rutan till vänster om kolumnrubrikerna (ikon och antal; hela namnet finns för skärmläsare). */
+.hf > .area-week .plan-btn {
+  min-height: 30px;
+  padding: 0 8px;
+  max-width: 74px;
+  margin-left: 0;
+}
+.hf > .area-week .plan-btn .plan-word {
+  display: none !important;
+}
+.hf .wk-head,
+.hf .wk-head .wk-who {
+  font-size: var(--t-body);
+}
+
+/* ---------- Inställningar per ruta (håll in en ruta) ---------- */
+/* Håll-in ska inte markera text eller öppna Safaris meny för länkar/bilder. */
+.has-prefs,
+.person-days {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* Kompakt: tätare rader, mer plats åt texten. */
+.dens-compact .hf-row {
+  min-height: 38px;
+  gap: 8px;
+}
+.dens-compact .wk-row {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  gap: 6px;
+}
+/* Dagens namn och datum på en rad: raden blir lägre och texten kan bli större. */
+.dens-compact .wk-row .day-name {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 4px;
+  width: 116px;
+  flex: none;
+  white-space: nowrap;
+}
+.dens-compact .wk-evt {
+  min-height: 20px;
+  padding: 0 6px;
+}
+.dens-compact .meal-line {
+  min-height: 26px;
+}
+.dens-compact .hf-pill {
+  min-height: 36px;
+}
+.dens-compact .person-day {
+  padding: 4px 10px;
+  gap: 2px 6px;
+}
+.dens-compact .p-line {
+  padding: 1px 8px;
+}
+.person-days.dens-compact {
+  gap: 6px;
+}
+/* Luftig: mer luft mellan raderna (texten krymper i stället om rutan blir för liten). */
+.dens-airy .hf-row {
+  min-height: 60px;
+}
+.dens-airy .wk-row {
+  padding-top: 13px;
+  padding-bottom: 13px;
+}
+.dens-airy .wk-evt {
+  min-height: 30px;
+  padding: 4px 10px;
+}
+.dens-airy .meal-line {
+  min-height: 46px;
+}
+.dens-airy .person-day {
+  padding: 14px 16px;
+  gap: 8px 10px;
+}
+.dens-airy .p-line {
+  padding: 6px 12px;
+}
+.person-days.dens-airy {
+  gap: 18px;
+}
+/* Bladet för en ruta och avsnittet Rutor i Aa-bladet. */
+.box-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.box-sheet .seg-btn {
+  min-height: 44px;
+}
+.boxes-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.boxes-row .seg-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Namnen ovanför veckan är knappar till personens vecka: ser ut som rubriken, men går att trycka på. */
+.wk-who-btn {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  min-width: 0;
+  cursor: pointer;
+  border-radius: var(--r-sm);
+  -webkit-tap-highlight-color: transparent;
+}
+.wk-who-btn:active {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.wk-who-btn:focus-visible {
+  outline: 2px solid var(--accent);
+}
+/* Veckan krymper inte längre i designen: den rullar, och nederkanten tonas som tecken på att det finns mer. */
+.area-week .fit.fit-overflow,
+.person-fit.fit-overflow {
+  -webkit-mask-image: linear-gradient(to bottom, var(--c-black) calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, var(--c-black) calc(100% - 28px), transparent);
+}
+
+/* Telefon: veckan har ingen kolumnrubrikrad att lägga Planera-knappen i, så den får en egen rad i stället för att ligga över "Idag". */
+@media (max-width: 899px) {
+  .hf > .area-week > .card-head {
+    position: static;
+    margin: 0 0 6px;
+  }
+}
+
+/* Kalendern: bläddra vecka för vecka (upp till åtta veckor fram). */
+.cal-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cal-range {
+  text-align: center;
+  font-size: var(--t-xl);
+  min-width: 0;
+}
+
+/* Kugghjulet uppe till höger på varje ruta: öppnar inställningarna för just den rutan (samma som att hålla in). */
+.has-prefs,
+.area-week.has-prefs {
+  position: relative;
+}
+.box-gear {
+  all: unset;
+  box-sizing: border-box;
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 3;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-round);
+  color: var(--muted, currentColor);
+  opacity: 0.55;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.box-gear:hover,
+.box-gear:focus-visible {
+  opacity: 1;
+}
+.box-gear:active {
+  opacity: 1;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.box-gear:focus-visible {
+  outline: 2px solid var(--accent);
+}
+/* I raden längst ner och bland namnen i personvyn: en knapp i raden i stället för ovanpå något. */
+.box-gear.inline {
+  position: static;
+  flex: none;
+  align-self: center;
+}
+
+/* Helkorts-knappen för tangentbord (samma som klassiska kort): flat-radie, och ringen
+   innanför kanten så veckorutans overflow: hidden inte klipper den. */
+.hf .card-open {
+  border-radius: var(--r-card);
+}
+.hf .card-open:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Veckans Kalender-knapp i högra hörnet, bredvid kugghjulet. */
+.hf > .area-week > .cal-btn {
+  position: absolute;
+  top: 4px;
+  right: 40px;
+  z-index: 3;
+  min-height: 32px;
+  padding: 0 10px;
+}
+
+/* ---------- Ordna startsidan (pusslet) ---------- */
+.hf-arranging > [data-box] {
+  position: relative;
+  outline: 2px dashed color-mix(in srgb, var(--accent) 70%, transparent);
+  outline-offset: -2px;
+}
+/* Rutornas eget innehåll går inte att trycka på medan man ordnar. */
+.hf-arranging > [data-box] > :not(.arr-cover) {
+  pointer-events: none;
+}
+.arr-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--bg-solid) 72%, transparent);
+  touch-action: none;
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.arr-cover.arr-drag {
+  cursor: grabbing;
+  opacity: 0.6;
+}
+.arr-cover.arr-over {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+.arr-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: var(--t-lg);
+}
+.arr-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.arr-tools .btn.icon {
+  width: 40px;
+  min-height: 40px;
+}
+.arr-span {
+  min-width: 44px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+/* Strecket mellan två rutor: dra i sidled för att dela bredden. */
+.arr-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 32px;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.arr-edge > span {
+  width: 6px;
+  height: min(60%, 80px);
+  border-radius: var(--r-bar);
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.arr-bar {
+  position: fixed;
+  left: 50%;
+  /* Överst, över datum och knappar (de går inte att ordna), så att ingen ruta skyms. */
+  top: max(10px, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: min(960px, calc(100vw - 32px));
+  padding: 10px 14px;
+  border-radius: var(--r-card);
+  background: var(--surface, var(--bg-solid));
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.arr-help {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.arr-help small {
+  opacity: 0.8;
+}
+
+/* Veckan i en smal ruta (pusslet kan göra den halvbred): samma staplade vy som på telefon, personerna under
+   varandra inom dagen, i stället för kolumner där texten blir en bokstav per rad. Styrs av rutans bredd, inte skärmens. */
+.area-week {
+  container-type: inline-size;
+  container-name: week;
+}
+@container week (max-width: 700px) {
+  .wk-head {
+    display: none;
+  }
+  .wk-cells {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wk-cell:empty {
+    display: none;
+  }
+  .wk-cell:not(:empty)::before {
+    content: attr(data-who);
+    font-size: var(--t-sm);
+    font-weight: 700;
+    color: var(--muted);
+  }
+}
+@container week (max-width: 700px) {
+  /* Ingen kolumnrubrikrad att lägga Planera-knappen i: egen rad i stället för över "Idag". */
+  .hf > .area-week > .card-head {
+    position: static;
+    margin: 0 0 6px;
+  }
+}
+
+/* Skolslut på en dag hos den andra föräldern: syns, men dämpat. */
+.wk-school.away {
+  opacity: 0.55;
+}
+
+/* Personvyn: en dag hos den andra föräldern syns, men märks och tonas lite. */
+.p-away {
+  display: block;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+/* ---------- Att göra (#86) ---------- */
+.hf > .hf-todo {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 10px var(--pad);
+}
+.todo-list {
+  display: flex;
+  flex-direction: column;
+}
+.todo-item {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 0;
+  border-top: 1px solid var(--divider);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.todo-item:first-child {
+  border-top: 0;
+}
+.todo-item:active .todo-box {
+  background: var(--accent);
+}
+.todo-box {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-round);
+  border: 2px solid var(--accent);
+}
+.todo-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--t-body);
+  line-height: 1.3;
+}
+.todo-due {
+  flex: none;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+.todo-add {
+  align-self: flex-start;
+  margin-top: 6px;
+  flex: none;
+}
+
+/* ---------- Unslop 2026-11-13 ---------- */
+/* Etiketter i vanlig skiftläge, som texten runt dem (inga spärrade versaler). */
+.eyebrow,
+.mini-label {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--t-meta);
+  font-weight: 500;
+}
+/* Versionen är metainformation: dämpad text, ingen ram. "Uppdatera" syns fortfarande tydligt. */
+.version-badge:not(.old) {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding-left: 0;
+  padding-right: 0;
+}
+/* Elpris: den här timmen i textfärg (nu betyder inte dyrt), billiga timmar i accent, resten neutralt. */
+.bars .current {
+  background: color-mix(in srgb, var(--text) 80%, transparent);
+}
+/* Negativa priser: randiga under nollinjen även i flat (annars vinner "nu"-färgen ovan). */
+.bars i.neg,
+.pc-grid i.neg {
+  background: repeating-linear-gradient(45deg, var(--accent) 0 4px, color-mix(in srgb, var(--accent) 35%, transparent) 4px 8px);
+}
+.bars i.current.neg,
+.pc-grid i.current.neg {
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+/* Ljus: bara "Tänd inne/ute" överst är fyllda. Rummens "Tänd alla" är vanliga knappar, en tänd lampa visar sig själv. */
+.lights-page .card .big-btn.amber {
+  background: var(--soft);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+.toast svg,
+.busy-mark svg {
+  vertical-align: -3px;
+}
+.p-file svg {
+  vertical-align: -2px;
+}
+/* Installera i sidhuvudet bara på telefon (där finns ingen Aa-knapp); på surfplatta ligger den under Aa. */
+@media (min-width: 900px) {
+  .install-phone {
+    display: none;
+  }
+}
+
+/* Resebrickan bredvid titeln i en smal veckokolumn: brickan får en egen rad, så titeln inte bryts bokstav för bokstav */
+.wk-evt:has(.travel-badge) {
+  flex-wrap: wrap;
+}
+.wk-evt .travel-badge {
+  white-space: normal;
+  flex-wrap: wrap;
+}
+
+/* Lägg till i kalendern: bredvid Kalender-knappen i veckans hörn (2026-11-14) */
+.hf > .area-week > .add-btn {
+  position: absolute;
+  top: 4px;
+  right: 92px;
+  z-index: 3;
+  min-height: 32px;
+  padding: 0 10px;
+}
+
+/* Bil på telefon: bilarna under varandra i stället för i smala kolumner där texten klipptes (2026-11-15) */
+@media (max-width: 700px) {
+  .cars-cols {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+.car-head .chips {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.car-head-text {
+  min-width: 0;
+}
