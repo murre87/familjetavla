@@ -4232,12 +4232,17 @@ button.chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2p
   overflow-wrap: anywhere;
 }
 .wk-school {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  /* Inline, not flex: in a narrow column "· idrott" wraps under "slutar 14:30"
+     inside the child's own cell instead of flowing into the next column. */
+  display: inline-block;
+  max-width: 100%;
   font-size: var(--t-meta);
   font-weight: 700;
   color: var(--accent);
+}
+.wk-school svg {
+  vertical-align: -2px;
+  margin-right: 4px;
 }
 .wk-cell .more-chip {
   align-self: flex-start;

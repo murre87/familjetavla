@@ -57,9 +57,16 @@ async function shot(page, name) {
   await page.screenshot({ path: `${shots}/${scenario}-${name}.png`, fullPage: true });
 }
 
-// The custody card says "Ella är här" most days, but "Ella byter hem imorgon" the day before a handover (Sundays in the demo):
-// the check must not depend on which weekday the test happens to run.
+// The custody headline says "Ella är här" most days, but "Ella byter hem imorgon" the day before a handover:
+// the check must not depend on which weekday the test happens to run. In designsystem A the custody
+// card lives on the "Hos oss" page, not on the start page (whose boxes are Nu/Idag/Veckan/Maten/Teknik).
 const ELLA = /Ella är här|Ella byter hem/;
+
+/** Open one of the board's pages by its hash route (the pages the classic cards used to open). */
+async function openPage(page, id) {
+  await page.evaluate((h) => { window.location.hash = h; }, `/sida/${id}`);
+  await page.waitForTimeout(500);
+}
 
 async function expectText(page, text, timeout = 30_000) {
   // The first match in the document can be a copy the board has hidden to make things fit: wait for one that shows.
@@ -120,13 +127,13 @@ async function finish(page) {
   await checkBoard(page);
 }
 
-/** The iPad layout uses both side columns, and "Planera veckan" is always reachable. */
+/** The iPad start page is a grid of boxes spread over more than one column, and "Planera veckan" is always reachable. */
 async function checkBoard(page) {
-  const counts = await page.evaluate(() => ({
-    left: document.querySelector(".area-left")?.children.length ?? 0,
-    side: document.querySelector(".area-side")?.children.length ?? 0,
-  }));
-  if (!counts.left || !counts.side) problems.push(`tavlan: tom kolumn på iPad (vänster ${counts.left}, höger ${counts.side})`);
+  const grid = await page.evaluate(() => {
+    const boxes = [...document.querySelectorAll(".hf [data-box]")];
+    return { boxes: boxes.length, columns: new Set(boxes.map((b) => Math.round(b.getBoundingClientRect().left))).size };
+  });
+  if (grid.boxes < 4 || grid.columns < 2) problems.push(`tavlan: startrutnätet på iPad har ${grid.boxes} rutor i ${grid.columns} kolumn(er)`);
   await page.getByRole("button", { name: /Planera veckan/ }).first().waitFor({ timeout: 5000 });
   const people = await page.evaluate(() => fetch("api/config").then((r) => r.json()).then((c) => c.config.people.map((p) => p.name)));
   if (people.includes("")) problems.push("tavlan: en namnlös person sparades");
@@ -141,8 +148,11 @@ if (scenario === "addon") {
   await firstRun(page, { haCalendar: true });
   await finish(page);
   await expectText(page, "Middag hos mormor");
-  await expectText(page, ELLA);
   await shot(page, "6-tavlan");
+  await openPage(page, "hososs");
+  await expectText(page, ELLA);
+  await page.getByRole("button", { name: "Till startsidan" }).click();
+  await expectText(page, "Kommande 7 dagar");
   await page.getByRole("button", { name: /Planera veckan/ }).first().click();
   await expectText(page, "Vem gör vad");
   await shot(page, "7-planera");
@@ -150,19 +160,21 @@ if (scenario === "addon") {
   await firstRun(page, { haCalendar: false });
   await page.getByLabel("PIN-kod", { exact: true }).fill("4321");
   await finish(page);
-  await expectText(page, ELLA);
   await shot(page, "6-tavlan");
 
-  // Every card opens its own page, with Tillbaka and Hem; the browser's back button works too.
-  await page.locator(".custody").first().click();
+  // The pages behind the classic cards (Hos oss, Inköpslista) open with Tillbaka and Hem;
+  // the browser's back button works too.
+  await openPage(page, "hososs");
+  await expectText(page, ELLA);
   await expectText(page, "kommande fyra veckor");
   await page.getByRole("button", { name: "Tillbaka" }).click();
   await expectText(page, "Kommande 7 dagar");
-  await page.locator(".card").filter({ hasText: "Inköpslista" }).first().locator("h2").click();
+  await openPage(page, "inkop");
   await expectText(page, "Lägg till vara");
   await page.getByRole("button", { name: "Till startsidan" }).click();
-  await expectText(page, ELLA);
-  await page.locator(".custody").first().click();
+  await expectText(page, "Kommande 7 dagar");
+  await openPage(page, "hososs");
+  await expectText(page, "kommande fyra veckor");
   await page.goBack();
   await expectText(page, "Kommande 7 dagar");
 
@@ -180,13 +192,16 @@ if (scenario === "addon") {
   await expectText(phone, "Fel PIN-kod");
   await phone.getByLabel("PIN-kod").fill("4321");
   await phone.getByRole("button", { name: "Lås upp" }).click();
-  await expectText(phone, ELLA);
+  await expectText(phone, "Kommande 7 dagar");
   await shot(phone, "8-telefon");
   } else if (scenario === "restart") {
   await page.goto(base, { waitUntil: "domcontentloaded" });
   await expectText(page, "Kommande 7 dagar");
-  await expectText(page, ELLA);
   if (process.env.EXPECT_TEXT) await expectText(page, process.env.EXPECT_TEXT);
+  await openPage(page, "hososs");
+  await expectText(page, ELLA);
+  await page.getByRole("button", { name: "Till startsidan" }).click();
+  await expectText(page, "Kommande 7 dagar");
   await page.waitForTimeout(3000);
   await shot(page, "tavlan");
 } else {

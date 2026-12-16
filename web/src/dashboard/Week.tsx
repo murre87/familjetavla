@@ -9,10 +9,32 @@ import { passesShow, type BoxPref } from "../../../server/src/boxprefs";
 import { widget } from "../widgets";
 import { navigate } from "../route";
 
-/** One home card in full (on the "Alla kort" page, lists in full instead of the summary). */
+/**
+ * One home card in full (on the "Alla kort" page, lists in full instead of the summary).
+ * A card with its own page or tab (Hos oss, Inköpslista …) opens it on a tap anywhere on
+ * the card but its own buttons, boxes and fields – the same way the classic cards did,
+ * with the same stretched, pointer-transparent button as the keyboard path.
+ */
 export function renderWidget(id: Dashboard["home"][number]["id"], data: Dashboard, actions: Actions, full = false): React.ReactNode {
   const w = widget(id);
-  return w ? <Fragment key={id}>{w.render({ data, actions, full })}</Fragment> : null;
+  if (!w) return null;
+  const card = w.render({ data, actions, full });
+  if (!card || !w.opens) return <Fragment key={id}>{card}</Fragment>;
+  const to = w.opens;
+  const open = () => ("page" in to ? actions.openPage(to.page) : actions.openTab(to.tab));
+  return (
+    <div
+      key={id}
+      className="opens"
+      onClick={(e) => {
+        if ((e.target as HTMLElement).closest("button, input, select, textarea, a, label, .no-open")) return;
+        open();
+      }}
+    >
+      <button type="button" className="card-open" aria-label={`Öppna ${w.label}`} onClick={open} />
+      {card}
+    </div>
+  );
 }
 
 type WeekEvent = Dashboard["days"][number]["events"][number];

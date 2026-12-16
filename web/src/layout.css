@@ -281,7 +281,6 @@ button.news-strip {
   display: block;
 }
 .hf .wk-school {
-  white-space: nowrap;
   font-size: var(--t-meta);
 }
 /* Maten och skolslut: en rad per sak */
@@ -540,9 +539,11 @@ button.news-strip {
   margin-left: 2px;
   flex: none;
 }
-/* Skolslutet är första "pillret" i barnets ruta, på samma rad som resten när det ryms. */
+/* Skolslutet är första "pillret" i barnets ruta, på samma rad som resten när det ryms.
+   I en smal kolumn får "· idrott" bryta till nästa rad i stället för att flyta in i grannkolumnen. */
 .wk-cell .wk-school {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   margin-right: 4px;
   align-self: center;
 }
@@ -1651,4 +1652,43 @@ button.news-strip {
 }
 .car-head-text {
   min-width: 0;
+}
+
+/* "Alla kort" längst ner på startsidan: diskret länkknapp under rutnätet, högerställd,
+   så att sidhuvudet (datum, personer, klocka) aldrig trängs – i alla teman och enheter.
+   Träffytan är 44 px hög. På surfplattan tar raden sin höjd från rutnätet (veckan rullar). */
+.hf-allcards {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--gap);
+  flex: none;
+}
+.hf-allcards-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: var(--t-body);
+  font-weight: 600;
+  color: var(--muted);
+}
+.hf-allcards-btn:hover,
+.hf-allcards-btn:focus-visible {
+  color: var(--text);
+}
+
+/* Kort på "Alla kort" som öppnar sin egen sida/flik: omslaget bär trycket och
+   tangentbordsknappen (.card-open, styles.css); kortet fyller omslaget. */
+.cards-grid > .opens {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cards-grid > .opens > .card {
+  flex: 1;
+}
+.cards-grid .card-open {
+  border-radius: var(--r-card);
+}
+.cards-grid .card-open:focus-visible {
+  outline-offset: -3px;
 }

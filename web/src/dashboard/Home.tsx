@@ -302,15 +302,27 @@ export function Home({ data, actions }: { data: Dashboard; actions: Actions }) {
   const all = data.people.map((p) => p.name);
   const names = weekColumns(data).filter((c) => !c.family).map((c) => c.name);
   return (
-    <main className={`hf ${arrange.arranging ? "hf-arranging" : ""}`} style={{ ["--hf-rows" as string]: rowTemplate(arrange.layout, hidden) } as CSSProperties}>
-      {!hidden.includes("nu") && <Nu data={data} actions={actions} box={box("nu")} />}
-      {!hidden.includes("idag") && <Idag data={data} actions={actions} box={box("idag")} />}
-      {!hidden.includes("vecka") && <Week data={data} actions={actions} box={box("vecka")} pref={prefs.vecka} />}
-      {!hidden.includes("mat") && <Meals data={data} fit box={box("mat")} />}
-      {!hidden.includes("teknik") && <Teknik data={data} actions={actions} box={box("teknik")} />}
-      {!hidden.includes("todo") && data.todo && <Todo data={data} actions={actions} box={box("todo")} fit />}
-      {sheet && <BoxSheet id={sheet} names={names} all={all} onClose={() => setSheet(null)} arrange />}
-      {arrange.bar}
-    </main>
+    <>
+      <main className={`hf ${arrange.arranging ? "hf-arranging" : ""}`} style={{ ["--hf-rows" as string]: rowTemplate(arrange.layout, hidden) } as CSSProperties}>
+        {!hidden.includes("nu") && <Nu data={data} actions={actions} box={box("nu")} />}
+        {!hidden.includes("idag") && <Idag data={data} actions={actions} box={box("idag")} />}
+        {!hidden.includes("vecka") && <Week data={data} actions={actions} box={box("vecka")} pref={prefs.vecka} />}
+        {!hidden.includes("mat") && <Meals data={data} fit box={box("mat")} />}
+        {!hidden.includes("teknik") && <Teknik data={data} actions={actions} box={box("teknik")} />}
+        {!hidden.includes("todo") && data.todo && <Todo data={data} actions={actions} box={box("todo")} fit />}
+        {sheet && <BoxSheet id={sheet} names={names} all={all} onClose={() => setSheet(null)} arrange />}
+        {arrange.bar}
+      </main>
+      {/* The way to every chosen card that has no box of its own here (Hos oss, Inköpslista …):
+          one discreet link under the grid, so the header stays as it is on every screen.
+          Hidden while arranging – leaving mid-puzzle would drop the unsaved layout. */}
+      {!arrange.arranging && (
+        <div className="hf-allcards">
+          <button type="button" className="btn ghost hf-allcards-btn" onClick={() => actions.openPage("kort")}>
+            Alla kort <Icon name="chevronRight" size={18} />
+          </button>
+        </div>
+      )}
+    </>
   );
 }
