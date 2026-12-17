@@ -1323,11 +1323,21 @@ export function Dashboard() {
               )}
               {data.header.weather && <span className="sub-weather">· {data.header.weather}</span>}
               {/* Bara på Hem: på andra sidor tog en extra rad i rubriken plats från innehållet (skärmtestet föll på Bil) */}
-              {data.jul?.show && tab === "home" && !page && !personId && tabs.some((t) => t.id === "jul") && <JulChip onOpen={() => goTab("jul", tabIds)} />}
-              {data.version && <VersionBadge version={data.version} update={data.update} />}
+              {data.jul?.show && tab === "home" && !page && !personId && tabs.some((t) => t.id === "jul") && (
+                <span className="jul-in-sub">
+                  <JulChip onOpen={() => goTab("jul", tabIds)} />
+                </span>
+              )}
+              {data.version && (
+                <span className="version-in-header">
+                  <VersionBadge version={data.version} update={data.update} />
+                </span>
+              )}
             </p>
           </div>
-          {data.people.length > 0 && (
+          {(data.people.length > 0 || (data.jul?.show && tab === "home" && !page && !personId && tabs.some((t) => t.id === "jul"))) && (
+            <div className="people-row">
+            {data.people.length > 0 && (
             <div className={`people ${!personId && !personHintUsed() ? "fresh" : ""}`} role="group" aria-label="Vem är hemma – tryck på en person för hens vecka">
               {data.people.map((p) => (
                 <button
@@ -1348,30 +1358,44 @@ export function Dashboard() {
                 </button>
               ))}
             </div>
+            )}
+            {data.jul?.show && tab === "home" && !page && !personId && tabs.some((t) => t.id === "jul") && (
+              <span className="jul-in-people">
+                <JulChip onOpen={() => goTab("jul", tabIds)} />
+              </span>
+            )}
+            <button type="button" className="btn header-skolan" onClick={() => actions.openPage("skolan")}>
+              <Icon name="school" size={20} />
+              Skolan
+            </button>
+            </div>
           )}
           <div className="clock" role="timer" aria-label={`Klockan är ${clock}`}>
             {clock}
           </div>
-          <div className="row gap">
+          <div className="row gap header-actions">
             <button className="btn icon scale-btn" aria-label="Skärm: storlek och skärmsläckare" title="Skärm – storlek och skärmsläckare" onClick={() => setScaleOpen(true)}>
               <Icon name="textsize" size={24} />
             </button>
             {/* E-ink/mirror is fixed for the screen: a light/dark button there would do nothing. */}
             {!fixed && (
-              <button className="btn icon" aria-label={theme === "dark" ? "Byt till ljust tema" : "Byt till mörkt tema"} onClick={toggleTheme}>
-                <Icon name={theme === "dark" ? "moon" : "sun"} size={24} />
+              <button className="btn icon header-pill" aria-label={theme === "dark" ? "Byt till ljust tema" : "Byt till mörkt tema"} onClick={toggleTheme}>
+                <Icon name={theme === "dark" ? "moon" : "sun"} size={20} />
+                <span className="btn-label">Tema</span>
               </button>
             )}
             {/* On a phone the Aa sheet is not offered, so installing stays here (on a tablet it is under Aa). */}
             {!isInstalled() && !isDemo && (
-              <button className="btn icon install-phone" aria-label="Installera som app" title="Lägg tavlan på hemskärmen" onClick={() => setInstallOpen(true)}>
-                <Icon name="install" size={24} />
+              <button className="btn icon install-phone header-pill" aria-label="Installera som app" title="Lägg tavlan på hemskärmen" onClick={() => setInstallOpen(true)}>
+                <Icon name="install" size={20} />
+                <span className="btn-label">Installera</span>
               </button>
             )}
-            <a className="btn icon" aria-label="Inställningar" href="#/setup">
-              <Icon name="gear" size={24} />
-            </a>
           </div>
+          <a className="btn icon header-settings" aria-label="Inställningar" href="#/setup">
+            <Icon name="gear" size={20} />
+            <span className="btn-label">Inställningar</span>
+          </a>
         </header>
 
         {scaleOpen && <ScaleSheet onClose={() => setScaleOpen(false)} onInstall={!isInstalled() && !isDemo ? () => setInstallOpen(true) : undefined} names={data ? weekColumns(data).filter((c) => !c.family).map((c) => c.name) : []} all={data?.people.map((p) => p.name) ?? []} />}
@@ -1438,6 +1462,11 @@ export function Dashboard() {
             </Fit>
           )}
         </div>
+        )}
+        {data.version && (
+          <div className="mobile-version">
+            <VersionBadge version={data.version} update={data.update} />
+          </div>
         )}
       </div>
 
