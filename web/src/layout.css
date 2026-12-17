@@ -1707,3 +1707,333 @@ button.news-strip {
 .cards-grid .card-open:focus-visible {
   outline-offset: -3px;
 }
+
+/* ---------- Mobil A: kompakt header (Emils val 2026-12-17, artefakt familjetavla-mobil-startsida-forslag) ----------
+   Under 640 px: fyra smala rader – datum + Inställningar-pill, väderrad, personer + jul-chip,
+   Tema/Installera-pills – så Nu-kortet syns direkt. Tavla/surfplatta (≥640 px) är orörda:
+   etiketterna, jul-chipet i personraden och versionen i botten finns bara på mobil. */
+.btn-label,
+.jul-in-people,
+.mobile-version {
+  display: none;
+}
+.people-row {
+  display: contents;
+}
+.board-header .btn.icon svg {
+  width: 24px;
+  height: 24px;
+}
+@media (max-width: 639px) {
+  .board {
+    gap: 12px;
+    padding-top: max(12px, env(safe-area-inset-top));
+    /* Bottenluft så fästa navet aldrig klipper sista kortet/sopor-raden. */
+    padding-bottom: calc(124px + env(safe-area-inset-bottom));
+  }
+  .board-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "date settings"
+      "sub sub"
+      "people people"
+      "actions actions";
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 6px;
+  }
+  .board-header > .grow {
+    display: contents;
+  }
+  .board-header .board-date {
+    grid-area: date;
+    font-size: var(--t-title);
+    gap: 8px;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .board-header .sub {
+    grid-area: sub;
+    margin-top: 0;
+    font-size: var(--t-md);
+    gap: 4px 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .board-header .sub .sub-weather {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .jul-in-sub,
+  .version-in-header,
+  .demo-only .btn {
+    display: none;
+  }
+  .people-row {
+    grid-area: people;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+  }
+  .board-header .people {
+    margin-right: 0;
+    gap: 4px;
+  }
+  .board-header .avatar-btn {
+    min-width: 40px;
+    min-height: 44px;
+    display: grid;
+    place-items: center;
+  }
+  .board-header .avatar.lg {
+    width: 32px;
+    height: 32px;
+    font-size: var(--t-md);
+  }
+  .board-header .people {
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+  .board-header .avatar-btn {
+    flex: 0 1 44px;
+    min-width: 32px;
+    box-shadow: none;
+  }
+  .jul-in-people {
+    display: block;
+    margin-left: auto;
+    flex: none;
+  }
+  .jul-in-people .jul-chip {
+    min-height: 44px;
+    padding: 0 10px;
+    font-size: var(--t-sm);
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    background: var(--surface);
+  }
+  .header-actions {
+    grid-area: actions;
+    gap: 8px;
+  }
+  .header-settings {
+    grid-area: settings;
+  }
+  .board-header .btn.icon.header-pill,
+  .board-header .btn.icon.header-settings {
+    width: auto;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: var(--r-pill);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: var(--t-md);
+    font-weight: 700;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .board-header .btn.icon svg {
+    width: 20px;
+    height: 20px;
+  }
+  .btn-label {
+    display: inline;
+  }
+  /* Kortens hörnkugghjul bort på mobil (håll in kortet eller Aa → Rutor gäller fortfarande). */
+  .hf .box-gear {
+    display: none;
+  }
+  .hf-label,
+  .hf-weather {
+    padding-right: 0;
+  }
+  /* Solraden på egen rad i väderkortet, utan ful brytning mitt i. */
+  .hf-weather {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .hf-weather .muted {
+    flex-basis: 100%;
+  }
+  .mobile-version {
+    display: flex;
+    justify-content: center;
+  }
+}
+
+/* ---------- Surfplatta A: Två kolumner lugn (Emils val 2026-12-17, artefakt familjetavla-surfplatta-forslag) ----------
+   Pekskärm 640–1366 px: kompakt tvåradsheader som mobil A, kort i 2 kolumner stående och
+   3 liggande (Nu spänner 2), nav i botten. Stor tavla (>1366 px eller mus) behåller pusselvyn;
+   liggande platta (1024–1366 px) får alltså plattläget i stället för stora vyn. */
+.header-skolan {
+  display: none;
+}
+@media (min-width: 640px) and (max-width: 1366px) and (pointer: coarse) {
+  .board {
+    gap: 14px;
+    padding-bottom: calc(124px + env(safe-area-inset-bottom));
+  }
+  .board-header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "date sub actions"
+      "people people settings";
+    align-items: center;
+    column-gap: 14px;
+    row-gap: 8px;
+  }
+  .board-header > .grow {
+    display: contents;
+  }
+  .board-header .board-date {
+    grid-area: date;
+    font-size: var(--t-3xl);
+    white-space: nowrap;
+  }
+  .board-header .sub {
+    grid-area: sub;
+    margin-top: 0;
+    flex-wrap: nowrap;
+    min-width: 0;
+    font-size: var(--t-md);
+  }
+  .board-header .sub .sub-weather {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .jul-in-sub,
+  .version-in-header,
+  .demo-only .btn,
+  .board-header .clock {
+    display: none;
+  }
+  .people-row {
+    grid-area: people;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+  }
+  .board-header .avatar.lg {
+    width: 36px;
+    height: 36px;
+    font-size: var(--t-md);
+  }
+  .jul-in-people {
+    display: block;
+    margin-left: auto;
+    flex: none;
+  }
+  .jul-in-people .jul-chip {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    background: var(--surface);
+  }
+  .header-skolan {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    font-size: var(--t-md);
+    font-weight: 700;
+    color: var(--text);
+  }
+  .header-actions {
+    grid-area: actions;
+    gap: 8px;
+  }
+  .header-settings {
+    grid-area: settings;
+  }
+  .board-header .btn.icon.header-settings {
+    width: auto;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: var(--r-pill);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: var(--t-md);
+    font-weight: 700;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .header-settings .btn-label {
+    display: inline;
+  }
+  /* Kortgrid: 2 kolumner, Nu över hela bredden; sidan scrollar, navet klipper inget. */
+  .hf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-rows: auto;
+    grid-auto-flow: dense;
+    gap: 14px;
+  }
+  .hf > [data-box] {
+    grid-row: auto;
+    grid-column: span 1;
+    order: var(--order, 0);
+    min-height: 0;
+  }
+  .hf > .hf-now {
+    grid-column: 1 / -1;
+  }
+  .hf .box-gear {
+    display: none;
+  }
+  .hf-label,
+  .hf-weather {
+    padding-right: 0;
+  }
+  .hf-weather {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .hf-weather .muted {
+    flex-basis: 100%;
+  }
+  .mobile-version {
+    display: flex;
+    justify-content: center;
+  }
+  /* Nav i botten även liggande (inte vänsterrail som stora tavlan). */
+  .tabbar {
+    left: 50%;
+    top: auto;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: min(1100px, calc(100% - 24px));
+    border-radius: var(--r-pill);
+    grid-auto-flow: column;
+    grid-auto-rows: auto;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .board:has(~ .tabbar) {
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-bottom: calc(124px + env(safe-area-inset-bottom));
+  }
+}
+@media (min-width: 900px) and (max-width: 1366px) and (pointer: coarse) and (orientation: landscape) {
+  .hf {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .hf > .hf-now {
+    grid-column: span 2;
+  }
+}
