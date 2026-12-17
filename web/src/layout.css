@@ -1729,7 +1729,19 @@ button.news-strip {
     gap: 12px;
     padding-top: max(12px, env(safe-area-inset-top));
     /* Bottenluft så fästa navet aldrig klipper sista kortet/sopor-raden. */
-    padding-bottom: calc(124px + env(safe-area-inset-bottom));
+    padding-bottom: calc(100px + env(safe-area-inset-bottom));
+  }
+  /* Navet fäst mot bottenkanten, full bredd: ingen glipa under där innehåll
+     skymtar fram (Emils telefon 0.38.0). Safe-area som extra bottenpadding. */
+  .tabbar {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    transform: none;
+    width: auto;
+    border-radius: var(--r-card) var(--r-card) 0 0;
+    border-bottom: none;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
   }
   .board-header {
     display: grid;
@@ -1748,7 +1760,10 @@ button.news-strip {
   }
   .board-header .board-date {
     grid-area: date;
-    font-size: var(--t-title);
+    /* Datumet ska synas helt bredvid Inställningar-pillen även med längsta
+       datumtexten ("Onsdag 24 september") på 320–412 px: texten skalas med
+       skärmbredden i stället för att rinna in under pillen (Emils telefon 0.38.0). */
+    font-size: clamp(15px, 4.55vw, var(--t-title));
     gap: 8px;
     min-width: 0;
     white-space: nowrap;
@@ -1828,11 +1843,11 @@ button.news-strip {
     width: auto;
     height: 44px;
     min-height: 44px;
-    padding: 0 14px;
+    padding: 0 10px;
     border-radius: var(--r-pill);
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: 5px;
     font-size: var(--t-md);
     font-weight: 700;
     color: var(--text);
@@ -2012,21 +2027,25 @@ button.news-strip {
     display: flex;
     justify-content: center;
   }
-  /* Nav i botten även liggande (inte vänsterrail som stora tavlan). */
+  /* Nav i botten även liggande (inte vänsterrail som stora tavlan), fäst mot
+     bottenkanten fullbrett som på mobil – ingen glipa under. */
   .tabbar {
-    left: 50%;
+    left: 0;
+    right: 0;
     top: auto;
-    bottom: max(14px, env(safe-area-inset-bottom));
-    transform: translateX(-50%);
-    width: min(1100px, calc(100% - 24px));
-    border-radius: var(--r-pill);
+    bottom: 0;
+    transform: none;
+    width: auto;
+    border-radius: var(--r-card) var(--r-card) 0 0;
+    border-bottom: none;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
     grid-auto-flow: column;
     grid-auto-rows: auto;
     grid-auto-columns: minmax(0, 1fr);
   }
   .board:has(~ .tabbar) {
     padding-left: max(16px, env(safe-area-inset-left, 0px));
-    padding-bottom: calc(124px + env(safe-area-inset-bottom));
+    padding-bottom: calc(100px + env(safe-area-inset-bottom));
   }
 }
 @media (min-width: 900px) and (max-width: 1366px) and (pointer: coarse) and (orientation: landscape) {
