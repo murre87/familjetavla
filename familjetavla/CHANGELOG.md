@@ -1,5 +1,13 @@
 # Ändringar
 
+## 0.38.0
+
+**Mobil och surfplatta får egna, lugnare startsidor.** På telefonen är sidhuvudet nu kompakt – datum, väder och personer på smala rader och **Inställningar** med text i stället för bara ett kugghjul – så **Nu**-kortet syns direkt utan att skrolla. På surfplatta visas korten i två kolumner stående och tre liggande, med **Skolan** och **Inställningar** som tydliga knappar i sidhuvudet. Bottenmenyn klipper inte längre kort eller rader längst ner. Dina val av vilka kort som visas på startsidan är orörda, och den stora tavlevyn ser ut som förut.
+
+- **Inställningar hittas lättare** på mobil och surfplatta – knappen har text, inte bara en ikon.
+- **Väderkortets solrad** ligger på egen rad och bryts inte längre mitt i.
+- Versionsnumret står diskret längst ner på mobil och surfplatta i stället för i sidhuvudet.
+
 ## 0.37.0
 
 **Ett utseende för alla: det klassiska glasutseendet är borttaget.** Tavlan har nu samma lugna, platta design i ljust och mörkt tema, på e-ink och i spegel – det går inte längre att välja "Klassisk" under Inställningar eller Aa-knappen. Hade du valt klassiskt landar tavlan automatiskt i det platta utseendet; dina val av vilka kort som visas på startsidan bevaras och följer med (Nu, Maten och Veckan följer sina kort, Idag och raden längst ner sina delar). Det mörka temat finns kvar, och **Skolan** med schemavyn för alla barnen – flikar per barn, dagens schema, läxor och veckan – är kvar som förut. Temperaturer i raden längst ner följer nu valet under **Inställningar → Startskärm** – slå på **Temperaturer** där om de saknas. Rutorna ordnas som förut genom att hålla inne en ruta.
