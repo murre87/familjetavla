@@ -23,7 +23,7 @@ mkdirSync(shots, { recursive: true });
 const problems = [];
 // External look-ups (postcode, weather, prices) depend on outside services; note them, don't fail on them.
 const notes = [];
-const external = (url) => /\/api\/(postcode|geocode)\b/.test(url);
+const external = (url) => /\/api\/(postcode|geocode)\b/.test(url) || url.startsWith("https://fonts.g");
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 
 function watch(page, who) {
@@ -36,6 +36,7 @@ function watch(page, who) {
     if (m.type() !== "error") return;
     // The browser logs every 4xx/5xx as a console error too; those are judged by the response handler.
     if (/Failed to load resource: the server responded with a status of/.test(m.text())) return;
+    if (/fonts\.g/.test(m.location()?.url ?? "")) return;
     problems.push(`${who} console: ${m.text()}`);
   });
   page.on("pageerror", (e) => problems.push(`${who} page error: ${e.message}`));
@@ -48,7 +49,8 @@ function watch(page, who) {
   });
   page.on("requestfailed", (r) => {
     // The event stream is cut when the page navigates or closes.
-    if (!r.url().endsWith("/api/events")) problems.push(`${who} failed ${r.url()}: ${r.failure()?.errorText}`);
+    if (external(r.url())) notes.push(`${who} failed ${r.url()} (extern tjänst)`);
+    else if (!r.url().endsWith("/api/events")) problems.push(`${who} failed ${r.url()}: ${r.failure()?.errorText}`);
   });
 }
 
