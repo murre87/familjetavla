@@ -1,8 +1,8 @@
 # Ändringar
 
-## Kommande
+## 0.37.0
 
-**Ett utseende för alla: det klassiska glasutseendet är borttaget.** Tavlan har nu samma lugna, platta design i ljust och mörkt tema, på e-ink och i spegel – det går inte längre att välja "Klassisk" under Inställningar eller Aa-knappen. Hade du valt klassiskt landar tavlan automatiskt i det platta utseendet; dina val av vilka kort som visas på startsidan följer med (Nu, Maten och Veckan följer sina kort, Idag och raden längst ner sina delar). Temperaturer i raden längst ner följer nu valet under **Inställningar → Startskärm** – slå på **Temperaturer** där om de saknas. Rutorna ordnas som förut genom att hålla inne en ruta.
+**Ett utseende för alla: det klassiska glasutseendet är borttaget.** Tavlan har nu samma lugna, platta design i ljust och mörkt tema, på e-ink och i spegel – det går inte längre att välja "Klassisk" under Inställningar eller Aa-knappen. Hade du valt klassiskt landar tavlan automatiskt i det platta utseendet; dina val av vilka kort som visas på startsidan bevaras och följer med (Nu, Maten och Veckan följer sina kort, Idag och raden längst ner sina delar). Det mörka temat finns kvar, och **Skolan** med schemavyn för alla barnen – flikar per barn, dagens schema, läxor och veckan – är kvar som förut. Temperaturer i raden längst ner följer nu valet under **Inställningar → Startskärm** – slå på **Temperaturer** där om de saknas. Rutorna ordnas som förut genom att hålla inne en ruta.
 
 - **Tomma sidor säger varför.** Bil, Ljus, Hus och Grafer utan data visar nu vad som saknas och var det ställs in, i stället för en tom sida. Samma sak för rutor på startsidan.
 - **Texten krymper inte längre till oläsbar.** Rutor och sidor rullar i stället för att krympa under läsbar storlek.
