@@ -17,8 +17,8 @@ function JulTile() {
       </span>
       <div className="grow stack" style={{ gap: 2 }}>
         <span className="eyebrow">Jul</span>
-        <b style={{ fontSize: 20, lineHeight: 1.2 }}>{line.big}</b>
-        <span className="muted" style={{ fontSize: 14 }}>
+        <b style={{ fontSize: "var(--t-2xl)", lineHeight: 1.2 }}>{line.big}</b>
+        <span className="muted" style={{ fontSize: "var(--t-md)" }}>
           {line.small}
         </span>
       </div>

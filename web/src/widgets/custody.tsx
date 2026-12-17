@@ -22,13 +22,13 @@ export function Custody({ c }: { c: NonNullable<Dashboard["custody"]> }) {
     <section className="card custody">
       <div className="grow stack" style={{ gap: 6 }}>
         <span className="eyebrow">Hos oss</span>
-        <b style={{ fontSize: 22, lineHeight: 1.2 }}>{c.headline}</b>
-        <span className="muted" style={{ fontSize: 14 }}>
+        <b style={{ fontSize: "var(--t-title)", lineHeight: 1.2 }}>{c.headline}</b>
+        <span className="muted" style={{ fontSize: "var(--t-md)" }}>
           {c.sub}
         </span>
       </div>
       <Ring progress={c.progress}>
-        <b style={{ fontSize: 26, lineHeight: 1 }}>{c.daysLeft}</b>
+        <b style={{ fontSize: "var(--t-4xl)", lineHeight: 1 }}>{c.daysLeft}</b>
         <small className="muted">{c.daysLeft === 1 ? "dag" : "dagar"}</small>
       </Ring>
     </section>

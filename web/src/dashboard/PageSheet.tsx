@@ -33,9 +33,9 @@ export function PageSheet({ id, title, onClose }: { id: string; title: string; o
   }, []);
   return createPortal(
     <div className="overlay" onClick={() => Date.now() - opened.current > 600 && onClose()}>
-      <div ref={dialogRef} tabIndex={-1} className="sheet box-sheet" role="dialog" aria-modal="true" aria-label={`Inställningar för ${title}`} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
+      <div ref={dialogRef} tabIndex={-1} className="sheet sheet-md box-sheet" role="dialog" aria-modal="true" aria-label={`Inställningar för ${title}`} onClick={(e) => e.stopPropagation()}>
         <div className="row gap">
-          <h2 className="grow" style={{ fontSize: 24 }}>
+          <h2 className="grow" style={{ fontSize: "var(--t-3xl)" }}>
             {title}
           </h2>
           <button className="btn icon" aria-label="Stäng" onClick={onClose}>

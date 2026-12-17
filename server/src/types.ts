@@ -416,9 +416,13 @@ export interface Config {
     idleMinutes: number;
     /** Nattläget (svart skärm med klocka mellan nightFrom och nightTo). Saknas = på. */
     nightMode?: boolean;
-    /** Utseendet: "flat" = ny, lugn och platt design; "glass" = klassiskt blått och glasigt. Saknas = glass. */
+    /**
+     * @deprecated Det klassiska glasutseendet är borttaget (designsystem A, #118):
+     * fältet accepteras fortfarande så att gamla configar med design: "glass"
+     * laddas utan fel och landar i det platta utseendet, men det styr ingenting.
+     */
     design?: "flat" | "glass";
-    /** Solbågen under temperaturen i Nu-rutan (av som standard). */
+    /** @deprecated Soluppgång/-nedgång visas alltid i Idag-rutan; fältet accepteras för gamla configar. */
     sunArc?: boolean;
     /** Julkortet (Nordpol): "auto" = 21 nov–26 dec, "on" = året runt, "off" = aldrig. Saknas = auto. Se christmas.ts. */
     christmas?: "auto" | "on" | "off";
@@ -564,8 +568,6 @@ export interface PriceBar {
 }
 
 export interface Dashboard {
-  /** "flat" = ny, platt design; "glass" = klassisk. Kan ersättas per skärm. */
-  design: "flat" | "glass";
   /** Nästa hämtning per sorts sopor, närmast först (högst fyra). */
   waste: { type: string; dayKey: string; label: string }[];
   generatedAt: string;
@@ -577,7 +579,7 @@ export interface Dashboard {
     tempNow?: number;
     /** Soluppgång och solnedgång idag ("07:35"), pos = hur långt solen kommit (0–1), saknas på natten. */
     sun?: { rise: string; set: string; pos?: number };
-    /** Dygnsfas för den levande bakgrunden. */
+    /** Dygnsfas: styr ljust/mörkt i dygnsfärger. */
     phase: "dawn" | "day" | "dusk" | "night";
   };
   /** Valen i "Dit/Hem" för barnens aktiviteter. */

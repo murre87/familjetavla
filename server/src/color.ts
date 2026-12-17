@@ -5,12 +5,14 @@
  * lightened just enough to read against that theme's card. In the dark themes the pastels
  * already pass and come back unchanged, so recognition is kept where it already worked.
  *
- * The card backgrounds below are the themes' solid approximations (glass over the sky):
- * light/e-ink cards are near-white, dark cards a deep blue, mirror is pure black (the
- * dark variant, lightened for the dark card, only reads better there).
+ * The backgrounds below are the flat themes' hardest surfaces for text
+ * (tokens.css): the light background #eaf0f5 (cards are whiter, so text that
+ * passes here passes on a card too; e-ink is white) and the dark soft
+ * surface #1b2a3d (cards are darker; mirror is pure black, where the dark
+ * variant only reads better).
  */
-export const LIGHT_CARD = "#eef4fb";
-export const DARK_CARD = "#171c3f";
+export const LIGHT_CARD = "#eaf0f5";
+export const DARK_CARD = "#1b2a3d";
 export const AA_TEXT = 4.5;
 
 type Rgb = [number, number, number];

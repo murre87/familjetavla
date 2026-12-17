@@ -386,6 +386,7 @@ export const configSchema = z
       nightTo: z.string().regex(/^\d{2}:\d{2}$/),
       idleMinutes: z.number().int().min(0).max(240).default(10),
       nightMode: z.boolean().optional(),
+      // Tolererat för gamla configar (#118): glasutseendet är borta, värdet styr ingenting.
       design: z.enum(["flat", "glass"]).optional(),
       sunArc: z.boolean().optional(),
       christmas: z.enum(["auto", "on", "off"]).optional(),

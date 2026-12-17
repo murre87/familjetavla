@@ -80,3 +80,14 @@ describe("Julkortet (Nordpol)", () => {
     expect(configSchema.safeParse(cfg).success).toBe(true);
   });
 });
+
+describe("Designsystem A (#118)", () => {
+  it("en gammal config med design glass (och sunArc) accepteras och landar i det platta utseendet", () => {
+    const cfg = defaultConfig();
+    const r = configSchema.safeParse({ ...cfg, dashboard: { ...cfg.dashboard, design: "glass", sunArc: true } });
+    expect(r.success, r.success ? "" : r.error.message).toBe(true);
+  });
+  it("temperaturer är på från början (raden längst ner på startsidan)", () => {
+    expect(defaultConfig().dashboard.home.find((w) => w.id === "temps")?.on).toBe(true);
+  });
+});

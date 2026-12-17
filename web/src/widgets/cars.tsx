@@ -11,8 +11,8 @@ export function Cars({ cars }: { cars: Dashboard["cars"] }) {
       {cars.map((c) => (
         <div className="stack" style={{ gap: 8 }} key={c.name}>
           <div className="card-head" style={{ alignItems: "baseline" }}>
-            <b style={{ fontSize: 17 }}>{c.name}</b>
-            <span className="big-num" style={{ fontSize: 22 }}>
+            <b style={{ fontSize: "var(--t-strong)" }}>{c.name}</b>
+            <span className="big-num" style={{ fontSize: "var(--t-title)" }}>
               {c.battery === null && c.fuelLiters !== null ? c.fuelLiters : (carLevel(c) ?? "–")}
               <small>{c.battery === null && c.fuelLiters !== null ? "L" : "%"}</small>
             </span>
@@ -20,7 +20,7 @@ export function Cars({ cars }: { cars: Dashboard["cars"] }) {
           <div className="meter">
             <div style={{ width: `${carLevel(c) ?? 0}%` }} />
           </div>
-          <span className="muted" style={{ fontSize: 14 }}>
+          <span className="muted" style={{ fontSize: "var(--t-md)" }}>
             {c.status || " "}
           </span>
         </div>

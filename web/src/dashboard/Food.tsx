@@ -65,7 +65,13 @@ function Stores({ actions }: { actions: Actions }) {
     );
   if (!stores) return <p className="faint" role="status">Hämtar butiker…</p>;
   const shops = stores.filter((s) => s.parts.length > 0);
-  if (shops.length === 0) return null;
+  if (shops.length === 0)
+    return (
+      <section className="stack">
+        <h2 className="fd-h">Butiker</h2>
+        <p className="muted">Ingen butik att visa ännu – koppla Willys, Hemköp eller ICA under Inställningar → Mat &amp; inköp, så visas listor och erbjudanden här.</p>
+      </section>
+    );
   const s = shops.find((x) => x.id === pick) ?? shops[0]!;
   return (
     <section className="stack">

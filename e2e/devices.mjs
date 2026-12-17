@@ -27,9 +27,8 @@ const LIST = [
 // PART=1/3 runs every third device (for running in parallel).
 const [partNo, parts] = (process.env.PART ?? "1/1").split("/").map(Number);
 const only = process.env.ONLY ? new RegExp(process.env.ONLY, "i") : null;
-// The new (flat) design is made for landscape screens; portrait is not supported there for now (decided 2026-11-04).
-const flatNoPortrait = process.env.DESIGN === "flat";
-const DEVICES = LIST.filter((_, i) => i % parts === partNo - 1).filter(([n]) => !only || only.test(n)).filter(([n]) => !(flatNoPortrait && /stående|Spegel/.test(n)));
+// One flat design in every theme and orientation (designsystem A, #118): every device is checked.
+const DEVICES = LIST.filter((_, i) => i % parts === partNo - 1).filter(([n]) => !only || only.test(n));
 const ROUTES = [
   ["guide-hem", "#/setup/hem"], ["guide-familj", "#/setup/familj"], ["guide-kalendrar", "#/setup/kalendrar"], ["guide-omsorg", "#/setup/familj", "care4"], ["guide-skola", "#/setup/skola"], ["guide-huset", "#/setup/huset"], ["guide-musik", "#/setup/huset", "radio"], ["guide-edlevo", "#/setup/skola", "edlevo"], ["guide-startskarm", "#/setup/visning"], ["guide-klart", "#/setup/klart"],
   ["planera", "", "plan"], ["handelse", "", "event"], ["handelse-utgar", "", "eventCancel"], ["skjuts", "#/sida/veckan", "sport"], ["uppgift", "#/sida/skolan", "task"], ["nyhet", "#/sida/skolan", "news"], ["nyhet-vecka", "#/sida/skolan", "newsadd"], ["lagg-till", "#/lagg-till"],
@@ -37,8 +36,6 @@ const ROUTES = [
 // ROUTES_ONLY=ljus,uppgift checks just those views (quick local runs).
 const routeOnly = process.env.ROUTES_ONLY?.split(",");
 if (routeOnly) ROUTES.splice(0, ROUTES.length, ...ROUTES.filter(([r]) => routeOnly.includes(r)));
-// The new design has a fixed start page (no "Ordna startsidan" by holding a card), and no e-ink / mirror themes.
-if (process.env.DESIGN === "flat") ROUTES.splice(0, ROUTES.length, ...ROUTES.filter(([r]) => r !== "ordna" && !/^(eink|spegel)-/.test(r)));
 const report = [];
 const line = (row) => {
   if (row.issues.length || row.more?.length) console.log(`${row.issues.length ? "FEL " : "obs "} ${row.device} · ${row.route}: ${row.issues.join("; ")} ${row.more?.length ? `[knappar: ${row.more.join(" / ")}]` : ""}`);
@@ -64,9 +61,7 @@ for (const [name0, dev, tablet] of DEVICES) {
    try {
     at = r;
     await p.goto("about:blank");
-    // DESIGN=flat runs the same checks in the new flat design (the demo reads ?design=flat).
-    const D = process.env.DESIGN;
-    const target = !D ? hash : hash.includes("?") ? hash.replace("?", `?design=${D}&`) : `?design=${D}${hash}`;
+    const target = hash;
     await p.goto(URL + target);
     // Measure like a real board: the demo's extra header buttons don't exist there.
     await p.addStyleTag({ content: ".demo-only{display:none!important}" });
@@ -101,16 +96,33 @@ for (const [name0, dev, tablet] of DEVICES) {
       await p.locator(".station-hits").scrollIntoViewIfNeeded();
     }
     if (open === "arrange") {
-      // Hold a card: the home screen goes into "Ordna startsidan".
-      const card = p.locator(".wsize > .card").first();
+      // Ordna startsidan from the Aa sheet (the puzzle with arrows and widths);
+      // on narrow screens Aa is hidden, so hold a box and take its arrange button.
+      const aa = p.getByRole("button", { name: /Skärm: storlek/ }).first();
+      if (await aa.isVisible().catch(() => false)) {
+        await aa.click();
+        await p.getByRole("button", { name: /Ordna startsidan/ }).first().click();
+      } else {
+        const flytta = p.getByRole("button", { name: /Flytta och ändra storlek/ }).first();
+        for (let i = 0; i < 3 && !(await flytta.isVisible().catch(() => false)); i++) {
+          const box = p.locator(".hf [data-box]").first();
+          await box.scrollIntoViewIfNeeded();
+          const b = await box.boundingBox();
+          await p.mouse.move(b.x + b.width / 2, Math.max(b.y, 0) + 20);
+          await p.mouse.down();
+          // The page clock is fake: run it so the long-press timer fires.
+          await p.clock.runFor(1000);
+          await p.mouse.up();
+          await p.waitForTimeout(400);
+        }
+        // Let the sheet's entrance animation finish (fake clock), then click.
+        await p.clock.runFor(600);
+        await flytta.click();
+        await p.clock.runFor(500);
+      }
+      await p.locator(".arr-bar").waitFor();
+      const card = p.locator(".hf [data-box]").first();
       await card.scrollIntoViewIfNeeded();
-      const b = await card.boundingBox();
-      // A card taller than the screen is centred, so its top can be off screen: hold the visible part.
-      await p.mouse.move(b.x + b.width / 2, Math.max(b.y, 0) + 20);
-      await p.mouse.down();
-      await p.waitForTimeout(800);
-      await p.mouse.up();
-      await p.locator(".arrange-bar").waitFor();
       // On a phone, look at the whole list like a person scrolling down it.
       if (!tablet) await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     }
@@ -215,7 +227,7 @@ for (const [name0, dev, tablet] of DEVICES) {
               // Partly outside its box (cut text) – unless that box shows an ellipsis on purpose.
               const cut = r.bottom > cr.bottom + 2 || r.top < cr.top - 2 || ((r.right > cr.right + 2 || r.left < cr.left - 2) && s2.textOverflow !== "ellipsis" && cs.textOverflow !== "ellipsis");
               const scroller = s2.overflowY === "auto" || s2.overflowY === "scroll";
-              if (cut && !scroller && !a.classList.contains("fit")) out.cut.push(`${n.textContent.trim().slice(0, 24)} i ${String(a.className?.baseVal ?? a.className ?? "").split(" ").filter(Boolean).slice(0, 2).join(".") || a.tagName.toLowerCase()}`);
+              if (cut && !scroller && !a.classList.contains("fit") && !el.closest(".arr-bar, .arr-tools, .arr-title")) out.cut.push(`${n.textContent.trim().slice(0, 24)} i ${String(a.className?.baseVal ?? a.className ?? "").split(" ").filter(Boolean).slice(0, 2).join(".") || a.tagName.toLowerCase()}`);
               // Inside a scroll box the rest is reached by scrolling: the boxes around it do not cut it.
               if (scroller) break;
             }
@@ -238,7 +250,8 @@ for (const [name0, dev, tablet] of DEVICES) {
         const x = Math.min(Math.max(r.left + r.width / 2, 1), innerWidth - 2);
         const y = Math.min(Math.max(r.top + r.height / 2, 1), innerHeight - 2);
         const top = document.elementFromPoint(x, y);
-        if (top && top !== el && !el.contains(top) && !top.contains(el)) {
+        // The arrange bar floats over the header on purpose (no box is hidden by it).
+        if (top && top !== el && !el.contains(top) && !top.contains(el) && !top.closest(".arr-bar, .arr-cover, .arr-tools, .arr-title")) {
           const what = top.closest(".tabbar") ? "flikraden" : top.closest(".overlay, .sheet") ? "en ruta" : (top.className?.baseVal ?? top.className ?? top.tagName).toString().split(" ")[0];
           if (!el.closest(".overlay") || top.closest(".overlay")) out.covered.push(`"${t}" under ${what}`);
         }
@@ -247,21 +260,22 @@ for (const [name0, dev, tablet] of DEVICES) {
         for (let j = i + 1; j < texts.length; j++) {
           const A = texts[i], B = texts[j];
           if (A.el === B.el || A.el.contains(B.el) || B.el.contains(A.el)) continue;
+          // Arrange controls (the floating bar, a box's move/width tools) lie over the board on purpose.
+          if (A.el.closest(".arr-bar, .arr-tools, .arr-title") || B.el.closest(".arr-bar, .arr-tools, .arr-title")) continue;
           const w = Math.min(A.r.right, B.r.right) - Math.max(A.r.left, B.r.left);
           const h = Math.min(A.r.bottom, B.r.bottom) - Math.max(A.r.top, B.r.top);
           if (w > 3 && h > 3 && w * h > 0.25 * Math.min(A.r.width * A.r.height, B.r.width * B.r.height)) out.overlap.push(`"${A.t}" / "${B.t}"`);
         }
       }
-      // In the new design tabs and pages scroll at full size instead of shrinking (Emil 2026-11-08: the shrunk text was
-      // unreadable), so their overflow is the intended scrolling there, not a fault. The classic design still fits.
+      // Tabs and pages scroll at full size instead of shrinking (the shrunk text was
+      // unreadable), so their overflow is the intended scrolling, not a fault.
       // The same goes for the start page's boxes: the week never shrinks and the boxes at the top stop at 85 %; they scroll.
-      const flatOn = document.documentElement.dataset.design === "flat";
       for (const f of document.querySelectorAll(".fit")) {
         const z = Number(f.firstElementChild?.style.zoom || 1);
         out.scales.push(Math.round(z * 100));
-        // Julkortet (Nordpol) staplar sina delar i stående läge och är byggt för att rullas; nedskalat till 70 % blir texten för liten, så fliken Jul rullar även i det klassiska utseendet.
+        // Julkortet (Nordpol) staplar sina delar i stående läge och är byggt för att rullas, så fliken Jul rullar.
         const julScrolls = f.classList.contains("tab-body") && Boolean(document.querySelector(".jul-page"));
-        const scrollsByDesign = julScrolls || flatOn && (f.classList.contains("detail-body") || f.classList.contains("tab-body") || f.classList.contains("week-body") || f.classList.contains("hf-fit"));
+        const scrollsByDesign = julScrolls || f.classList.contains("detail-body") || f.classList.contains("tab-body") || f.classList.contains("week-body") || f.classList.contains("hf-fit");
         if (f.classList.contains("fit-overflow") && !scrollsByDesign) out.overflow.push(f.className.replace("fit", "").trim());
       }
       for (const btn of document.querySelectorAll("button, a.btn")) {
@@ -280,7 +294,7 @@ for (const [name0, dev, tablet] of DEVICES) {
     if (m.cut.length) issues.push(`kapad text: ${[...new Set(m.cut)].slice(0, 4).join(" | ")}`);
     // "Alla kort" and "Kommande 7 dagar" are the show-everything pages: scrolling there is allowed as a last resort.
     // By the page (hash), not the route's name: "skjuts" is the week page with a sheet open.
-    if (tablet && m.overflow.length && !/#\/sida\/(kort|veckan)\b/.test(hash)) issues.push(`ryms inte ens på 70 %: ${m.overflow.join(", ")}`);
+    if (tablet && m.overflow.length && !/#\/sida\/(kort|veckan)\b/.test(hash)) issues.push(`ryms inte ens på 60 %: ${m.overflow.join(", ")}`);
     const minScale = m.scales.length ? Math.min(...m.scales) : 100;
     const row = { device: name, route: r, issues, minScale, small: m.small, more: m.more };
     report.push(row);

@@ -25,7 +25,6 @@ import { SecurityCard } from "./security";
 import { EntityPicker, MultiEntityPicker, PALETTE, ProviderForm, ProviderTiles, Result, Select, Text, Toggle, Words, uid } from "./parts";
 import type { StepProps } from "./Wizard";
 import { decimalKey, formatDecimalKey, parseDecimal, useSyncedText } from "./syncedText";
-import { useDesign } from "../uiscale";
 
 const WEEKDAYS = ["måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag", "söndag"];
 
@@ -1147,7 +1146,7 @@ export function CalendarsStep({ cfg, set, secrets, setSecrets, resp, haOk }: Ste
           </div>
         );
       })}
-      <h2 style={{ fontSize: 18, marginTop: 8 }}>Lägg till</h2>
+      <h2 style={{ fontSize: "var(--t-xl)", marginTop: 8 }}>Lägg till</h2>
       <div className="tiles">
         {CAL_PROVIDERS.filter((p) => p.id !== "ha" || haOk).map((p) => (
           <button key={p.id} className="tile" onClick={() => add(p.id)}>
@@ -1264,7 +1263,7 @@ export function SchoolStep({ cfg, set, secrets, setSecrets, resp, haOk, saveNow 
           </section>
         );
       })}
-      <h2 style={{ fontSize: 18 }}>Lägg till skola</h2>
+      <h2 style={{ fontSize: "var(--t-xl)" }}>Lägg till skola</h2>
       <ProviderTiles providers={resp.providers} category="school" onSelect={(id) => id && add(id)} haAvailable={haOk} />
       <EdlevoHelp
         hasMenu={schools.some((s) => s.provider === "skolmaten")}
@@ -1447,7 +1446,7 @@ export function ShoppingStep({ cfg, set, secrets, setSecrets, resp, haOk, saveNo
           <p className="muted">Kräver Home Assistant.</p>
         )}
       </section>
-      <h2 style={{ fontSize: 18 }}>Butiker</h2>
+      <h2 style={{ fontSize: "var(--t-xl)" }}>Butiker</h2>
       <p className="muted" style={{ margin: 0 }}>Välj en eller flera. Varje butik får egna erbjudanden, vanliga varor och recept under fliken Mat.</p>
       <div className="tiles">
         {resp.providers
@@ -1928,25 +1927,18 @@ function PhotoFrame({ cfg, set }: { cfg: Config; set: (c: Config) => void }) {
 
 const TAB_LABELS: Record<string, string> = { food: "Mat", security: "Säkerhet", household: "Hushåll", cars: "Bil", lights: "Ljus", house: "Hus", energy: "Energi", graphs: "Grafer", music: "Musik", jul: "Jul" };
 
-const SIZE_OPTIONS = [
-  { value: "auto", label: "Auto" },
-  { value: "s", label: "Liten" },
-  { value: "m", label: "Normal" },
-  { value: "l", label: "Stor" },
-];
-/** Cards that always fill their own area and have no size choice. */
-const FIXED_SIZE = new Set(["now", "week"]);
 
 function OrderList<T extends { id: string; on: boolean; size?: string }>({
   items,
   labels,
   onChange,
-  sizes = false,
+  plain = false,
 }: {
   items: T[];
   labels: Record<string, string>;
   onChange: (v: T[]) => void;
-  sizes?: boolean;
+  /** Toggles only, no order: the home card choice (box order is per screen, under Aa). */
+  plain?: boolean;
 }) {
   const move = (i: number, d: number) => {
     const j = i + d;
@@ -1966,27 +1958,16 @@ function OrderList<T extends { id: string; on: boolean; size?: string }>({
           <span className="order-label" style={{ opacity: w.on ? 1 : 0.55 }}>
             {labels[w.id] ?? w.id}
           </span>
-          {sizes && !FIXED_SIZE.has(w.id) && (
-            <select
-              className="size-select"
-              aria-label={`Storlek på ${labels[w.id]}`}
-              value={w.size ?? "auto"}
-              disabled={!w.on}
-              onChange={(e) => onChange(items.map((x, j) => (j === i ? { ...x, size: e.target.value } : x)))}
-            >
-              {SIZE_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
+          {!plain && (
+            <>
+              <button className="btn small" aria-label={`Flytta upp ${labels[w.id]}`} disabled={i === 0} onClick={() => move(i, -1)}>
+                ↑
+              </button>
+              <button className="btn small" aria-label={`Flytta ner ${labels[w.id]}`} disabled={i === items.length - 1} onClick={() => move(i, 1)}>
+                ↓
+              </button>
+            </>
           )}
-          <button className="btn small" aria-label={`Flytta upp ${labels[w.id]}`} disabled={i === 0} onClick={() => move(i, -1)}>
-            ↑
-          </button>
-          <button className="btn small" aria-label={`Flytta ner ${labels[w.id]}`} disabled={i === items.length - 1} onClick={() => move(i, 1)}>
-            ↓
-          </button>
         </div>
       ))}
     </div>
@@ -1995,7 +1976,6 @@ function OrderList<T extends { id: string; on: boolean; size?: string }>({
 
 export function DisplayStep({ cfg, set }: StepProps) {
   const d = cfg.dashboard;
-  const flat = useDesign(d.design ?? "glass") === "flat";
   const setD = (patch: Partial<Config["dashboard"]>) => set({ ...cfg, dashboard: { ...d, ...patch } });
   const [scaleOpen, setScaleOpen] = useState(false);
   return (
@@ -2006,30 +1986,18 @@ export function DisplayStep({ cfg, set }: StepProps) {
         <button className="btn" onClick={() => setScaleOpen(true)}>
           Ändra storlek och skärmsläckare
         </button>
-        {scaleOpen && <ScaleSheet flat={flat} onClose={() => setScaleOpen(false)} />}
-      </section>
-      <section className="card">
-        <h2>Utseende</h2>
-        <Select
-          label="Design"
-          value={d.design ?? "glass"}
-          onChange={(v) => setD({ design: v === "flat" ? "flat" : "glass" })}
-          options={[
-            { value: "flat", label: "Ny – lugn och platt, tät översikt" },
-            { value: "glass", label: "Klassisk – blå och glasig" },
-          ]}
-          help="Gäller alla skärmar. Varje skärm kan välja sitt eget under knappen Aa. Den nya designen har en fast startsida (Nu, veckan per person, maten och en teknikrad); att ordna om korten gäller bara den klassiska."
-        />
+        {scaleOpen && <ScaleSheet onClose={() => setScaleOpen(false)} />}
       </section>
       <section className="card">
         <h2>Startskärmen</h2>
         <p className="muted">
-          Slå på det du vill se och flytta i den ordning du vill. Rutor utan data döljs automatiskt. Storlek <b>Auto</b> gör rutorna större när
-          ni visar få och mer kompakta när ni visar många.
+          Slå på det ni vill se. <b>Nu</b>, <b>Maten</b> och <b>Kommande 7 dagar</b> styr rutorna på startsidan, <b>Temperaturer</b>, <b>Ljus</b>, <b>Snabbknappar</b> och <b>Musik</b> raden längst ner,
+          och övriga kort samlas under <b>Alla kort</b>. En ruta utan data säger det rakt ut i stället för att försvinna.
         </p>
-        <OrderList items={d.home} labels={WIDGET_LABELS} onChange={(home) => setD({ home })} sizes />
-        <p className="muted" style={{ margin: "8px 0 0" }}>Tips: håll inne en ruta på tavlan för att flytta eller dölja den direkt.</p>
-        <Toggle label="Solbåge vid vädret" help="Soluppgång och solnedgång som en båge under temperaturen i Nu-rutan." checked={Boolean(d.sunArc)} onChange={(v) => setD({ sunArc: v })} />
+        <OrderList items={d.home} labels={WIDGET_LABELS} onChange={(home) => setD({ home })} plain />
+        <p className="muted" style={{ margin: "8px 0 0" }}>
+          Tips: håll inne en ruta på tavlan för att flytta den, ändra storlek eller dölja den på just den skärmen (eller under Aa-knappen → Ordna startsidan).
+        </p>
       </section>
       <section className="card">
         <h2>Julkort</h2>
@@ -2401,7 +2369,7 @@ export function DoneStep({ cfg, secrets, setSecrets, resp, haOk, addSteps }: Ste
         </b>
         <span className="muted">Tryck på Planera veckan på tavlan för att bestämma vem som lämnar, hämtar och skjutsar.</span>
       </div>
-      <h2 style={{ fontSize: 18 }}>Lägg till mer (valfritt)</h2>
+      <h2 style={{ fontSize: "var(--t-xl)" }}>Lägg till mer (valfritt)</h2>
       <div className="tiles">
         {tiles.map((t) => (
           <button key={t.title} className={`tile ${t.done ? "selected" : ""}`} onClick={() => addSteps(t.ids)}>

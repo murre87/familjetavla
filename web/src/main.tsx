@@ -4,8 +4,9 @@ import "./install";
 import { applyScale, readScale } from "./uiscale";
 import { App } from "./App";
 import { IpadFrame, wantsIpadFrame } from "./IpadFrame";
+import "./tokens.css";
 import "./styles.css";
-import "./flat.css";
+import "./layout.css";
 
 applyScale(readScale());
 

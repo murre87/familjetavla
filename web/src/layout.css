@@ -1,147 +1,77 @@
 /*
- * Ny design ("flat"): lugn, platt och tät. Gäller bara när <html data-design="flat"> (ljust eller mörkt tema).
- *  - Ett typsnitt, fem storlekar: 13, 15, 17, 22 och 44 px.
- *  - Ett hörn (14 px), en luft (12 px mellan korten, 16 px inuti), en tunn linje i stället för skuggor och oskärpa.
+ * Familjetavla – designsystem A (issue #118): startsidans och sidornas layout.
+ * Ett enda platt system för alla teman (ljust, mörkt, e-ink, spegel): reglerna
+ * här är oskopade och gäller alltid; färgerna kommer från tokens.css och byts
+ * med data-theme. Tema-specifika undantag (e-ink-linjer, spegelns svarta
+ * bakgrund, personfärg) ligger i styles.css skopade med [data-theme="…"].
+ *  - Text i fem storlekar (13/15/17/22/44), ett kort-hörn (14), en luft
+ *    (12 mellan korten, 16 inuti), en tunn linje i stället för skuggor.
  *  - Knappar och etiketter bryter aldrig rad. En rad per sak, "…" när det är för långt.
  *  - En färg betyder en person.
- * Det klassiska utseendet ligger kvar i styles.css och rörs inte.
  */
 
-html[data-design="flat"] {
-  --f-t-meta: 13px;
-  --f-t-body: 15px;
-  --f-t-strong: 17px;
-  --f-t-title: 22px;
-  --f-t-hero: 44px;
-  --f-r: 14px;
-  --f-gap: 12px;
-  --f-pad: 16px;
-
-  --font-display: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --blur: 0px;
-  --shadow: transparent;
-}
-html[data-design="flat"][data-theme="light"] {
-  --bg-solid: #eaf0f5;
-  --f-card: #ffffff;
-  --f-line: #dde5ed;
-  --f-soft: #f3f6f9;
-  --text: #0f1b2d;
-  --muted: #5d6d80;
-  --faint: #5d6d80;
-  --accent: #0b7a5f;
-  --accent-soft: #e3f4ef;
-  --on-accent: #ffffff;
-  --glass: #ffffff;
-  --glass-strong: #ffffff;
-  --glass-edge: #dde5ed;
-  --glass-hi: transparent;
-  --control: #f3f6f9;
-  --control-border: #dde5ed;
-  --row: #f3f6f9;
-  --chip: #f3f6f9;
-  --bar: #cfd8e2;
-  --card-border: #dde5ed;
-}
-html[data-design="flat"][data-theme="dark"] {
-  --bg-solid: #0e1622;
-  --f-card: #152131;
-  --f-line: #26364b;
-  --f-soft: #1b2a3d;
-  --text: #eaf0f7;
-  --muted: #9fb0c4;
-  --faint: #9fb0c4;
-  --accent: #3cc4a0;
-  --accent-soft: #143a31;
-  --on-accent: #06251c;
-  --glass: #152131;
-  --glass-strong: #152131;
-  --glass-edge: #26364b;
-  --glass-hi: transparent;
-  --control: #1b2a3d;
-  --control-border: #26364b;
-  --row: #1b2a3d;
-  --chip: #1b2a3d;
-  --bar: #3a4d66;
-  --card-border: #26364b;
-}
-
-/* Himlen och glaset bort: en jämn bakgrund. */
-html[data-design="flat"] body {
-  background: var(--bg-solid);
-}
-html[data-design="flat"] .sky {
-  display: none;
-}
-html[data-design="flat"] .card,
-html[data-design="flat"] .sheet {
-  background: var(--f-card);
-  border: 1px solid var(--f-line);
-  border-radius: var(--f-r);
+.card,
+.sheet {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
   box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
-html[data-design="flat"] .card {
-  padding: var(--f-pad);
+.card {
+  padding: var(--pad);
 }
-html[data-design="flat"] .card h2 {
+.card h2 {
   font-family: var(--font-body);
-  font-size: var(--f-t-strong);
+  font-size: var(--t-strong);
   font-weight: 600;
   letter-spacing: 0;
 }
-html[data-design="flat"] .btn,
-html[data-design="flat"] .chip,
-html[data-design="flat"] .seg-btn {
+.btn,
+.chip,
+.seg-btn {
   white-space: nowrap;
 }
 /* Rader som är knappar (påminnelser, uppgifter, nyheter) bryter rad: texten ska rymmas i rutan, inte sticka ut. */
-html[data-design="flat"] button.reminder,
-html[data-design="flat"] button.task-row,
-html[data-design="flat"] button.news-strip {
+button.reminder,
+button.task-row,
+button.news-strip {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-html[data-design="flat"] .btn {
-  border-radius: 12px;
-  box-shadow: none;
+.btn {
   font-weight: 700;
 }
-html[data-design="flat"] .btn.primary,
-html[data-design="flat"] .btn.selected {
+.btn.primary,
+.btn.selected {
   background: var(--accent);
   color: var(--on-accent);
   border-color: var(--accent);
 }
 
 /* Sidhuvudet: datum, personer, klocka, knappar */
-html[data-design="flat"] .board-header .board-date {
+.board-header .board-date {
   font-family: var(--font-body);
-  font-size: 28px;
+  font-size: var(--t-4xl);
   font-weight: 600;
   letter-spacing: -0.4px;
 }
-html[data-design="flat"] .clock {
+.clock {
   font-family: var(--font-body);
-  font-size: var(--f-t-hero);
+  font-size: var(--t-hero);
   font-weight: 600;
   letter-spacing: -1.5px;
   font-variant-numeric: tabular-nums;
 }
-html[data-design="flat"] .board-header .btn.icon {
-  background: var(--f-card);
-  border: 1px solid var(--f-line);
+.board-header .btn.icon {
+  background: var(--surface);
+  border: 1px solid var(--line);
   box-shadow: none;
 }
-html[data-design="flat"] .tabbar {
-  background: var(--f-card);
-  border: 1px solid var(--f-line);
+.tabbar {
+  background: var(--surface);
+  border: 1px solid var(--line);
   box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  border-radius: var(--f-r);
+  border-radius: var(--r-card);
 }
 
 /* ---------- Startsidan ---------- */
@@ -149,7 +79,7 @@ html[data-design="flat"] .tabbar {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: var(--f-gap, 12px);
+  gap: var(--gap);
   min-width: 0;
 }
 .tab-page > .hf {
@@ -174,19 +104,29 @@ html[data-design="flat"] .tabbar {
   flex-direction: column;
 }
 .hf-label {
-  font-size: 13px;
+  font-size: var(--t-meta);
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
   color: var(--muted);
   margin-bottom: 4px;
+  /* Kugghjulet i rutans hörn (32 px + 4 px kant) får aldrig ligga över texten:
+     raden bryter före hörnet, oavsett typsnittets bredd. */
+  padding-right: 36px;
 }
 .hf-label span {
   text-transform: none;
   letter-spacing: 0;
   font-weight: 700;
   color: var(--text);
-  font-size: var(--f-t-body, 15px);
+  font-size: var(--t-body);
+}
+.hf-empty-pill {
+  color: var(--muted);
+  white-space: normal;
+  height: auto;
+  min-height: 48px;
+  cursor: default;
 }
 .hf-empty {
   color: var(--muted);
@@ -199,7 +139,7 @@ html[data-design="flat"] .tabbar {
   gap: 12px;
   width: 100%;
   min-height: 48px;
-  border-top: 1px solid var(--f-line);
+  border-top: 1px solid var(--divider);
   cursor: pointer;
 }
 .hf-row:first-of-type {
@@ -208,13 +148,13 @@ html[data-design="flat"] .tabbar {
 .hf-time {
   flex: none;
   width: 92px;
-  font-size: 17px;
+  font-size: var(--t-strong);
   font-weight: 600;
   line-height: 1.15;
 }
 .hf-time small {
   display: block;
-  font-size: 13px;
+  font-size: var(--t-meta);
   font-weight: 600;
   color: var(--muted);
 }
@@ -224,7 +164,7 @@ html[data-design="flat"] .tabbar {
 }
 .hf-what b {
   display: block;
-  font-size: 15px;
+  font-size: var(--t-body);
   font-weight: 700;
   white-space: normal;
   overflow: visible;
@@ -232,7 +172,7 @@ html[data-design="flat"] .tabbar {
 }
 .hf-what span {
   display: block;
-  font-size: 13px;
+  font-size: var(--t-meta);
   color: var(--muted);
   white-space: normal;
   overflow: visible;
@@ -243,9 +183,14 @@ html[data-design="flat"] .tabbar {
   align-items: baseline;
   gap: 10px;
   font-weight: 700;
+  /* Solraden är rutans översta rad och kugghjulet ligger i hörnet ovanpå den:
+     lämna hörnet fritt (32 px + 4 px kant) så att "Sol upp … · ner …" bryter
+     rad före kugghjulet i stället för att hamna under det när texten är bredare
+     (Manrope på surfplattan, screens 4/5 + 5/5). */
+  padding-right: 36px;
 }
 .hf-temp {
-  font-size: 28px;
+  font-size: var(--t-4xl);
   font-weight: 600;
   letter-spacing: -0.5px;
   line-height: 1.1;
@@ -258,7 +203,7 @@ html[data-design="flat"] .tabbar {
   gap: 8px;
   width: 100%;
   min-height: 44px;
-  font-size: 15px;
+  font-size: var(--t-body);
   cursor: pointer;
 }
 .hf-tip svg {
@@ -278,112 +223,107 @@ html[data-design="flat"] .tabbar {
 }
 
 /* Veckan (matrisen) i det nya utseendet */
-html[data-design="flat"] .area-week {
-  padding: 12px var(--f-pad) var(--f-pad);
+.area-week {
+  padding: 12px var(--pad) var(--pad);
 }
-html[data-design="flat"] .area-week .card-head h2,
-html[data-design="flat"] .area-week .card-head .sr-only + * {
-  font-size: var(--f-t-strong);
+.area-week .card-head h2,
+.area-week .card-head .sr-only + * {
+  font-size: var(--t-strong);
 }
-html[data-design="flat"] .hf .wk-head {
+.hf .wk-head {
   margin-left: 80px;
   margin-right: 0;
 }
-html[data-design="flat"] .hf .wk-head.compact {
+.hf .wk-head.compact {
   margin-left: 80px;
 }
-html[data-design="flat"] .hf .wk-row {
+.hf .wk-row {
   background: transparent;
   border: 0;
-  border-top: 1px solid var(--f-line);
+  border-top: 1px solid var(--divider);
   border-radius: 0;
   padding: 8px 0;
   min-height: 0;
   gap: 10px;
 }
-html[data-design="flat"] .hf .wk-row.today {
+.hf .wk-row.today {
   background: var(--accent-soft);
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   border-top-color: transparent;
   padding-left: 8px;
   padding-right: 8px;
   margin: 0 -8px;
 }
-html[data-design="flat"] .hf .wk-row .day-name {
+.hf .wk-row .day-name {
   width: 62px;
 }
-html[data-design="flat"] .hf .wk-row .day-name b {
+.hf .wk-row .day-name b {
   font-family: var(--font-body);
-  font-size: var(--f-t-body);
+  font-size: var(--t-body);
   font-weight: 600;
 }
-html[data-design="flat"] .hf .wk-row .day-name small {
-  font-size: var(--f-t-meta);
+.hf .wk-row .day-name small {
+  font-size: var(--t-meta);
 }
-html[data-design="flat"] .hf .wk-evt {
+.hf .wk-evt {
   flex-direction: row;
   align-items: center;
   gap: 6px;
   min-height: 24px;
   padding: 2px 8px;
-  border-radius: 8px;
-  background: var(--f-soft);
-  font-size: 14px;
+  border-radius: var(--r-sm);
+  background: var(--soft);
+  font-size: var(--t-md);
   white-space: normal;
   overflow: visible;
 }
-html[data-design="flat"] .hf .wk-evt .t {
-  font-size: 14px;
+.hf .wk-evt .t {
+  font-size: var(--t-md);
   flex: none;
 }
-html[data-design="flat"] .hf .wk-evt .ti {
+.hf .wk-evt .ti {
   min-width: 0;
   overflow: visible;
   white-space: normal;
   overflow-wrap: anywhere;
   display: block;
 }
-html[data-design="flat"] .hf .wk-school {
-  white-space: nowrap;
-  font-size: var(--f-t-meta);
+.hf .wk-school {
+  font-size: var(--t-meta);
 }
-html[data-design="flat"] .hf .more-btn {
-  box-shadow: none;
-}
-
 /* Maten och skolslut: en rad per sak */
-html[data-design="flat"] .hf > .meals-card .meal-block {
+.hf > .meals-card .meal-block {
   display: flex;
   flex-direction: column;
   gap: 0;
 }
-html[data-design="flat"] .hf > .meals-card .meal-line {
+.hf > .meals-card .meal-line {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 34px;
-  border-top: 1px solid var(--f-line);
-  font-size: var(--f-t-body);
+  border-top: 1px solid var(--divider);
+  font-size: var(--t-body);
 }
-html[data-design="flat"] .hf > .meals-card .meal-line > span {
+.hf > .meals-card .meal-line > span {
   min-width: 0;
   white-space: normal;
   overflow: visible;
   overflow-wrap: anywhere;
 }
-html[data-design="flat"] .hf > .meals-card .meal-line svg {
+.hf > .meals-card .meal-line svg {
   flex: none;
   color: var(--muted);
 }
-html[data-design="flat"] .hf > .meals-card .eyebrow {
-  font-size: 12px;
+.hf > .meals-card .eyebrow {
+  font-size: var(--t-sm);
 }
 
 /* Tekniken i en rad längst ner */
 .hf-tech {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--f-gap, 12px);
+  gap: var(--gap);
   min-width: 0;
 }
 .hf-pill {
@@ -394,12 +334,12 @@ html[data-design="flat"] .hf > .meals-card .eyebrow {
   gap: 10px;
   height: 48px;
   padding: 0 16px;
-  border-radius: var(--f-r, 14px);
-  background: var(--f-card);
-  border: 1px solid var(--f-line);
+  border-radius: var(--r-btn);
+  background: var(--surface);
+  border: 1px solid var(--line);
   white-space: nowrap;
   font-weight: 600;
-  font-size: 15px;
+  font-size: var(--t-body);
   cursor: pointer;
   min-width: 0;
 }
@@ -440,10 +380,10 @@ html[data-design="flat"] .hf > .meals-card .eyebrow {
   box-sizing: border-box;
   width: 32px;
   height: 32px;
-  border-radius: 50%;
+  border-radius: var(--r-round);
   display: grid;
   place-items: center;
-  background: var(--f-soft);
+  background: var(--soft);
   cursor: pointer;
 }
 .hf-ctl button.on {
@@ -494,48 +434,48 @@ html[data-design="flat"] .hf > .meals-card .eyebrow {
     order: var(--order, 0);
   }
 }
-html[data-design="flat"] .hf .area-week .legend {
+.hf .area-week .legend {
   display: none;
 }
-html[data-design="flat"] .hf .area-week .plan-btn {
+.hf .area-week .plan-btn {
   min-height: 36px;
-  font-size: 14px;
+  font-size: var(--t-md);
   font-weight: 700;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   box-shadow: none;
   padding: 0 12px;
 }
-html[data-design="flat"] .hf .wk-row.today {
+.hf .wk-row.today {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
-html[data-design="flat"] .hf .area-week .card-head {
+.hf .area-week .card-head {
   margin-bottom: 4px;
 }
 
 /* Installationsbanner i webbläsaren: en smal rad. */
-html[data-design="flat"] .install-nudge,
-html[data-design="flat"] .update-banner {
+.install-nudge,
+.update-banner {
   padding: 8px 12px;
   min-height: 0;
 }
-html[data-design="flat"] .install-nudge .btn,
-html[data-design="flat"] .update-banner .btn {
+.install-nudge .btn,
+.update-banner .btn {
   min-height: 34px;
   padding-top: 0;
   padding-bottom: 0;
 }
 
 /* Veckans rutor: allt syns, och sakerna flyter på flera rader i stället för att staplas (inget "+N"). */
-html[data-design="flat"] .wk-cell {
+.wk-cell {
   flex-direction: row;
   flex-wrap: wrap;
   align-content: flex-start;
   gap: 4px;
 }
-html[data-design="flat"] .wk-cell .wk-school {
+.wk-cell .wk-school {
   flex: 0 0 100%;
 }
-html[data-design="flat"] .wk-cell .wk-evt {
+.wk-cell .wk-evt {
   flex: 0 1 auto;
   max-width: 100%;
 }
@@ -551,95 +491,97 @@ html[data-design="flat"] .wk-cell .wk-evt {
 }
 
 /* Bil och andra sidor med några få kort */
-html[data-design="flat"] .stack > .grid-2:first-child {
+.stack > .grid-2:first-child {
   display: inline-flex;
   width: auto;
   justify-self: end;
   align-self: flex-end;
   gap: 2px;
   padding: 3px;
-  background: var(--f-soft);
-  border-radius: 12px;
+  background: var(--soft);
+  border-radius: var(--r-btn);
 }
-html[data-design="flat"] .stack > .grid-2:first-child .btn {
+.stack > .grid-2:first-child .btn {
   min-height: 36px;
   padding: 0 16px;
   border: 0;
   background: transparent;
   color: var(--muted);
 }
-html[data-design="flat"] .stack > .grid-2:first-child .btn.selected {
-  background: var(--f-card);
+.stack > .grid-2:first-child .btn.selected {
+  background: var(--surface);
   color: var(--text);
   box-shadow: 0 1px 2px rgba(15, 27, 45, 0.15);
 }
-html[data-design="flat"] .big-btn {
+.big-btn {
   min-height: 48px;
-  border-radius: 12px;
+  border-radius: var(--r-btn);
   font-family: var(--font-body);
-  font-size: var(--f-t-strong);
+  font-size: var(--t-strong);
   font-weight: 600;
   box-shadow: none;
 }
-html[data-design="flat"] .big-btn.amber,
-html[data-design="flat"] .big-btn.accent {
+.big-btn.amber,
+.big-btn.accent {
   background: var(--accent);
   color: var(--on-accent);
   border: 0;
 }
-html[data-design="flat"] .card-head {
+.card-head {
   gap: 8px;
   flex-wrap: wrap;
 }
-html[data-design="flat"] .item-row {
+.item-row {
   background: transparent;
   padding-left: 0;
   padding-right: 0;
 }
-html[data-design="flat"] .pc-grid {
+.pc-grid {
   height: 84px;
 }
 
 /* "Barnvecka" och andra gemensamma saker: prickarna efter texten, inte ovanpå den. */
-html[data-design="flat"] .wk-with {
+.wk-with {
   position: static;
   align-self: center;
   margin-left: 2px;
   flex: none;
 }
-/* Skolslutet är första "pillret" i barnets ruta, på samma rad som resten när det ryms. */
-html[data-design="flat"] .wk-cell .wk-school {
-  flex: none;
+/* Skolslutet är första "pillret" i barnets ruta, på samma rad som resten när det ryms.
+   I en smal kolumn får "· idrott" bryta till nästa rad i stället för att flyta in i grannkolumnen. */
+.wk-cell .wk-school {
+  flex: 0 1 auto;
+  min-width: 0;
   margin-right: 4px;
   align-self: center;
 }
-html[data-design="flat"] .hf .wk-row {
+.hf .wk-row {
   padding: 6px 0;
 }
-html[data-design="flat"] .hf-idag .hf-tip {
+.hf-idag .hf-tip {
   min-height: 28px;
 }
-html[data-design="flat"] .hf .meals-card {
-  padding: 12px var(--f-pad);
+.hf .meals-card {
+  padding: 12px var(--pad);
 }
-html[data-design="flat"] .hf .meals-card .meal-line {
+.hf .meals-card .meal-line {
   min-height: 30px;
 }
 
 /* Veckan på startsidan: ingen egen titelrad. Kolumnrubrikerna är första raden och knappen "Planera veckan" ligger i dess högra hörn. */
-html[data-design="flat"] .hf > .area-week {
+.hf > .area-week {
   position: relative;
   padding-top: 14px;
 }
-html[data-design="flat"] .hf > .area-week > .card-head {
+.hf > .area-week > .card-head {
   position: absolute;
   top: 8px;
-  left: var(--f-pad);
+  left: var(--pad);
   right: auto;
   margin: 0;
   z-index: 2;
 }
-html[data-design="flat"] .hf > .area-week > .card-head h2 {
+.hf > .area-week > .card-head h2 {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -648,57 +590,53 @@ html[data-design="flat"] .hf > .area-week > .card-head h2 {
 }
 
 /* Tätare överkant så att alla sju dagar ryms: ingen rubrik på Maten (etiketten räcker), tunnare luft. */
-html[data-design="flat"] .hf > .meals-card > h2 {
+.hf > .meals-card > h2 {
   display: none;
 }
-html[data-design="flat"] .hf > .meals-card {
-  padding: 10px var(--f-pad);
+.hf > .meals-card {
+  padding: 10px var(--pad);
 }
-html[data-design="flat"] .hf > .meals-card .meal-block + .meal-block {
+.hf > .meals-card .meal-block + .meal-block {
   margin-top: 4px;
 }
-html[data-design="flat"] .hf > .meals-card .meal-line {
+.hf > .meals-card .meal-line {
   min-height: 28px;
 }
-html[data-design="flat"] .hf > .hf-now,
-html[data-design="flat"] .hf > .hf-idag {
-  padding: 10px var(--f-pad);
+.hf > .hf-now,
+.hf > .hf-idag {
+  padding: 10px var(--pad);
 }
-html[data-design="flat"] .hf .wk-row {
+.hf .wk-row {
   padding: 4px 0;
 }
-html[data-design="flat"] .hf .wk-row.today {
+.hf .wk-row.today {
   padding: 4px 8px;
 }
-html[data-design="flat"] .hf .wk-head {
+.hf .wk-head {
   margin-bottom: 2px;
 }
-html[data-design="flat"] .hf > .area-week .fit-more {
-  display: none;
-}
-
 /* ---------- Bil: alla bilar på samma sida ---------- */
-.cars-flat {
+.cars-page {
   display: flex;
   flex-direction: column;
-  gap: var(--f-gap, 12px);
+  gap: var(--gap);
 }
 .cars-cols {
   display: grid;
-  gap: var(--f-gap, 12px);
+  gap: var(--gap);
   align-items: start;
 }
 .car-col {
   display: flex;
   flex-direction: column;
-  gap: var(--f-gap, 12px);
+  gap: var(--gap);
   min-width: 0;
 }
-html[data-design="flat"] .car-head {
+.car-head {
   flex-direction: row;
   align-items: center;
   gap: 12px;
-  padding: 10px var(--f-pad);
+  padding: 10px var(--pad);
 }
 .car-head-text {
   flex: 1;
@@ -708,7 +646,7 @@ html[data-design="flat"] .car-head {
   gap: 4px;
 }
 .car-head-text b {
-  font-size: 17px;
+  font-size: var(--t-strong);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -720,21 +658,21 @@ html[data-design="flat"] .car-head {
 }
 .car-head-text .chip {
   white-space: nowrap;
-  font-size: 13px;
+  font-size: var(--t-meta);
   padding: 2px 8px;
 }
 .car-col .card {
-  padding: 12px var(--f-pad);
+  padding: 12px var(--pad);
 }
 .car-col .card h2 {
-  font-size: 15px;
+  font-size: var(--t-body);
 }
 .car-col .card-head {
   margin-bottom: 6px;
 }
 .car-col .big-btn {
   min-height: 44px;
-  font-size: 17px;
+  font-size: var(--t-strong);
 }
 .car-col .plan-rows,
 .car-col details {
@@ -745,35 +683,35 @@ html[data-design="flat"] .car-head {
   gap: 8px;
 }
 .car-col .item-row b {
-  font-size: 17px !important;
+  font-size: var(--t-strong) !important;
 }
 
 /* ---------- Hus och andra sidor: knappar och etiketter får plats ---------- */
-html[data-design="flat"] .light-btn,
-html[data-design="flat"] .btn.small {
+.light-btn,
+.btn.small {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
 }
-html[data-design="flat"] .light-btn {
+.light-btn {
   min-height: 44px;
   padding: 0 12px;
-  font-size: 15px;
+  font-size: var(--t-body);
   justify-content: center;
 }
-html[data-design="flat"] .page-grid.even .big-num {
-  font-size: 34px !important;
+.page-grid.even .big-num {
+  font-size: var(--t-5xl) !important;
 }
 
 /* Läxor, prov och uppgifter från skolan: egen färg (bärnsten) och en liten etikett. */
 .wk-evt.wk-task {
   border-left-color: var(--amber);
-  background: color-mix(in srgb, var(--amber) 16%, var(--f-soft, var(--chip)));
+  background: color-mix(in srgb, var(--amber) 16%, var(--soft, var(--chip)));
 }
 .wk-kind {
   flex: none;
-  font-size: 11px;
+  font-size: var(--t-xs);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -783,7 +721,7 @@ html[data-design="flat"] .page-grid.even .big-num {
   color: var(--danger);
 }
 /* Vem som kör: kompakt märke efter titeln, på samma rad. */
-html[data-design="flat"] .wk-evt .travel-badge {
+.wk-evt .travel-badge {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -791,72 +729,72 @@ html[data-design="flat"] .wk-evt .travel-badge {
   margin-left: 4px;
   padding: 0 6px;
   height: 18px;
-  border-radius: 9px;
-  font-size: 12px;
+  border-radius: var(--r-sm);
+  font-size: var(--t-sm);
   background: color-mix(in srgb, var(--text) 8%, transparent);
   color: var(--text);
   white-space: nowrap;
 }
-html[data-design="flat"] .wk-evt .travel-badge svg {
+.wk-evt .travel-badge svg {
   width: 12px;
   height: 12px;
 }
-html[data-design="flat"] .wk-evt .travel-badge b {
+.wk-evt .travel-badge b {
   font-weight: 700;
 }
-html[data-design="flat"] .wk-evt .travel-badge.unset {
+.wk-evt .travel-badge.unset {
   color: var(--danger);
 }
 /* Veckosidan (utanför startsidans täta rutnät): titeln och resebrickan får bryta rad i stället för att ligga över varandra. */
-html[data-design="flat"] .week-full .wk-evt,
-html[data-design="flat"] .detail-body .wk-evt {
+.week-full .wk-evt,
+.detail-body .wk-evt {
   flex-wrap: wrap;
   row-gap: 2px;
 }
-html[data-design="flat"] .week-full .wk-evt .ti,
-html[data-design="flat"] .detail-body .wk-evt .ti {
+.week-full .wk-evt .ti,
+.detail-body .wk-evt .ti {
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
 /* Kvällens middag står redan i veckan: Maten visar bara lunchen (men middagen om det inte finns någon lunch). */
-html[data-design="flat"] .hf > .meals-card .meal-block:last-child:not(:first-child) {
+.hf > .meals-card .meal-block:last-child:not(:first-child) {
   display: none;
 }
-html[data-design="flat"] .hf > .area-week .fit-overflow {
+.hf > .area-week .fit-overflow {
   -webkit-mask-image: none;
   mask-image: none;
 }
 
 /* Personvyn: läxor och prov i egen färg, med texten direkt i listan (inget klick behövs för att läsa den). */
-html[data-design="flat"] .p-line.task {
+.p-line.task {
   border-left: 4px solid var(--amber);
   background: color-mix(in srgb, var(--amber) 14%, transparent);
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   padding-left: 10px;
 }
-html[data-design="flat"] .p-line.task.prov {
+.p-line.task.prov {
   border-left-color: var(--danger);
   background: color-mix(in srgb, var(--danger) 12%, transparent);
   color: var(--text);
 }
-html[data-design="flat"] .p-line.task .p-more {
+.p-line.task .p-more {
   display: -webkit-box;
   -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
   overflow: hidden;
   margin-top: 2px;
   color: var(--muted);
-  font-size: var(--f-t-meta, 13px);
+  font-size: var(--t-meta);
   line-height: 1.35;
 }
 /* Personvyn som tät radlista: en rad per dag, sakerna som märken efter varandra (som veckan på startsidan). */
-html[data-design="flat"] .person-days {
+.person-days {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-html[data-design="flat"] .person-day {
+.person-day {
   display: flex;
   flex-direction: row;
   justify-content: flex-start;
@@ -865,94 +803,94 @@ html[data-design="flat"] .person-day {
   gap: 4px 8px;
   padding: 8px 12px;
 }
-html[data-design="flat"] .person-day h2 {
+.person-day h2 {
   flex: 0 0 84px;
-  font-size: 15px;
+  font-size: var(--t-body);
   margin: 0;
 }
-html[data-design="flat"] .person-day .p-line {
+.person-day .p-line {
   flex: 0 1 auto;
   max-width: 100%;
   align-items: center;
   gap: 6px;
   padding: 3px 10px;
-  border-radius: 8px;
-  background: var(--f-soft);
-  font-size: 14px;
+  border-radius: var(--r-sm);
+  background: var(--soft);
+  font-size: var(--t-md);
   min-width: 0;
 }
-html[data-design="flat"] .person-day .p-line > span {
+.person-day .p-line > span {
   min-width: 0;
 }
-html[data-design="flat"] .person-day .p-line svg {
+.person-day .p-line svg {
   flex: none;
   width: 14px;
   height: 14px;
 }
-html[data-design="flat"] .person-day .p-line.fam {
+.person-day .p-line.fam {
   opacity: 1;
   color: var(--muted);
 }
-html[data-design="flat"] .person-day .p-line.meal,
-html[data-design="flat"] .person-day .p-line.fam {
+.person-day .p-line.meal,
+.person-day .p-line.fam {
   flex: 0 1 auto;
 }
 /* Läxan och dess text får en egen rad under dagen. */
-html[data-design="flat"] .person-day .p-line.task {
+.person-day .p-line.task {
   flex: 1 1 100%;
-  border-left: 4px solid #d9892b;
+  border-left: 4px solid var(--c-price-neg);
 }
-html[data-design="flat"] .person-day .p-line.task .p-more {
+.person-day .p-line.task .p-more {
   -webkit-line-clamp: 2;
 }
 
-/* Personväljaren och sidtiteln lägre i den nya designen, så att dagarna får mer plats. */
-html[data-design="flat"] .person-switch {
+/* Personväljaren och sidtiteln lägre , så att dagarna får mer plats. */
+.person-switch {
   margin: 0 0 8px;
   gap: 6px;
 }
-html[data-design="flat"] .person-switch .seg-btn {
+.person-switch .seg-btn {
   min-height: 40px;
   padding: 0 14px 0 6px;
-  font-size: 15px;
+  font-size: var(--t-body);
 }
-html[data-design="flat"] .person-switch .avatar {
+.person-switch .avatar {
   width: 28px;
   height: 28px;
 }
-html[data-design="flat"] .person-page .page-bar,
-html[data-design="flat"] .detail-page > .page-bar {
+.person-page .page-bar,
+.detail-page > .page-bar {
   min-height: 0;
 }
 
 /* ---------- Ljus: hela lampnamnet, reglaget på raden under, grupperna i kolumner ---------- */
-html[data-design="flat"] .lights-page {
+.lights-page {
   display: block;
   column-width: 230px;
-  column-gap: var(--f-gap, 12px);
+  column-gap: var(--gap);
 }
-html[data-design="flat"] .lights-page > .card {
+.lights-page > .card {
   break-inside: avoid;
-  margin-bottom: var(--f-gap, 12px);
-  padding: 10px var(--f-pad);
+  margin-bottom: var(--gap);
+  padding: 10px var(--pad);
   gap: 6px;
 }
-html[data-design="flat"] .lights-page .card h2 {
-  font-size: 15px;
+.lights-page .card h2 {
+  font-size: var(--t-body);
 }
-html[data-design="flat"] .lights-page .big-buttons {
+.lights-page .big-buttons {
   gap: 6px;
 }
-html[data-design="flat"] .lights-page .big-btn {
+.lights-page .big-btn {
   min-height: 36px;
-  font-size: 15px;
+  font-size: var(--t-body);
 }
-html[data-design="flat"] .lamp-row {
+.lamp-row {
   flex-direction: column;
   align-items: stretch;
   gap: 2px;
 }
-html[data-design="flat"] .lamp-row .light-btn {
+.lamp-row .light-btn {
   flex: none;
   width: 100%;
   min-height: 34px;
@@ -962,105 +900,105 @@ html[data-design="flat"] .lamp-row .light-btn {
   line-height: 1.2;
   text-align: left;
 }
-html[data-design="flat"] .lamp-row .lamp-name {
+.lamp-row .lamp-name {
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
 }
-html[data-design="flat"] .lamp-row .lamp-dim {
+.lamp-row .lamp-dim {
   flex: none;
   min-height: 24px;
 }
 @media (max-width: 899px) {
-  html[data-design="flat"] .lights-page {
+  .lights-page {
     column-count: 1;
   }
 }
 
 /* Lampor som inte svarar visas dämpade med "offline" på raden (knappen är avstängd),
    och gruppens offline-notering syns – annars ser en död lampa ut som borttagen. */
-html[data-design="flat"] .lamp-row.offline .light-btn {
+.lamp-row.offline .light-btn {
   opacity: 0.55;
 }
 
-html[data-design="flat"] .lights-all {
+.lights-all {
   display: block;
   width: 100%;
   break-inside: avoid;
-  margin-bottom: var(--f-gap, 12px);
+  margin-bottom: var(--gap);
   min-height: 40px;
 }
 
 /* Mat: tätare dagkort så att knappen under får plats. */
-html[data-design="flat"] .meals-grid {
+.meals-grid {
   gap: 8px;
 }
-html[data-design="flat"] .meals-grid > .card {
+.meals-grid > .card {
   padding: 10px 14px;
 }
-html[data-design="flat"] .meals-grid .meal-line,
-html[data-design="flat"] .meals-grid .meal-block,
-html[data-design="flat"] .meals-grid p {
-  font-size: 14px;
+.meals-grid .meal-line,
+.meals-grid .meal-block,
+.meals-grid p {
+  font-size: var(--t-md);
   line-height: 1.3;
 }
 
 /* "Planera veckan": alltid den korta formen ("Planera · 3") på startsidan, så att knappen aldrig täcker en kolumnrubrik. */
-html[data-design="flat"] .hf > .area-week .plan-btn .plan-long {
+.hf > .area-week .plan-btn .plan-long {
   display: none !important;
 }
-html[data-design="flat"] .hf > .area-week .plan-btn .plan-short {
+.hf > .area-week .plan-btn .plan-short {
   display: inline-flex !important;
   align-items: center;
   gap: 6px;
 }
-html[data-design="flat"] .hf > .area-week .plan-btn .plan-word {
+.hf > .area-week .plan-btn .plan-word {
   display: inline !important;
 }
-html[data-design="flat"] .hf > .area-week .plan-btn {
+.hf > .area-week .plan-btn {
   max-width: 150px;
   padding: 0 10px;
 }
-html[data-design="flat"] .hf > .area-week .wk-head .wk-who {
+.hf > .area-week .wk-head .wk-who {
   min-width: 0;
 }
-html[data-design="flat"] .hf > .area-week .wk-head {
+.hf > .area-week .wk-head {
   /* lämna plats åt knappen längst till höger så att sista kolumnens rubrik aldrig hamnar under den */
   padding-right: 0;
 }
 
 /* Ljus: Inne och Ute överst, med Tänd och Släck på var sin rad av knappar. */
-html[data-design="flat"] .lights-top {
+.lights-top {
   column-span: all;
   display: flex;
-  gap: var(--f-gap, 12px);
-  margin-bottom: var(--f-gap, 12px);
+  gap: var(--gap);
+  margin-bottom: var(--gap);
 }
-html[data-design="flat"] .lights-top-group {
+.lights-top-group {
   flex: 1;
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  background: var(--f-card);
-  border: 1px solid var(--f-line);
-  border-radius: var(--f-r);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
 }
-html[data-design="flat"] .lights-top-group b {
+.lights-top-group b {
   flex: none;
   width: 44px;
-  font-size: 15px;
+  font-size: var(--t-body);
 }
-html[data-design="flat"] .lights-top-group .btn {
+.lights-top-group .btn {
   flex: 1;
   min-height: 44px;
-  font-size: 15px;
+  font-size: var(--t-body);
 }
 /* Startsidans teknikrad: tänd och släck inne som knappar. */
 .hf-act {
   justify-content: center;
   font-weight: 700;
-  background: var(--f-soft, var(--f-card));
+  background: var(--soft, var(--surface));
 }
 
 /* ---------- Stående platta (iPad 820×1180): Nu överst, idag och maten bredvid varandra, veckan, tekniken ---------- */
@@ -1090,7 +1028,7 @@ html[data-design="flat"] .lights-top-group .btn {
     grid-column: 1 / -1;
     flex-wrap: wrap;
   }
-  html[data-design="flat"] .lights-page {
+  .lights-page {
     column-count: 2;
   }
 }
@@ -1102,51 +1040,51 @@ html[data-design="flat"] .lights-top-group .btn {
 
 /* Stående platta: datumet får en rad och lite mindre text, så att personikonerna inte hamnar ovanpå. */
 @media (min-width: 700px) and (max-width: 899px) and (min-height: 900px) {
-  html[data-design="flat"] .board-header .board-date {
-    font-size: 24px;
+  .board-header .board-date {
+    font-size: var(--t-3xl);
     white-space: nowrap;
   }
-  html[data-design="flat"] .board-header .sub {
+  .board-header .sub {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  html[data-design="flat"] .board-header .d,
-  html[data-design="flat"] .board-header > div:first-child {
+  .board-header .d,
+  .board-header > div:first-child {
     min-width: 0;
     flex: 1 1 auto;
   }
-  html[data-design="flat"] .clock {
-    font-size: 36px;
+  .clock {
+    font-size: var(--t-6xl);
   }
 }
 /* Ljus på bred skärm: fem kolumner, så att alla grupper ryms utan att något skärs av. */
 @media (min-width: 1100px) {
-  html[data-design="flat"] .lights-page {
+  .lights-page {
     column-width: 210px;
   }
 }
 
 /* Bil i två kolumner: laddplanens rader ryms inte, stapeln och sammanfattningen visar planen. Bilens eget schema blir kompakt. */
-html[data-design="flat"] .car-col .car-sched h3 {
-  font-size: 12px !important;
+.car-col .car-sched h3 {
+  font-size: var(--t-sm) !important;
   margin: 2px 0;
 }
-html[data-design="flat"] .car-col .car-sched .row {
+.car-col .car-sched .row {
   padding: 3px 0 !important;
-  font-size: 14px;
+  font-size: var(--t-md);
 }
 
 /* Texter med ellipsis i knappar: radhöjd så att bokstävernas under- och överdelar inte klipps. */
-html[data-design="flat"] .station-name,
-html[data-design="flat"] .lamp-name,
-html[data-design="flat"] .light-btn > span {
+.station-name,
+.lamp-name,
+.light-btn > span {
   line-height: 1.35;
   padding-block: 1px;
 }
 
 /* Ljus: lampknapparna bryter rad i stället för att klippas, vid vilken zoom som helst. */
-html[data-design="flat"] .lights-page .light-btn {
+.lights-page .light-btn {
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
@@ -1154,45 +1092,52 @@ html[data-design="flat"] .lights-page .light-btn {
   line-height: 1.25;
   padding-block: 6px;
 }
-html[data-design="flat"] .now-title {
+.now-title {
   line-height: 1.3;
+  /* Samma glyph-rum som station-name: annars klipps textens över-/underdel
+     med någon pixel av ellipsis-rutan, beroende på typsnitt. */
+  padding-block: 2px;
+}
+.cover-title,
+.cover-sub {
+  padding-block: 2px;
 }
 
 /* Sidhuvudet vid hög zoom: får aldrig bli bredare än skärmen. Rad­brytning i stället, och datumet kan krympa. */
-html[data-design="flat"] .board-header {
+.board-header {
   flex-wrap: wrap;
   row-gap: 8px;
   column-gap: 14px;
   max-width: 100%;
   min-width: 0;
 }
-html[data-design="flat"] .board-header > * {
+.board-header > * {
   min-width: 0;
 }
-html[data-design="flat"] .board-header .board-date {
+.board-header .board-date {
   white-space: nowrap;
 }
-html[data-design="flat"] .board-header .sub {
+.board-header .sub {
   flex-wrap: wrap;
   row-gap: 2px;
 }
 /* Liggande platta: datumblocket räknas från noll bredd, så att väderraden radbryts inom blocket i stället för att
    knapparna (Aa, tema, inställningar) hamnar på en egen rad och tar höjd från rutorna (Nu, Idag och veckan klipptes). */
 @media (min-width: 900px) {
-  html[data-design="flat"] .board-header > .grow {
+  .board-header > .grow {
     flex: 1 1 0;
   }
 }
 
 /* Övre raden får högst ~46 % av höjden; korten krymper sitt innehåll (aldrig scroll, aldrig något utanför rutan). */
 @media (min-width: 900px) {
-  html[data-design="flat"] .hf {
+  .hf {
     grid-template-rows: var(--hf-rows, fit-content(26%) minmax(46%, 1fr) fit-content(14%));
   }
 }
-html[data-design="flat"] .hf > .hf-now,
-html[data-design="flat"] .hf > .hf-idag,
-html[data-design="flat"] .hf > .meals-card {
+.hf > .hf-now,
+.hf > .hf-idag,
+.hf > .meals-card {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -1201,7 +1146,7 @@ html[data-design="flat"] .hf > .meals-card {
 /* Rutorna krymper sin text bara i surfplattans fasta rutnät. På telefon (en ruta per rad, sidan rullar) har korten
    automatisk höjd: där skulle krympningen mäta sig själv i en loop (Idag blev över 1 000 px hög). */
 @media (min-width: 900px) {
-  html[data-design="flat"] .hf-fit {
+  .hf-fit {
     flex: 1;
     min-height: 0;
     overflow-x: hidden;
@@ -1209,32 +1154,32 @@ html[data-design="flat"] .hf > .meals-card {
   }
 }
 /* Planera-knappen: egen rad över kolumnrubrikerna när det är trångt, så att den aldrig ligger över en rubrik. */
-html[data-design="flat"] .hf > .area-week > .card-head {
+.hf > .area-week > .card-head {
   flex-wrap: wrap;
   row-gap: 6px;
 }
-html[data-design="flat"] .hf > .area-week .plan-btn {
+.hf > .area-week .plan-btn {
   position: static;
   margin-left: auto;
 }
 
-html[data-design="flat"] .hf-tech-fit {
+.hf-tech-fit {
   overflow-x: hidden;
 }
 
 /* Planera-knappen sitter i den tomma rutan till vänster om kolumnrubrikerna (ikon och antal; hela namnet finns för skärmläsare). */
-html[data-design="flat"] .hf > .area-week .plan-btn {
+.hf > .area-week .plan-btn {
   min-height: 30px;
   padding: 0 8px;
   max-width: 74px;
   margin-left: 0;
 }
-html[data-design="flat"] .hf > .area-week .plan-btn .plan-word {
+.hf > .area-week .plan-btn .plan-word {
   display: none !important;
 }
-html[data-design="flat"] .hf .wk-head,
-html[data-design="flat"] .hf .wk-head .wk-who {
-  font-size: 15px;
+.hf .wk-head,
+.hf .wk-head .wk-who {
+  font-size: var(--t-body);
 }
 
 /* ---------- Inställningar per ruta (håll in en ruta) ---------- */
@@ -1246,17 +1191,17 @@ html[data-design="flat"] .hf .wk-head .wk-who {
   -webkit-touch-callout: none;
 }
 /* Kompakt: tätare rader, mer plats åt texten. */
-html[data-design] .dens-compact .hf-row {
+.dens-compact .hf-row {
   min-height: 38px;
   gap: 8px;
 }
-html[data-design] .dens-compact .wk-row {
+.dens-compact .wk-row {
   padding-top: 3px;
   padding-bottom: 3px;
   gap: 6px;
 }
 /* Dagens namn och datum på en rad: raden blir lägre och texten kan bli större. */
-html[data-design] .dens-compact .wk-row .day-name {
+.dens-compact .wk-row .day-name {
   display: flex;
   flex-direction: row;
   align-items: baseline;
@@ -1265,49 +1210,49 @@ html[data-design] .dens-compact .wk-row .day-name {
   flex: none;
   white-space: nowrap;
 }
-html[data-design] .dens-compact .wk-evt {
+.dens-compact .wk-evt {
   min-height: 20px;
   padding: 0 6px;
 }
-html[data-design] .dens-compact .meal-line {
+.dens-compact .meal-line {
   min-height: 26px;
 }
-html[data-design] .dens-compact .hf-pill {
+.dens-compact .hf-pill {
   min-height: 36px;
 }
-html[data-design] .dens-compact .person-day {
+.dens-compact .person-day {
   padding: 4px 10px;
   gap: 2px 6px;
 }
-html[data-design] .dens-compact .p-line {
+.dens-compact .p-line {
   padding: 1px 8px;
 }
-html[data-design] .person-days.dens-compact {
+.person-days.dens-compact {
   gap: 6px;
 }
 /* Luftig: mer luft mellan raderna (texten krymper i stället om rutan blir för liten). */
-html[data-design] .dens-airy .hf-row {
+.dens-airy .hf-row {
   min-height: 60px;
 }
-html[data-design] .dens-airy .wk-row {
+.dens-airy .wk-row {
   padding-top: 13px;
   padding-bottom: 13px;
 }
-html[data-design] .dens-airy .wk-evt {
+.dens-airy .wk-evt {
   min-height: 30px;
   padding: 4px 10px;
 }
-html[data-design] .dens-airy .meal-line {
+.dens-airy .meal-line {
   min-height: 46px;
 }
-html[data-design] .dens-airy .person-day {
+.dens-airy .person-day {
   padding: 14px 16px;
   gap: 8px 10px;
 }
-html[data-design] .dens-airy .p-line {
+.dens-airy .p-line {
   padding: 6px 12px;
 }
-html[data-design] .person-days.dens-airy {
+.person-days.dens-airy {
   gap: 18px;
 }
 /* Bladet för en ruta och avsnittet Rutor i Aa-bladet. */
@@ -1340,7 +1285,7 @@ html[data-design] .person-days.dens-airy {
   min-height: 36px;
   min-width: 0;
   cursor: pointer;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   -webkit-tap-highlight-color: transparent;
 }
 .wk-who-btn:active {
@@ -1349,16 +1294,16 @@ html[data-design] .person-days.dens-airy {
 .wk-who-btn:focus-visible {
   outline: 2px solid var(--accent);
 }
-/* Veckan krymper inte längre i nya designen: den rullar, och nederkanten tonas som tecken på att det finns mer. */
-html[data-design="flat"] .area-week .fit.fit-overflow,
-html[data-design="flat"] .person-fit.fit-overflow {
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+/* Veckan krymper inte längre i designen: den rullar, och nederkanten tonas som tecken på att det finns mer. */
+.area-week .fit.fit-overflow,
+.person-fit.fit-overflow {
+  -webkit-mask-image: linear-gradient(to bottom, var(--c-black) calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, var(--c-black) calc(100% - 28px), transparent);
 }
 
 /* Telefon: veckan har ingen kolumnrubrikrad att lägga Planera-knappen i, så den får en egen rad i stället för att ligga över "Idag". */
 @media (max-width: 899px) {
-  html[data-design="flat"] .hf > .area-week > .card-head {
+  .hf > .area-week > .card-head {
     position: static;
     margin: 0 0 6px;
   }
@@ -1373,7 +1318,7 @@ html[data-design="flat"] .person-fit.fit-overflow {
 }
 .cal-range {
   text-align: center;
-  font-size: 18px;
+  font-size: var(--t-xl);
   min-width: 0;
 }
 
@@ -1393,7 +1338,7 @@ html[data-design="flat"] .person-fit.fit-overflow {
   height: 32px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-radius: var(--r-round);
   color: var(--muted, currentColor);
   opacity: 0.55;
   cursor: pointer;
@@ -1419,15 +1364,15 @@ html[data-design="flat"] .person-fit.fit-overflow {
 
 /* Helkorts-knappen för tangentbord (samma som klassiska kort): flat-radie, och ringen
    innanför kanten så veckorutans overflow: hidden inte klipper den. */
-html[data-design="flat"] .hf .card-open {
-  border-radius: var(--f-r);
+.hf .card-open {
+  border-radius: var(--r-card);
 }
-html[data-design="flat"] .hf .card-open:focus-visible {
+.hf .card-open:focus-visible {
   outline-offset: -3px;
 }
 
 /* Veckans Kalender-knapp i högra hörnet, bredvid kugghjulet. */
-html[data-design="flat"] .hf > .area-week > .cal-btn {
+.hf > .area-week > .cal-btn {
   position: absolute;
   top: 4px;
   right: 40px;
@@ -1458,8 +1403,6 @@ html[data-design="flat"] .hf > .area-week > .cal-btn {
   padding: 8px;
   border-radius: inherit;
   background: color-mix(in srgb, var(--bg-solid) 72%, transparent);
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
   touch-action: none;
   cursor: grab;
   -webkit-user-select: none;
@@ -1479,7 +1422,7 @@ html[data-design="flat"] .hf > .area-week > .cal-btn {
   align-items: center;
   gap: 6px;
   font-weight: 600;
-  font-size: 16px;
+  font-size: var(--t-lg);
 }
 .arr-tools {
   display: flex;
@@ -1513,7 +1456,7 @@ html[data-design="flat"] .hf > .area-week > .cal-btn {
 .arr-edge > span {
   width: 6px;
   height: min(60%, 80px);
-  border-radius: 3px;
+  border-radius: var(--r-bar);
   background: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
 }
@@ -1531,9 +1474,9 @@ html[data-design="flat"] .hf > .area-week > .cal-btn {
   justify-content: center;
   width: min(960px, calc(100vw - 32px));
   padding: 10px 14px;
-  border-radius: 16px;
-  background: var(--f-card, var(--bg-solid));
-  border: 1px solid var(--f-line, var(--control-border));
+  border-radius: var(--r-card);
+  background: var(--surface, var(--bg-solid));
+  border: 1px solid var(--line);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 .arr-help {
@@ -1564,14 +1507,14 @@ html[data-design="flat"] .hf > .area-week > .cal-btn {
   }
   .wk-cell:not(:empty)::before {
     content: attr(data-who);
-    font-size: 12px;
+    font-size: var(--t-sm);
     font-weight: 700;
     color: var(--muted);
   }
 }
 @container week (max-width: 700px) {
   /* Ingen kolumnrubrikrad att lägga Planera-knappen i: egen rad i stället för över "Idag". */
-  html[data-design="flat"] .hf > .area-week > .card-head {
+  .hf > .area-week > .card-head {
     position: static;
     margin: 0 0 6px;
   }
@@ -1585,17 +1528,17 @@ html[data-design="flat"] .hf > .area-week > .cal-btn {
 /* Personvyn: en dag hos den andra föräldern syns, men märks och tonas lite. */
 .p-away {
   display: block;
-  font-size: 11px;
+  font-size: var(--t-xs);
   font-weight: 600;
   opacity: 0.7;
 }
 
 /* ---------- Att göra (#86) ---------- */
-html[data-design="flat"] .hf > .hf-todo {
+.hf > .hf-todo {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: 10px var(--f-pad);
+  padding: 10px var(--pad);
 }
 .todo-list {
   display: flex;
@@ -1609,7 +1552,7 @@ html[data-design="flat"] .hf > .hf-todo {
   gap: 10px;
   min-height: 44px;
   padding: 4px 0;
-  border-top: 1px solid var(--f-line, var(--control-border));
+  border-top: 1px solid var(--divider);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -1623,13 +1566,13 @@ html[data-design="flat"] .hf > .hf-todo {
   flex: none;
   width: 22px;
   height: 22px;
-  border-radius: 50%;
+  border-radius: var(--r-round);
   border: 2px solid var(--accent);
 }
 .todo-name {
   flex: 1;
   min-width: 0;
-  font-size: 15px;
+  font-size: var(--t-body);
   line-height: 1.3;
 }
 .todo-due {
@@ -1645,15 +1588,15 @@ html[data-design="flat"] .hf > .hf-todo {
 
 /* ---------- Unslop 2026-11-13 ---------- */
 /* Etiketter i vanlig skiftläge, som texten runt dem (inga spärrade versaler). */
-html[data-design="flat"] .eyebrow,
-html[data-design="flat"] .mini-label {
+.eyebrow,
+.mini-label {
   text-transform: none;
   letter-spacing: 0;
-  font-size: 13px;
+  font-size: var(--t-meta);
   font-weight: 500;
 }
 /* Versionen är metainformation: dämpad text, ingen ram. "Uppdatera" syns fortfarande tydligt. */
-html[data-design="flat"] .version-badge:not(.old) {
+.version-badge:not(.old) {
   border: 0;
   background: transparent;
   color: var(--muted);
@@ -1661,23 +1604,23 @@ html[data-design="flat"] .version-badge:not(.old) {
   padding-right: 0;
 }
 /* Elpris: den här timmen i textfärg (nu betyder inte dyrt), billiga timmar i accent, resten neutralt. */
-html[data-design="flat"] .bars .current {
+.bars .current {
   background: color-mix(in srgb, var(--text) 80%, transparent);
 }
 /* Negativa priser: randiga under nollinjen även i flat (annars vinner "nu"-färgen ovan). */
-html[data-design="flat"] .bars i.neg,
-html[data-design="flat"] .pc-grid i.neg {
+.bars i.neg,
+.pc-grid i.neg {
   background: repeating-linear-gradient(45deg, var(--accent) 0 4px, color-mix(in srgb, var(--accent) 35%, transparent) 4px 8px);
 }
-html[data-design="flat"] .bars i.current.neg,
-html[data-design="flat"] .pc-grid i.current.neg {
+.bars i.current.neg,
+.pc-grid i.current.neg {
   box-shadow: inset 0 0 0 2px var(--text);
 }
 /* Ljus: bara "Tänd inne/ute" överst är fyllda. Rummens "Tänd alla" är vanliga knappar, en tänd lampa visar sig själv. */
-html[data-design="flat"] .lights-page .card .big-btn.amber {
-  background: var(--f-soft);
+.lights-page .card .big-btn.amber {
+  background: var(--soft);
   color: var(--text);
-  border: 1px solid var(--f-line);
+  border: 1px solid var(--line);
 }
 .toast svg,
 .busy-mark svg {
@@ -1694,16 +1637,16 @@ html[data-design="flat"] .lights-page .card .big-btn.amber {
 }
 
 /* Resebrickan bredvid titeln i en smal veckokolumn: brickan får en egen rad, så titeln inte bryts bokstav för bokstav */
-html[data-design="flat"] .wk-evt:has(.travel-badge) {
+.wk-evt:has(.travel-badge) {
   flex-wrap: wrap;
 }
-html[data-design="flat"] .wk-evt .travel-badge {
+.wk-evt .travel-badge {
   white-space: normal;
   flex-wrap: wrap;
 }
 
 /* Lägg till i kalendern: bredvid Kalender-knappen i veckans hörn (2026-11-14) */
-html[data-design="flat"] .hf > .area-week > .add-btn {
+.hf > .area-week > .add-btn {
   position: absolute;
   top: 4px;
   right: 92px;
@@ -1714,14 +1657,53 @@ html[data-design="flat"] .hf > .area-week > .add-btn {
 
 /* Bil på telefon: bilarna under varandra i stället för i smala kolumner där texten klipptes (2026-11-15) */
 @media (max-width: 700px) {
-  html[data-design="flat"] .cars-cols {
+  .cars-cols {
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
-html[data-design="flat"] .car-head .chips {
+.car-head .chips {
   flex-wrap: wrap;
   row-gap: 4px;
 }
-html[data-design="flat"] .car-head-text {
+.car-head-text {
   min-width: 0;
+}
+
+/* "Alla kort" längst ner på startsidan: diskret länkknapp under rutnätet, högerställd,
+   så att sidhuvudet (datum, personer, klocka) aldrig trängs – i alla teman och enheter.
+   Träffytan är 44 px hög. På surfplattan tar raden sin höjd från rutnätet (veckan rullar). */
+.hf-allcards {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--gap);
+  flex: none;
+}
+.hf-allcards-btn {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: var(--t-body);
+  font-weight: 600;
+  color: var(--muted);
+}
+.hf-allcards-btn:hover,
+.hf-allcards-btn:focus-visible {
+  color: var(--text);
+}
+
+/* Kort på "Alla kort" som öppnar sin egen sida/flik: omslaget bär trycket och
+   tangentbordsknappen (.card-open, styles.css); kortet fyller omslaget. */
+.cards-grid > .opens {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cards-grid > .opens > .card {
+  flex: 1;
+}
+.cards-grid .card-open {
+  border-radius: var(--r-card);
+}
+.cards-grid .card-open:focus-visible {
+  outline-offset: -3px;
 }
