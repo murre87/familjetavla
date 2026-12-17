@@ -1,5 +1,9 @@
 # Ändringar
 
+## 0.38.1
+
+**Mobilfixar.** Datumet i sidhuvudet syns nu helt på telefonen – det klipptes tidigare bakom **Inställningar**-knappen vid långa datum. Bottenmenyn sitter fäst mot skärmens nederkant utan glipa där innehåll skymtade fram under den, på både mobil och surfplatta.
+
 ## 0.38.0
 
 **Mobil och surfplatta får egna, lugnare startsidor.** På telefonen är sidhuvudet nu kompakt – datum, väder och personer på smala rader och **Inställningar** med text i stället för bara ett kugghjul – så **Nu**-kortet syns direkt utan att skrolla. På surfplatta visas korten i två kolumner stående och tre liggande, med **Skolan** och **Inställningar** som tydliga knappar i sidhuvudet. Bottenmenyn klipper inte längre kort eller rader längst ner. Dina val av vilka kort som visas på startsidan är orörda, och den stora tavlevyn ser ut som förut.
