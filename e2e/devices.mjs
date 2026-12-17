@@ -172,6 +172,19 @@ for (const [name0, dev, tablet] of DEVICES) {
       const pageZoom = parseFloat(getComputedStyle(de).zoom) || 1;
       const out = { covered: [], overlap: [], cut: [], more: [...document.querySelectorAll(".fit-more")].map((m) => m.textContent.trim()), pageScroll: Math.round(de.scrollHeight * pageZoom - window.innerHeight), sideways: Math.round(de.scrollWidth * pageZoom - window.innerWidth), behind: [], overflow: [], scales: [], small: 0 };
       const bar = document.querySelector(".tabbar")?.getBoundingClientRect();
+      // Mobil/surfplatta: datumet får aldrig klippas eller rinna in under
+      // Inställningar-pillen (0.38.0 på riktig telefon), och bottennavet ska
+      // sitta fäst mot bottenkanten utan glipa där innehåll skymtar fram.
+      if (matchMedia("(max-width: 639px), (min-width: 640px) and (max-width: 1366px) and (pointer: coarse)").matches) {
+        const date = document.querySelector(".board-date");
+        const settings = document.querySelector(".header-settings");
+        if (date && date.scrollWidth > date.clientWidth + 1) out.cut.push(`datumet "${date.textContent.trim()}" klipps (${date.scrollWidth}>${date.clientWidth}px)`);
+        if (date && settings) {
+          const dr = date.getBoundingClientRect(), sr = settings.getBoundingClientRect();
+          if (dr.right > sr.left + 1 && dr.bottom > sr.top && dr.top < sr.bottom) out.overlap.push(`datumet under Inställningar-pillen`);
+        }
+        if (bar && bar.bottom < innerHeight - 1) out.behind.push(`glipa ${Math.round(innerHeight - bar.bottom)}px under flikraden`);
+      }
       const overlay = document.querySelector(".overlay");
       if (bar && overlay) {
         // A sheet must lie on top of the tab bar, not under it.
