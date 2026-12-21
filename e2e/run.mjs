@@ -124,7 +124,7 @@ async function firstRun(page, { haCalendar }) {
 
 async function finish(page) {
   await page.getByRole("button", { name: "Spara och visa tavlan" }).click();
-  await expectText(page, "Kommande 7 dagar");
+  await expectText(page, "Fyra kalendrar");
   await page.waitForTimeout(3000);
   await checkBoard(page);
 }
@@ -154,7 +154,7 @@ if (scenario === "addon") {
   await openPage(page, "hososs");
   await expectText(page, ELLA);
   await page.getByRole("button", { name: "Till startsidan" }).click();
-  await expectText(page, "Kommande 7 dagar");
+  await expectText(page, "Fyra kalendrar");
   await page.getByRole("button", { name: /Planera veckan/ }).first().click();
   await expectText(page, "Vem gör vad");
   await shot(page, "7-planera");
@@ -170,15 +170,15 @@ if (scenario === "addon") {
   await expectText(page, ELLA);
   await expectText(page, "kommande fyra veckor");
   await page.getByRole("button", { name: "Tillbaka" }).click();
-  await expectText(page, "Kommande 7 dagar");
+  await expectText(page, "Fyra kalendrar");
   await openPage(page, "inkop");
   await expectText(page, "Lägg till vara");
   await page.getByRole("button", { name: "Till startsidan" }).click();
-  await expectText(page, "Kommande 7 dagar");
+  await expectText(page, "Fyra kalendrar");
   await openPage(page, "hososs");
   await expectText(page, "kommande fyra veckor");
   await page.goBack();
-  await expectText(page, "Kommande 7 dagar");
+  await expectText(page, "Fyra kalendrar");
 
   // A second screen on the network must unlock with the PIN before it sees anything.
   const other = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "sv-SE", timezoneId: "Europe/Stockholm" });
@@ -194,16 +194,16 @@ if (scenario === "addon") {
   await expectText(phone, "Fel PIN-kod");
   await phone.getByLabel("PIN-kod").fill("4321");
   await phone.getByRole("button", { name: "Lås upp" }).click();
-  await expectText(phone, "Kommande 7 dagar");
+  await expectText(phone, "Fyra kalendrar");
   await shot(phone, "8-telefon");
   } else if (scenario === "restart") {
   await page.goto(base, { waitUntil: "domcontentloaded" });
-  await expectText(page, "Kommande 7 dagar");
+  await expectText(page, "Fyra kalendrar");
   if (process.env.EXPECT_TEXT) await expectText(page, process.env.EXPECT_TEXT);
   await openPage(page, "hososs");
   await expectText(page, ELLA);
   await page.getByRole("button", { name: "Till startsidan" }).click();
-  await expectText(page, "Kommande 7 dagar");
+  await expectText(page, "Fyra kalendrar");
   await page.waitForTimeout(3000);
   await shot(page, "tavlan");
 } else {
