@@ -2237,3 +2237,10 @@ button.news-strip {
   .men-today-wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 22px; }
   .men-today-wrap .men-row:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
+@media (min-width: 640px) and (max-width: 1366px) and (pointer: coarse) {
+  .hf-arranging .men-body { display: none; }
+}
+@media (min-width: 640px) and (max-width: 1366px) and (pointer: coarse) {
+  .men-today-wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 22px; }
+  .men-today-wrap .men-row:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
