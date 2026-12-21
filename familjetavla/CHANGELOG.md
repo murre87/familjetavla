@@ -1,5 +1,13 @@
 # Ändringar
 
+## 0.39.0
+
+**Ny startsida: Idag och veckan som meningar.** Veckan på startsidan visar nu enkelt vad alla har **idag** – stort, med en rad per kalender – och **resten av veckan fram till söndag** kompakt under. Är det onsdag visas onsdag till söndag, är det måndag visas hela veckan; passerade dagar och nästa vecka visas aldrig. Alla kalendrar syns varje dag – barnen och **Gemensamt** – och det viktigaste står först: när de **slutar** skolan, **träningar** och **läxor**. Varje sak är en egen liten ruta: tryck på den för mer info, till exempel hela dagens schema bakom sluttiden, läxans uppgift eller träningens plats och vem som skjutsar. Tomma dagar säger lugnt "inget". Dina val av vilka kort som visas på startsidan är orörda, och **Skolan** med schemavyn finns kvar som förut.
+
+- **Nytt valbart utseende: D Kalenderblad.** Under **Aa → Utseende** går det att byta hela tavlan till ett kalenderblad på papper – handskriftskänsla i rubriker, streckade rutor och idag inringad. Utseendet följer med till flikar, detaljsidor och dialoger, i både ljust och mörkt tema. **A Meningar** är standard, så befintliga tavlor landar där; valet sparas per skärm och överlever omladdning.
+- **Kalendersidan** (tryck på kalenderikonen i veckokortet) visar fortfarande kommande sju dagar i den gamla matrisen.
+- Läxor från skolplattformen visas i veckan även när de inte finns som kalenderhändelse. Det finns ännu ingen klar-markering för läxor – den kommer när datamodellen stödjer det.
+
 ## 0.38.1
 
 **Mobilfixar.** Datumet i sidhuvudet syns nu helt på telefonen – det klipptes tidigare bakom **Inställningar**-knappen vid långa datum. Bottenmenyn sitter fäst mot skärmens nederkant utan glipa där innehåll skymtade fram under den, på både mobil och surfplatta.
