@@ -8,6 +8,7 @@ import { BOX_IDS } from "../../../server/src/boxprefs";
 import { useDialog } from "../dialog";
 import { startArranging } from "../layout";
 import { SCALE_MAX, SCALE_MIN, readScale, saveScale, screensaverOff, setScreensaverOff } from "../uiscale";
+import { readLook, saveLook, type Look } from "../look";
 
 const PRESETS = [0.7, 0.8, 0.9, 1, 1.15];
 
@@ -19,6 +20,7 @@ const PRESETS = [0.7, 0.8, 0.9, 1, 1.15];
 export function ScaleSheet({ onClose, names = [], all = names, onInstall }: { onClose: () => void; names?: string[]; all?: string[]; onInstall?: () => void }) {
   const [z, setZ] = useState(readScale);
   const [saverOff, setSaverOff] = useState(screensaverOff);
+  const [look, setLook] = useState<Look>(readLook);
   const set = (v: number) => setZ(saveScale(v));
   const pct = Math.round(z * 100);
   const { prefs, setPref, resetAll } = useBoxPrefs();
@@ -57,6 +59,14 @@ export function ScaleSheet({ onClose, names = [], all = names, onInstall }: { on
               {Math.round(p * 100)} %{p === 1 ? " (standard)" : ""}
             </button>
           ))}
+        </div>
+        <div className="boxes-row">
+          <b>Utseende</b>
+          <small className="muted">A Meningar är standard. D Kalenderblad ger hela tavlan papperskänsla med handskrift. Gäller bara den här skärmen och sparas.</small>
+          <div className="seg-btns" role="group" aria-label="Utseende">
+            <button className={`btn small ${look === "a" ? "primary" : ""}`} aria-pressed={look === "a"} onClick={() => setLook(saveLook("a"))}>A Meningar</button>
+            <button className={`btn small ${look === "d" ? "primary" : ""}`} aria-pressed={look === "d"} onClick={() => setLook(saveLook("d"))}>D Kalenderblad</button>
+          </div>
         </div>
         <div className="boxes-row">
           <b>Rutor</b>

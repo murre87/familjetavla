@@ -2056,3 +2056,184 @@ button.news-strip {
     grid-column: span 2;
   }
 }
+
+/* ---------- A Meningar: idag + resten av veckan (Emil 2026-12-21) ---------- */
+.men { display: flex; flex-direction: column; min-height: 0; }
+.men-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; padding-right: 44px; }
+.men-head h2 { font-size: var(--t-title); font-weight: 800; }
+.men-help { color: var(--muted); font-size: var(--t-md); margin-right: auto; }
+.men-head .plan-btn { min-height: 44px; }
+.men-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; }
+.men-row { display: flex; gap: 10px; align-items: flex-start; padding: 3px 0; border-top: 1px solid var(--divider); }
+.men-row:first-child { border-top: 0; }
+.men-today { font-size: var(--t-xl); }
+.men-few .men-today { font-size: var(--t-2xl); }
+.men-name {
+  all: unset; box-sizing: border-box; flex: none; min-width: 118px; min-height: 44px;
+  display: grid; place-items: center; padding: 6px 10px; border: 1.5px solid; border-radius: var(--r-btn);
+  background: var(--soft); font-weight: 800; cursor: pointer; text-align: center;
+}
+.men-boxes { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; min-width: 0; }
+.men-box {
+  all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 7px;
+  min-height: 44px; padding: 6px 12px; border: 1.5px solid var(--divider); border-left-width: 4px;
+  border-radius: var(--r-btn); background: var(--surface); color: var(--text);
+  font-weight: 650; line-height: 1.15; cursor: pointer; max-width: 100%;
+}
+.men-box:hover, .men-name:hover, .men-day:hover { border-color: var(--accent); }
+.men-box:focus-visible, .men-name:focus-visible, .men-day:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.men-box .num { font-weight: 800; white-space: nowrap; }
+.men-ti { overflow-wrap: anywhere; }
+.men-where { color: var(--muted); font-weight: 600; }
+.men-kind { font-size: var(--t-xs); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--amber); }
+.men-task { background: color-mix(in srgb, var(--amber) 14%, var(--surface)); }
+.men-school.away { opacity: .6; }
+.men-none { color: var(--muted); font-weight: 600; padding: 6px 2px; }
+.men-divider { display: flex; align-items: center; gap: 10px; margin: 8px 0 2px; color: var(--muted); font-weight: 800; font-size: var(--t-strong); }
+.men-divider::after { content: ""; flex: 1; border-top: 1px solid var(--divider); }
+.men-rest { font-size: var(--t-md); align-items: center; }
+.men-few .men-rest { font-size: var(--t-lg); }
+.men-day {
+  all: unset; box-sizing: border-box; flex: none; min-width: 104px; min-height: 44px;
+  display: flex; flex-direction: column; justify-content: center; padding: 4px 10px;
+  border: 1.5px solid var(--divider); border-radius: var(--r-btn); background: var(--soft);
+  font-weight: 800; cursor: pointer;
+}
+.men-day small { color: var(--muted); font-weight: 600; }
+.men-rest-cols { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; min-width: 0; }
+.men-rest-col { display: inline-flex; flex-wrap: wrap; gap: 5px; align-items: center; min-width: 0; }
+.men-rest .men-box { min-height: 44px; padding: 4px 9px; }
+.men-sheet h3 { margin: 14px 0 6px; font-size: var(--t-strong); }
+.men-lessons { display: flex; flex-direction: column; }
+.men-lesson { display: flex; gap: 12px; padding: 8px 0; border-top: 1px solid var(--divider); font-size: var(--t-strong); }
+.men-detail { white-space: pre-wrap; font-size: var(--t-strong); line-height: 1.45; }
+@media (max-width: 700px) {
+  .men-name { min-width: 92px; }
+  .men-day { min-width: 86px; }
+  .men-help { display: none; }
+  .men-today { font-size: var(--t-lg); }
+}
+
+/* ---------- D Kalenderblad: hela tavlan som pappersblad (Emil 2026-12-21) ----------
+   Valt utseende på skärmen (data-look="d"): papper, handskrift i rubriker,
+   dagblock med luft och idag inringad. Gäller startsida, flikar, detaljsidor
+   och dialoger. A är standard och orörd. */
+[data-look="d"] {
+  --font-display: "Caveat", "Manrope", system-ui, sans-serif;
+  --r-card: 6px;
+  --r-btn: 8px;
+  --r-sm: 6px;
+}
+[data-look="d"][data-theme="light"] {
+  --bg-solid: #f3ecd9;
+  --surface: #fffdf4;
+  --surface-strong: #fffdf4;
+  --soft: #f7f0dc;
+  --line: #d8c9a3;
+  --divider: #cbbd97;
+  --text: #2b2417;
+  --muted: #5f543d;
+  --faint: #5f543d;
+}
+[data-look="d"][data-theme="dark"] {
+  --bg-solid: #171410;
+  --surface: #241f16;
+  --surface-strong: #241f16;
+  --soft: #2e2719;
+  --line: #57492c;
+  --divider: #6d5b36;
+  --text: #f3ead2;
+  --muted: #c9b98f;
+  --faint: #c9b98f;
+}
+[data-look="d"] body,
+[data-look="d"] .app-bg {
+  background-image: repeating-linear-gradient(transparent, transparent 31px, color-mix(in srgb, var(--divider) 35%, transparent) 32px);
+}
+[data-look="d"] .card,
+[data-look="d"] .sheet,
+[data-look="d"] .tabbar {
+  border-style: solid;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--divider) 55%, transparent);
+}
+[data-look="d"] h1,
+[data-look="d"] h2,
+[data-look="d"] .board-date,
+[data-look="d"] .clock,
+[data-look="d"] .men-head h2,
+[data-look="d"] .men-divider,
+[data-look="d"] .day-name b,
+[data-look="d"] .page-bar h1 {
+  font-family: var(--font-display);
+  letter-spacing: 0;
+}
+[data-look="d"] .board-date { font-size: calc(var(--t-4xl) * 1.25); }
+[data-look="d"] .clock { font-size: calc(var(--t-hero) * 1.2); }
+[data-look="d"] .men-head h2 { font-size: var(--t-5xl); }
+[data-look="d"] .men-name,
+[data-look="d"] .men-day {
+  font-family: var(--font-display);
+  font-size: 1.35em;
+  background: transparent;
+  border-style: dashed;
+}
+[data-look="d"] .men-box {
+  background: transparent;
+  border-style: dashed;
+  border-radius: 14px 4px 14px 4px;
+}
+[data-look="d"] .men-row { padding: 9px 0; }
+[data-look="d"] .men-today {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 18px;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+[data-look="d"] .wk-row.today {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: 50% 46% 52% 48% / 18% 22% 20% 24%;
+}
+[data-look="d"] .btn,
+[data-look="d"] .hf-pill { border-radius: 14px 4px 14px 4px; }
+[data-look="d"] .sheet { border-radius: 18px 6px 18px 6px; }
+
+/* Veckan är huvudytan i A: mer höjd åt den, toppkorten är remsan runt omkring. */
+@media (min-width: 900px) {
+  .hf { grid-template-rows: var(--hf-rows, fit-content(20%) minmax(52%, 1fr) fit-content(12%)); }
+}
+.men-head .plan-btn { max-width: none; white-space: nowrap; }
+.men-rest { padding: 2px 0; }
+@media (min-width: 640px) and (max-width: 1366px) and (pointer: coarse) {
+  .hf > .area-week { grid-column: 1 / -1; }
+}
+.men-today { font-size: var(--t-lg); }
+.men-few .men-today { font-size: var(--t-xl); }
+.men-name, .men-box { min-height: 42px; }
+.men-rest .men-box, .men-day { min-height: 38px; }
+.men-divider { margin: 5px 0 1px; font-size: var(--t-body); }
+@media (min-width: 640px) and (max-width: 1366px) and (pointer: coarse) {
+  .men-body { overflow: visible; }
+}
+.men-rest-wrap { display: block; }
+.men-rest { align-items: flex-start; }
+@media (max-width: 900px) { .men-rest-wrap { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 640px) and (max-width: 1366px) and (pointer: coarse) {
+  .hf > .area-week { grid-column: 1 / -1; }
+  .men-body { overflow: visible; }
+}
+.men-body > .fit-inner { gap: 0; }
+@media (min-width: 900px) {
+  .hf { grid-template-rows: var(--hf-rows, fit-content(16%) minmax(56%, 1fr) fit-content(10%)); }
+}
+.men-head { padding-right: 54px; }
+.men-name, .men-box { min-height: 38px; }
+.men-rest .men-box, .men-day { min-height: 34px; }
+.men-today { font-size: var(--t-lg); }
+.men-rest { font-size: var(--t-md); }
+.men-head .plan-btn { overflow: visible; }
+@media (min-width: 900px) {
+  .men-today-wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 22px; }
+  .men-today-wrap .men-row:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}

@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { Meningar } from "./Meningar";
 import type { Dashboard } from "../../../server/src/types";
 import { Fit } from "./Fit";
 import { Icon } from "../Icon";
@@ -37,55 +38,16 @@ export function renderWidget(id: Dashboard["home"][number]["id"], data: Dashboar
   );
 }
 
-type WeekEvent = Dashboard["days"][number]["events"][number];
-interface WeekCol {
-  key: string;
-  name: string;
-  initial: string;
-  color: string;
-  family?: boolean;
-}
-
-/** Whom an event is about: the people it names, none = the whole family. */
-const eventPeople = (e: WeekEvent, known: Set<string>) => (e.whoAll?.length ? e.whoAll : e.who ? [e.who] : []).filter((n) => known.has(n));
-
-/** One column per person who has something this week (or a school day), and "Familjen" first for what is for everyone. */
-export function weekColumns(data: Dashboard): WeekCol[] {
-  const known = new Set(data.people.map((p) => p.name));
-  const used = new Set<string>();
-  let family = false;
-  for (const d of data.days)
-    for (const e of d.events) {
-      const who = eventPeople(e, known);
-      if (who.length === 1) used.add(who[0]!);
-      else family = true; // nobody named, or several: one shared entry instead of the same thing under each person
-    }
-  for (const k of data.school ?? []) if (k.days.some((d) => d.lessons.length)) used.add(k.name);
-  // A child with only school that week still gets a column: when school ends is shown every day.
-  for (const d of data.days) for (const s of d.schoolEnds ?? []) used.add(s.name);
-  const people = data.people.filter((p) => used.has(p.name)).map((p) => ({ key: p.id, name: p.name, initial: p.initial, color: p.color }));
-  return [...(family ? [{ key: "family", name: "Gemensamt", initial: "G", color: "var(--muted)", family: true }] : []), ...people];
-}
-
-/** When the child's school day ends (and whether there is gym), for the week's columns. */
-/**
- * When the child's school day ends that day: from the day itself (every day, also further on and at the other
- * home), else from this week's school days (an older server). `mode` is the box setting "När skolan slutar".
- */
-function schoolEnd(data: Dashboard, name: string, day: Dashboard["days"][number], mode?: BoxPref["schoolEnd"]): { end: string; gym: boolean; home: boolean } | undefined {
-  if (mode === "off") return undefined;
-  const fromDay = day.schoolEnds?.find((s) => s.name === name);
-  if (fromDay) return mode === "home" && !fromDay.home ? undefined : fromDay;
-  const lessons = data.school?.find((k) => k.name === name)?.days.find((d) => d.dayKey === day.key)?.lessons;
-  if (!lessons?.length) return undefined;
-  return { end: lessons[lessons.length - 1]!.end, gym: lessons.some((l) => l.gym), home: true };
-}
+export { weekColumns, schoolEnd, eventPeople, type WeekCol, type WeekEvent } from "./weekcols";
+import { weekColumns, eventPeople, schoolEnd, type WeekCol, type WeekEvent } from "./weekcols";
 
 /**
  * The week: one column per person, every day visible, nothing hidden behind
  * "+N" – the area scrolls at readable size instead of shrinking.
  */
 export function Week({ data, actions, full = false, box, pref }: { data: Dashboard; actions: Actions; full?: boolean; box?: BoxProps; pref?: BoxPref }) {
+  // Startsidan: A Meningar (idag + resten av veckan). Kalendersidan (full) behåller matrisen.
+  if (box && !full) return <Meningar data={data} actions={actions} box={box} pref={pref} />;
   // Settings for just this box: how many days, whose, and what (homework / activities only).
   const allCols = weekColumns(data);
   const known = new Set(data.people.map((p) => p.name));
