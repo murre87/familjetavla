@@ -86,6 +86,37 @@ if (firstRun) {
 
 const wait = <T>(v: T, ms = 180) => new Promise<T>((r) => setTimeout(() => r(structuredClone(v)), ms));
 const d = fx.dashboard;
+// "?vecka=mandag" / "?vecka=onsdag": demo starts that weekday, so the rest-of-week
+// home (today to Sunday) can be seen and checked, not only the Sunday demo day.
+{
+  const vecka = typeof location !== "undefined" ? new URLSearchParams(location.search).get("vecka") : null;
+  const startKey = vecka === "mandag" ? "2026-10-19" : vecka === "onsdag" ? "2026-10-21" : null;
+  if (startKey) {
+    const at = d.days.findIndex((x) => x.key === startKey);
+    if (at > 0) {
+      const days = d.days.slice(at);
+      // Fill to Sunday with calm cloned weekend days (demo only).
+      while (days.length < 7) {
+        const last = days[days.length - 1]!;
+        const dt = new Date(`${last.key}T12:00:00`);
+        dt.setDate(dt.getDate() + 1);
+        const key = dt.toISOString().slice(0, 10);
+        days.push({ ...structuredClone(last), key, events: [], schoolEnds: undefined });
+      }
+      const SHORT = ["Sön", "Mån", "Tis", "Ons", "Tor", "Fre", "Lör"];
+      const LONG = ["Söndag", "Måndag", "Tisdag", "Onsdag", "Torsdag", "Fredag", "Lördag"];
+      days.forEach((day, i) => {
+        const dt = new Date(`${day.key}T12:00:00`);
+        day.isToday = i === 0;
+        day.name = i === 0 ? "Idag" : i === 1 ? "Imorgon" : SHORT[dt.getDay()]!;
+        day.date = i === 0 ? `${SHORT[dt.getDay()]!.toLowerCase()} ${dt.getDate()}` : `${dt.getDate()} okt`;
+      });
+      d.days = days;
+      const first = new Date(`${days[0]!.key}T12:00:00`);
+      d.header.dateLabel = `${LONG[first.getDay()]} ${first.getDate()} oktober`;
+    }
+  }
+}
 let demoNice: { uid: string; summary: string; status: "needs_action" | "completed"; description?: string }[] = [
   { uid: "n1", summary: "Maja", status: "needs_action", description: '{"emoji":"🧒","score":85,"start":75}' },
   { uid: "n2", summary: "Ola", status: "needs_action", description: '{"emoji":"🦊","score":70,"start":75}' },

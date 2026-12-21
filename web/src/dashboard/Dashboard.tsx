@@ -13,6 +13,7 @@ import { RichText } from "./RichText";
 import { ScaleSheet } from "./ScaleSheet";
 import { usePagePrefs } from "../pageprefs";
 import { applyScale, scaleChosen, screensaverOff } from "../uiscale";
+import { applyLook, onLookChange, readLook } from "../look";
 import { GroceryModal } from "./GroceryModal";
 import { weekColumns } from "./Week";
 import { Fit } from "./Fit";
@@ -899,6 +900,7 @@ export function Dashboard() {
   const [grocery, setGrocery] = useState<{ store?: string } | null>(null);
   const [awakeUntil, setAwakeUntil] = useState(0);
   const [themeOverride, setThemeOverride] = useState(readThemeOverride);
+  const [, setLookTick] = useState(0);
   const [scaleOpen, setScaleOpen] = useState(false);
   const [asking, setAsking] = useState<{ question: string; label: string; fn: () => Promise<unknown> } | null>(null);
   const [eventOpen, setEventOpen] = useState<(DashEvent & { dayLabel?: string }) | null>(null);
@@ -1081,9 +1083,11 @@ export function Dashboard() {
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = theme;
+    applyLook(readLook());
     delete root.dataset.design;
   }, [theme]);
 
+  useEffect(() => onLookChange(() => setLookTick((n) => n + 1)), []);
   // Photo frame after N minutes without touch.
   useEffect(() => {
     const touch = () => {

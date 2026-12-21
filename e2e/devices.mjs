@@ -153,7 +153,7 @@ for (const [name0, dev, tablet] of DEVICES) {
       await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     }
     if (open === "eventCancel") {
-      await p.locator(".event, .wk-evt").first().click();
+      await p.locator(".event, .wk-evt, .men-box:not(.men-school):not(.men-task)").first().click();
       await p.getByRole("button", { name: "Utgår" }).click();
     }
     if (open === "reminderNews") await p.locator(".reminder-link").first().click();
