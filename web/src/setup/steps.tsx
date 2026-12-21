@@ -1991,7 +1991,7 @@ export function DisplayStep({ cfg, set }: StepProps) {
       <section className="card">
         <h2>Startskärmen</h2>
         <p className="muted">
-          Slå på det ni vill se. <b>Nu</b>, <b>Maten</b> och <b>Kommande 7 dagar</b> styr rutorna på startsidan, <b>Temperaturer</b>, <b>Ljus</b>, <b>Snabbknappar</b> och <b>Musik</b> raden längst ner,
+          Slå på det ni vill se. <b>Nu</b>, <b>Maten</b> och <b>Idag och veckan</b> styr rutorna på startsidan, <b>Temperaturer</b>, <b>Ljus</b>, <b>Snabbknappar</b> och <b>Musik</b> raden längst ner,
           och övriga kort samlas under <b>Alla kort</b>. En ruta utan data säger det rakt ut i stället för att försvinna.
         </p>
         <OrderList items={d.home} labels={WIDGET_LABELS} onChange={(home) => setD({ home })} plain />

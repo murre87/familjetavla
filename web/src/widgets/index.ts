@@ -26,7 +26,7 @@ export const widget = (id: WidgetId) => byId.get(id as WidgetModule["id"]);
 /** Names in Startskärm, including the two the home screen lays out itself. */
 export const WIDGET_LABELS: Record<string, string> = {
   now: "Nu – det närmaste, stort",
-  week: "Kommande 7 dagar",
+  week: "Idag och veckan",
   ...Object.fromEntries(WIDGETS.map((w) => [w.id, w.label])),
 };
 
